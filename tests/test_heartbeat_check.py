@@ -329,6 +329,45 @@ class TestEdhGateTimeoutShape:
         assert "suppressed" in env.log
 
 
+class TestEdhAcceptedMarkerShapes:
+    """Regression 2026-12-04: the three other EDH gate markers had no rule, so
+    their hour counts, point counts and issue numbers entered the fingerprint
+    verbatim. `17h stale` (11-26) and `18h stale` (11-28) read as two episodes
+    and each mailed, during an upstream cron lag that had not changed.
+    """
+
+    @pytest.mark.parametrize("first, second, kind", [
+        ("[ALARM: EDH publish 17h stale accepted after 4h]",
+         "[ALARM: EDH publish 18h stale accepted after 8h]",
+         "edh-stale-accepted"),
+        ("[ALARM: EDH entsoe short 96/192 accepted after 4h]",
+         "[ALARM: EDH entsoe short 120/192 accepted after 4h]",
+         "edh-short-accepted"),
+        ("[ALARM: EDH publish FAILED upstream — ducroq/energydatahub#96]",
+         "[ALARM: EDH publish FAILED upstream — ducroq/energydatahub#98]",
+         "edh-publish-failed"),
+    ])
+    def test_varying_numbers_are_the_same_episode(self, tmp_path, first,
+                                                  second, kind):
+        env = Env(tmp_path)
+        env.commit(f"Daily update 2026-11-26 — ARF OK | shadow rc=0/eval rc=0 {first}")
+        env.run()
+        assert env.shape() == f"soft:{kind}"
+        env.backdate(1)
+        env.commit(f"Daily update 2026-11-27 — ARF OK | shadow rc=0/eval rc=0 {second}")
+        env.run()
+        assert len(env.sent) == 1, "changed numbers are not a new problem"
+        assert "suppressed" in env.log
+
+    def test_secondary_note_beside_the_alarm_stays_out(self, tmp_path):
+        env = Env(tmp_path)
+        env.commit("Daily update 2026-11-27 — ARF OK | shadow rc=0/eval rc=0 "
+                   "[ALARM: EDH publish 4h stale accepted after 8h] "
+                   "[NOTE: EDH load_forecast short at publish 288/384]")
+        env.run()
+        assert env.shape() == "soft:edh-stale-accepted"
+
+
 class TestFailedSendAcrossEpisodes:
     """Regression for 2026-09-10: the heartbeat correctly detected the EDH stall
     and then lost the email to a transient SMTPServerDisconnected. Because a new
