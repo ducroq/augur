@@ -4,7 +4,13 @@ Dated investigation log tracking Augur's ML forecasting model performance, diagn
 
 ---
 
-## 2026-11-28 (latest) — The EDH gate holds a stale report 8h, not 4h
+## 2026-12-04 (latest) — Heartbeat dedup covers the EDH gate markers; the gate's freshness clause is next
+
+**What changed.** `scripts/heartbeat_check.sh` `marker_kinds` maps `EDH publish Nh stale accepted`, `EDH <feed> short N/M accepted` and `EDH publish FAILED upstream` to one kind each (`82dc16e`, tests in `TestEdhAcceptedMarkerShapes`). Their numbers had entered the fingerprint, so each morning mailed as a new episode.
+
+**Not fixed.** From 11-24 to 12-04 it mailed on 10 of 11 mornings (9 alerts, 1 recovery), and most alerts were real changes of kind, driven by EDH's swinging start lag. Clause (c) of the gate misreads a same-day publish that lands before 16:30Z as stale (12-02: held 8h, then `t0 jumped 2d`): augur#46. Option C (late-but-complete as `[NOTE:]`) is the engineer's call.
+
+## 2026-11-28 — The EDH gate holds a stale report 8h, not 4h
 
 **What changed.** `scripts/wait_for_edh.sh`: `STALE_HOLD_HOURS` defaults to 8, no longer tied to the 4h short hold. GitHub started EDH's new 13:23 cron ~9h late (publishes 22:09–22:39Z on 11-25..11-27), so the old 20:30Z cutoff accepted the previous night's report every night (`[ALARM: EDH publish 17h stale accepted after 4h]`) and the dashboard ran a day behind. The hold now ends ~00:30Z; the 03:00 deadline and the reserve-adjusted timeout cap (~03:30Z) stay. A report both stale and short now waits out the stale hold too (it was taken at the 4h short hold). Hours knobs parse as decimal (`08` used to exit the gate with 1). **Heartbeat** 30h → 20h: a run can now commit after midnight, and 30h then missed the next silent slot (Codex review). Cost: a night with only yesterday's report gets its forecast ~4h later. The real fix is external dispatch (their #67, augur#25). No model changed.
 
