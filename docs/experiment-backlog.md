@@ -24,7 +24,7 @@ Every move is the whole section, bytes unchanged; never keep a copy in two files
 
 | Entry | Cost | Runs on | Status |
 |---|---|---|---|
-| EXP-041 FM vs the profile rule on live vintages (replaces the [2026-11-07] skill gate) | minutes | CPU, situla | **Added 2026-11-08, not run.** Waits on 14 qualifying FM vintages |
+| EXP-041 FM vs the profile rule on live vintages (replaces the [2026-11-07] skill gate) | minutes | CPU, situla | **RUN 2026-12-07 — `kept`**: skill gate passes, guardrail blocks on the upper band, product criterion fails beyond 24h. No swap |
 | EXP-034 fragility-conditioned bands | minutes | CPU | Parked file. Not run; parked 2026-10-28 with the LightGBM tuning |
 | EXP-040 TabPFN-2/3 (with its 2026-10-29 addendum) | GPU min–h (unverified) | b650-gpu | Parked file. Not run; license and feasibility checks first |
 | Candidates: gas-parity threshold; fixed clock-window regret floor | minutes | CPU, situla | **Not pre-committed.** Ideas only, in augur#43 |

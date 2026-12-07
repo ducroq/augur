@@ -28,7 +28,7 @@ Lifecycle: **open** → dormant → revisit (with evidence) → resolved (close 
 > |---|---|---|
 > | [2026-08-30] EXP-028a | ≥28 vintages | Deferred 2026-11-06 past the EXP-021a Stage 1 read. That read **passed 2026-11-15** (EXP-042), so this is no longer moot. **Review-by 11-30 passed: engineer to resolve, extend or park.** Lagged-arm source: the EDH publish archive (see the entry's notes) |
 > | [2026-11-06] CQR on unwidened scores | 28 post-deploy vintages (`t0 ≥ 2026-11-06 22:00`) | fix merged 2026-11-06; live check running. **No slack:** 28 plus two partial vintages fill the 30-day history, so read it the run the 28th is fully realised (the counter's room hits 0) |
-> | [2026-10-28] product criterion | FM Stage 3 shadow reaches 14 vintages | **trigger met 2026-12-04** (14 of 14); read with EXP-041 next session |
+> | [2026-10-28] product criterion | FM Stage 3 shadow reaches 14 vintages | **Read 2026-12-07 with EXP-041: FAIL** at h25_48 and h49_72 (registry EXP-041). The paired SE exceeds the difference in both, so Alternative 1 applies. **Engineer decided 2026-12-07: the FM shadow runs to 28 vintages, then the criterion is read again, bar unchanged.** An FM `p50` with the rule's bands (EXP-041 Alternative 2) is deferred until that read |
 >
 > Vintage holes: count them at run time; do not trust a list here. Holes since 2026-09-14 have not been enumerated.
 

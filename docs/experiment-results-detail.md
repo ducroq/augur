@@ -2,7 +2,7 @@
 
 **Generated file — do not edit.** Rendered from `experiments/registry.jsonl` by `scripts/render_results.py`. Decision state and the summary are in `experiment-results.md`. Grep this file by id.
 
-Registry state: **38 entries**, rendered at `3167e12`.
+Registry state: **39 entries**, rendered at `c1de7d8`.
 
 ## EXP-001 — Initial ARF warmup baseline (pre-backfill)
 
@@ -1472,6 +1472,55 @@ Registry state: **38 entries**, rendered at `3167e12`.
 **Caveats.** Venv grows 577M -> 1.7G. torch resolved 2.15.0+cpu on sadalsuud; pin it when Stage 3 lands it in requirements.lock.
 
 **Artifacts.** `ml/shadow/exp039_stage2_feasibility/summary.json`
+
+---
+
+## EXP-041 — Chronos-Bolt beats the profile rule on point error on 14 live vintages, but its upper band covers 10 points worse and it ranks cheap hours worse beyond 24h: no swap
+
+****kept**** · 2026-12-07 · model: amazon/chronos-bolt-base live shadow (ml/shadow/update_fm.py, CQR bands) vs the day-type profile rule as shipped to the dashboard (ADR-009); production LightGBM reported, not gated
+
+**Hypothesis.** Pre-committed in docs/experiment-backlog.md EXP-041 (2026-11-08). On the first 14 qualifying live FM vintages, Chronos-Bolt's p50 has lower absolute error than the profile rule's shipped forecast (paired DM, HAC 71, one-sided p < 0.10), and its shipped bands cover no more than 0.02 worse on either side. A swap also needs EXP-021a Stage 1 and the [2026-10-28] product criterion: mean k6 regret at or below the profile floor's in each of h1_24, h25_48 and h49_72.
+
+**Outcome.** The skill gate passes (MAE 56.1 vs 72.1, DM p 0.006) and the guardrail blocks on the upper side (0.844 vs 0.944), which is Alternative 2's signal. The product criterion fails at h25_48 and h49_72, so the swap fails on two of its four conditions and the profile rule stays on the dashboard. The finding stands; the window isn't extended.
+
+<details><summary>All recorded metrics (26)</summary>
+
+| metric | value |
+|---|---|
+| `n_obs` | 1008 |
+| `skill_gate` | PASS |
+| `dm_mean_diff` | -16.0193 |
+| `dm_p_one_sided` | 0.0064 |
+| `fm_mae` | 56.13 |
+| `profile_mae` | 72.15 |
+| `guardrail` | BLOCK |
+| `fm_coverage_lower` | 0.9276 |
+| `profile_coverage_lower` | 0.8998 |
+| `fm_coverage_upper` | 0.8442 |
+| `profile_coverage_upper` | 0.9444 |
+| `fm_winkler` | 360.8 |
+| `profile_winkler` | 385 |
+| `fm_median_width` | 134 |
+| `profile_median_width` | 225.1 |
+| `product_criterion` | FAIL (h25_48, h49_72) |
+| `k6_regret_fm_vs_profile` | {'h1_24': [6.86, 8.44], 'h25_48': [7.71, 6.8], 'h49_72': [9.22, 7.52]} |
+| `k6_paired_diff_se` | {'h1_24': 1.26, 'h25_48': 1.9, 'h49_72': 3.21} |
+| `k6_dm_p_one_sided_hac3` | {'h1_24': 0.043, 'h25_48': 0.645, 'h49_72': 0.72} |
+| `k3_regret_fm_vs_profile` | {'h1_24': [9.11, 6.57], 'h25_48': [11.25, 8.06], 'h49_72': [10.71, 7.25]} |
+| `spearman_fm_vs_profile` | {'h1_24': [0.811, 0.808], 'h25_48': [0.774, 0.788], 'h49_72': [0.772, 0.815]} |
+| `lgbm_n_vintages` | 14 |
+| `dm_mean_diff_fm_vs_lgbm` | -12.9925 |
+| `dm_p_one_sided_fm_vs_lgbm` | 0.0138 |
+| `lgbm_coverage_lower` | 0.9226 |
+| `lgbm_coverage_upper` | 0.8304 |
+
+</details>
+
+**Caveats.** Scored once, on 2026-12-07, no interim read. No vintage was excluded for a missing shipped profile; no holiday-fallback hours in any vintage. `commits` holds the Method's pin, since a row cannot name its own commit. The product-criterion numbers are not in summary.json: they are means over the 14 nightly rows per block in ml/shadow/fm_regret_log.jsonl whose t0_utc date is one of this population's vintages (all 24-slot blocks, no duplicates, none incomplete). The standard error is that of the paired per-vintage difference; it exceeds the difference at h25_48 and h49_72, which reads as the [2026-10-28] entry's Alternative 1 signal (extend the shadow to 28 vintages before deciding, without loosening the bar). That reading and the extension are the engineer's to confirm. The FM's bands are 40% narrower (median 134 vs 225) and its Winkler score is better, both reported and never gated. Against LightGBM the FM also wins on error (DM p 0.014) with coverage within 0.02 on both sides, so Alternative 3 does not apply.
+
+**Artifacts.** `ml/shadow/exp041_fm_vs_profile/summary.json` · `scripts/exp041_fm_vs_profile.py` · `ml/shadow/fm_regret_log.jsonl`
+
+**Commits.** `db18a39`
 
 ---
 
