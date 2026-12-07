@@ -2,7 +2,7 @@
 
 **Generated file — do not edit.** Rendered from `experiments/registry.jsonl` by `scripts/render_results.py`. Decision state and the summary are in `experiment-results.md`. Grep this file by id.
 
-Registry state: **39 entries**, rendered at `c1de7d8`.
+Registry state: **39 entries**, rendered at `3b1b7d8`.
 
 ## EXP-001 — Initial ARF warmup baseline (pre-backfill)
 
