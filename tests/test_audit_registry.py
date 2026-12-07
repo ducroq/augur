@@ -124,6 +124,23 @@ class TestCheckFiveAcrossTheArchive:
     def test_no_archive_at_all_passes(self, repo):
         assert self.run() == (True, [])
 
+    def test_a_default_pin_outside_head_history_fails(self, repo, monkeypatch):
+        # augur#42: the default pin was a rebased commit's original. It held
+        # the same backlog and still resolved by hash, so only ancestry tells.
+        def git(*a):
+            return subprocess.run(
+                ["git", "-c", "user.name=t", "-c", "user.email=t@t", *a],
+                check=True, capture_output=True, text=True).stdout.strip()
+        git("checkout", "-q", "--detach")
+        git("commit", "-q", "--allow-empty", "-m", "orphaned twin")
+        orphan = git("rev-parse", "HEAD")
+        git("checkout", "-q", "-")
+        monkeypatch.setattr(audit, "PRECOMMIT_REV", orphan)
+        ok, fails = self.run()
+        assert not ok
+        assert any(f.startswith("EXP-101: pin") and "not an ancestor of HEAD" in f
+                   for f in fails), fails
+
     def test_an_uncommitted_move_passes(self, repo):
         repo.backlog.write_text(HEADER)
         repo.archive.write_text(HEADER + ENTRY_A + "\n---\n\n" + ENTRY_B)

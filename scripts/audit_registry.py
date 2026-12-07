@@ -55,7 +55,7 @@ REQUIRED = ["id", "date", "title", "hypothesis", "model", "branch", "commits",
             "decision_rationale", "artifacts", "references"]
 DECISIONS = {"kept", "parked", "rejected", "rolled_back", "superseded"}
 DW_KEYS = {"train_start", "train_end", "holdout_start", "holdout_end"}
-PRECOMMIT_REV = "4024420"          # the 2026-08-29 batch (EXP-023..029)
+PRECOMMIT_REV = "6713a7e"          # the 2026-08-29 batch (EXP-023..029); was 4024420, its pre-rebase twin, on no branch
 # Entries pre-committed AFTER that batch, each pinned to the revision where its
 # Method first landed. Without this the check compares a later entry against an
 # empty string at PRECOMMIT_REV and fails forever — i.e. it would punish adding
@@ -314,7 +314,11 @@ def check_precommit(fails, warns):
                 ["git", "show", f"{rev}:{BACKLOG}"],
                 capture_output=True, text=True, check=True).stdout)
 
-        cache = {PRECOMMIT_REV: sections_at(PRECOMMIT_REV)}
+        # Read here only for its section ids. `cache` starts empty, so the
+        # default pin takes the ancestry test below like every other pin
+        # (augur#42: seeded into the cache, an orphaned default pin passed).
+        default_ids = set(sections_at(PRECOMMIT_REV))
+        cache = {}
         # A home absent at HEAD is legal (the entries predate the file).
         # Should it vanish later, its entries read as empty below and fail
         # as EDITED. Absence is asked of the tree, so that a `git show` that
@@ -356,7 +360,7 @@ def check_precommit(fails, warns):
                              f"PRECOMMIT_REV_BY_ID once its commit exists")
         # The pins belong in this set: an entry added after PRECOMMIT_REV is in
         # neither of the others once it is lost, and would pass unchecked.
-        for k in sorted(set(cache[PRECOMMIT_REV]) | set(b) | set(PRECOMMIT_REV_BY_ID)):
+        for k in sorted(default_ids | set(b) | set(PRECOMMIT_REV_BY_ID)):
             rev = PRECOMMIT_REV_BY_ID.get(k, PRECOMMIT_REV)
             if rev not in cache:
                 # A pin must be in HEAD's history: an amended or rebased commit

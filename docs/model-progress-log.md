@@ -4,7 +4,19 @@ Dated investigation log tracking Augur's ML forecasting model performance, diagn
 
 ---
 
-## 2026-12-04 (latest) — Heartbeat dedup covers the EDH gate markers; the gate's freshness clause is next
+## 2026-12-07 (latest) — sadalsuud runs Python 3.14; the package set is unchanged
+
+**No model or forecast logic changed.** Infra moved sadalsuud to Ubuntu 26.04.1 on 2026-12-07 (infra `0c86a6f`, record sadalsuud R8), which replaced system Python 3.12.3 with 3.14.4 and left the venv without its packages. The venv is rebuilt with `scripts/bootstrap_venv.sh --dev` from `requirements.lock`. A wheel-only install of the full lock resolves on 3.14, so the versions are the ones from before (river 0.25.0, pandas 2.3.3, numpy 2.5.0, lightgbm 4.6.0, torch 2.15.0+cpu, chronos-forecasting 2.3.1). situla already ran 3.14, so dev and production now match.
+
+**Checked on sadalsuud, 2026-12-07.** `river_model.pkl` unpickles and `shadow_model.pkl` loads with its HMAC verified. All ten steps of `daily_update.sh` exit 0 in a copy of the repo, from the smoke gate through the Chronos-Bolt shadow and its regret pass, with a 56-day retrain on 1158 rows. `pytest tests/` gives 520 passed and 1 failed; the failure is the pin below. The first real run is the one scheduled for 2026-12-07 16:30 UTC.
+
+**The deploy venv needs `--dev`.** The smoke gate in `daily_update.sh` needs pytest and skips with a WARN in the log when it is absent, so a runtime-only rebuild turns the gate off without an alarm.
+
+**Audit pin.** `PRECOMMIT_REV` in `scripts/audit_registry.py` pointed at `4024420`, the pre-rebase original of `6713a7e` (same patch, and `docs/experiment-backlog.md` is the same blob at both). It was on no branch, so check 5 fails in a clone that lacks the object, as sadalsuud's does. The pin is now `6713a7e`, and the default pin takes the same ancestry test as the per-entry pins (augur#42; it was seeded into the cache and skipped it). Tag `precommit-2026-08-29` (pushed) keeps `4024420` reachable for the registry and hypothesis-log entries that cite it by hash.
+
+**Open.** Under numpy 2.5, pandas 2.3.3 raises a DeprecationWarning ("the 'generic' unit for NumPy timedelta") inside its own `pd.Timedelta(days=N)` and `pd.Timedelta(hours=N)` constructors, so these calls warn throughout the repo (90,485 warnings in `pytest tests/` on sadalsuud, the same count on situla). It was not measured under 3.12. numpy announces it as a future error; the lock has to move pandas before it moves numpy.
+
+## 2026-12-04 — Heartbeat dedup covers the EDH gate markers; the gate's freshness clause is next
 
 **What changed.** `scripts/heartbeat_check.sh` `marker_kinds` maps `EDH publish Nh stale accepted`, `EDH <feed> short N/M accepted` and `EDH publish FAILED upstream` to one kind each (`82dc16e`, tests in `TestEdhAcceptedMarkerShapes`). Their numbers had entered the fingerprint, so each morning mailed as a new episode.
 

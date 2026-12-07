@@ -11,8 +11,10 @@
 # the exact known-good set.
 #
 # Usage:
-#   scripts/bootstrap_venv.sh            # runtime deps only (deploy)
-#   scripts/bootstrap_venv.sh --dev      # runtime + pytest (dev / test gate)
+#   scripts/bootstrap_venv.sh            # runtime deps only
+#   scripts/bootstrap_venv.sh --dev      # runtime + pytest (dev, and the sadalsuud
+#                                        # deploy: daily_update.sh's smoke gate needs
+#                                        # pytest and skips without it)
 #   VENV_DIR=/path/to/.venv scripts/bootstrap_venv.sh
 #
 # Reproducibility contract: installs from requirements.lock (exact pins).

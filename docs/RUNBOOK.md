@@ -11,7 +11,7 @@
 
 ### Prerequisites
 
-- Python 3.12 (deploy box sadalsuud pins 3.12; the venv is locked in `requirements.lock`). Dev box situla currently runs 3.14 — same pinned package set, cp314 wheels resolve, but for exact parity install 3.12.
+- Python 3.14 on both ML hosts (sadalsuud since 2026-12-07, Ubuntu 26.04.1; situla before that; the Netlify build has its own `PYTHON_VERSION`). The venv is locked in `requirements.lock`, and a wheel-only install of the full lock resolves on 3.14. On sadalsuud build it with `scripts/bootstrap_venv.sh --dev`: the daily job's smoke gate needs pytest.
 - [Hugo](https://gohugo.io/) v0.124.0+
 - Node.js 16+ (for npm scripts)
 - Encryption keys from energyDataHub (ENCRYPTION_KEY_B64, HMAC_KEY_B64)
