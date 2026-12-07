@@ -16,38 +16,7 @@
 - Node.js 16+ (for npm scripts)
 - Encryption keys from energyDataHub (ENCRYPTION_KEY_B64, HMAC_KEY_B64)
 
-### Setup
-
-```bash
-git clone https://github.com/ducroq/augur.git
-cd augur
-npm install
-
-# Reproducible Python venv from the pinned lockfile (creates ./.venv).
-# Installs the EXACT versions in requirements.lock — NOT the loose ranges
-# in requirements.txt (a fresh `pip install -r requirements.txt` is what
-# silently pulled bleeding-edge majors during the 2026-07-03 migration and
-# broke the ARF pickle). --dev also installs pytest for the test suite.
-scripts/bootstrap_venv.sh --dev
-source .venv/bin/activate
-```
-
-### Running
-
-```bash
-# Set keys (bash) — or place them in a .env file (the daily job sources it)
-export ENCRYPTION_KEY_B64="your_key"
-export HMAC_KEY_B64="your_key"
-
-# Decrypt data
-python decrypt_data_cached.py --force
-
-# Run tests
-python -m pytest tests/ -q
-
-# Dashboard
-hugo server -D
-```
+Setup and running: `CLAUDE.md`, How to Work Here. Why the lock and not `requirements.txt`: the header of `scripts/bootstrap_venv.sh`.
 
 ## Deployment
 
@@ -107,24 +76,11 @@ Three layers; each covers a case the others structurally cannot, so they are dep
 | `augur-heartbeat.timer`, 06:00 UTC | no `Daily update` commit in >20h, timer not enabled+active, or unpushed commits | a bad run that still commits |
 | the same heartbeat, reading the commit **subject** | soft failures: `[ALARM: ...]`, `ARF FAIL`, any non-zero step `rc=N`, `rc=skip` | a failure the script never names |
 
-**Channel.** `scripts/notify_email.py`, stdlib only, reading `[email_credentials]` from FluxusSource's gitignored `secrets.ini` on sadalsuud. Missing creds degrade to a line in `logs/alerts.log` and still exit 0. `AUGUR_NOTIFY_SECRETS` overrides the path so a dev-box dry-run cannot send a real email.
-
 A run with nothing to commit exits 0 ("No changes to commit"), so `OnFailure=` stays silent; only the >20h heartbeat catches it. **Blind spot:** the heartbeat runs on sadalsuud, so sadalsuud being down shows only as daily commits stopping (→ `docs/archive/runbook-monitoring-2026-11-24.md`).
 
-**Checking it by hand**
+**Script output is in `logs/daily_update.log`, never the journal** (`journalctl -u augur-daily.service` holds lifecycle lines only). **Never change a byte above the re-exec block in `daily_update.sh`**; its comment says why.
 
-```bash
-ssh sadalsuud "systemctl show augur-daily.service -p OnFailure --value"   # augur-alert@augur-daily.service.service
-ssh sadalsuud "systemctl list-timers augur-heartbeat.timer"
-ssh sadalsuud "sudo systemctl start augur-heartbeat.service && tail -3 ~/local_dev/augur/logs/alerts.log"
-ssh sadalsuud "sudo systemctl start augur-alert@augur-daily.service"      # end-to-end: sends ONE real email
-```
-
-`alert_failure.sh` holds a 3h burst guard, armed only after a **confirmed** send — a skipped or failed email must not silence the next real alert. So a second test fire within 3h logs `email skipped (burst guard)` rather than sending; that is correct, not a fault.
-
-**The job re-execs itself after its own pull** (2026-11-08). bash reads a script by byte offset, so a pull that changed `daily_update.sh` mid-run once skipped the profile step silently. It now re-execs once on the pulled file (`AUGUR_DAILY_REEXEC`; the log shows `Re-executing on the pulled script (<sha>)...`). **Never change a byte above that block**: an old shell pulling the change must land exactly on it.
-
-**Reading an alert.** The email leads with 40 lines of `logs/daily_update.log`, because that is where the error text is: `augur-daily.service` sets `StandardOutput/StandardError=append:`, which **overrides** systemd's journal capture, so `journalctl -u augur-daily.service` holds only lifecycle lines — start, exit code, timeout — and never script output.
+Channel, hand checks and the 3h burst guard: `scripts/systemd/README.md` and the headers of `scripts/alert_failure.sh` and `scripts/notify_email.py`. The text cut here on 2026-12-07 is in `docs/archive/runbook-monitoring-2026-12-07.md`.
 
 ## Common Problems
 
@@ -140,7 +96,7 @@ Thinned 2026-11-10. Each row's history and incident dates are in `docs/archive/r
 | `[ALARM: EDH entsoe short N/M accepted after Nh]` | The primary feed published short and nothing fuller came within the hold (4h; 8h if the report was also stale). The vintage is degraded, not lost. | Nothing in Augur (EDH #74). Expect a `t0 held back` or `t0 stale` beside it. `EDH_SHORT_HOLD_HOURS` tunes the wait. |
 | `[NOTE: EDH <feed> short at publish N/M]` | A secondary feed (`load_forecast`) came in short. Not a fault. | Nothing. If it costs a feature row, `[ALARM: t0 held back Nh — <feeds> short]` says so on the same subject. |
 | `[ALARM: EDH publish Nh stale accepted after Nh]` | Clause (c) (augur#34): the newest report was already there when the run started, and no fresher one came within `EDH_STALE_HOLD_HOURS` (default 8h). The vintage rests on data up to a day old. | Usually upstream published nothing. If EDH did publish normally, `EDH_STALE_GRACE_HOURS` (default 2h) is too tight. |
-| `[ALARM: t0 jumped Nd]` | The parquet advanced more than a day. Either upstream skipped a day, the gate lagged and a later publish superseded the one it held (ours), or sadalsuud went down mid-run and nothing re-ran it (2026-11-13; the boot catch-up above should now cover this). | Check ours first: `ssh sadalsuud 'bash -s' < scripts/check_gate_lag.sh`, and `journalctl --list-boots` for a reset during the run window. The skipped day is permanently unevaluable; note the hole wherever a trailing window reads `eval_log.jsonl`. Known holes: 2026-06-08, 2026-06-10, 2026-08-25. The 2026-11-13 reset lost that night's forecast but no eval date: the next row, dated 2026-11-13, covers 48h. |
+| `[ALARM: t0 jumped Nd]` | The parquet advanced more than a day. Either upstream skipped a day, the gate lagged and a later publish superseded the one it held (ours), or sadalsuud went down mid-run and nothing re-ran it (2026-11-13; the boot catch-up above should now cover this). | Check ours first: `ssh sadalsuud 'bash -s' < scripts/check_gate_lag.sh`, and `journalctl --list-boots` for a reset during the run window. The skipped day is permanently unevaluable; note the hole wherever a trailing window reads `eval_log.jsonl`. Holes are the date gaps in `eval_log.jsonl`; derive them from there, no list is kept. The row before a gap usually carries `n_overlap_hours` 48. |
 | Dashboard shows old data | EDH's Action didn't run, or the webhook didn't trigger. | Check the Action logs; verify the `NETLIFY_BUILD_HOOK` secret. |
 
 **Pipeline steps**
@@ -148,7 +104,7 @@ Thinned 2026-11-10. Each row's history and incident dates are in `docs/archive/r
 | Symptom | Likely cause | Fix |
 |---------|-------------|-----|
 | `[ALARM: profile forecast failed rc=N]`, `… Nh of 72]` or `… t0 behind shadow]` | The dashboard's forecaster (ADR-009) failed, ran short, or did not run after a good shadow run. On failure the dashboard keeps last night's file; a run of 24–71 hours writes a new, shorter one (under 24 fails and keeps the old file). `no last_t0` = `update_shadow` never ran. Short = price holes (needs 5 matching days within 56). | Read the log for `Running profile forecast`. Rerun `python -m ml.shadow.update_profile` on sadalsuud and push. Fallback: point `dashboard.js:loadAugurForecast` at `augur_forecast_shadow.json`. |
-| `[ALARM: dep probe failed — shadow skipped]` | The sadalsuud venv lost lightgbm/river/pandas. | On sadalsuud, with the job idle (`systemctl is-active augur-daily.service` not `active`; it runs 16:30 UTC until as late as 03:00), move `.venv` aside first (the script reuses an existing venv, and plain `pip install` leaves a corrupt package whose metadata matches its pin), then `scripts/bootstrap_venv.sh` (installs from `requirements.lock`) and rerun the dep probe from `daily_update.sh`. |
+| `[ALARM: dep probe failed — shadow skipped]` | The sadalsuud venv lost lightgbm/river/pandas. | On sadalsuud, with the job idle (`systemctl is-active augur-daily.service` not `active`; it runs 16:30 UTC until as late as 03:00), move `.venv` aside first (the script reuses an existing venv, and plain `pip install` leaves a corrupt package whose metadata matches its pin), then `scripts/bootstrap_venv.sh --dev` (installs from `requirements.lock`; `--dev` keeps the smoke gate) and rerun the dep probe from `daily_update.sh`. |
 | `[ALARM: FM shadow failed exit N]` | Chronos-Bolt shadow failed; the commit normally still lands. `124` = timeout. torch/chronos `ModuleNotFoundError` = venv not from the lockfile. Hugging Face error = pinned revision missing from the cache (`HF_HUB_OFFLINE=1`). A kernel OOM stops the whole job (`OOMPolicy=stop`). | Fix the same day: each missed night is a lost EXP-041 vintage. To stop the shadow, remove the step from `daily_update.sh`. |
 | `[ALARM: FM regret failed exit N]` | The FM regret pass failed after a good FM run. Nothing is lost inside the 30-day history. | `python -m ml.shadow.regret --state ml/models/shadow/fm_state.json --regret-log ml/shadow/fm_regret_log.jsonl --model-arm fm` |
 | `[ALARM: eval stale Nd]` | No new `eval_log.jsonl` row for >2 days; usually downstream of a `t0` alarm (a day needs ≥24 realised hours). | Check `t0_advance_days` in `shadow_state.json`; a day just under 24 hours self-heals next run. |

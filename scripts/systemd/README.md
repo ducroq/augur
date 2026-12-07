@@ -95,8 +95,10 @@ Verify:
 systemctl show augur-daily.service -p OnFailure          # => OnFailure=augur-alert@augur-daily.service.service
 systemctl list-timers augur-heartbeat.timer
 sudo systemctl start augur-heartbeat.service && tail -3 ~/local_dev/augur/logs/alerts.log
-sudo systemctl start augur-alert@augur-daily.service     # end-to-end: expect one email
+sudo systemctl start augur-alert@augur-daily.service     # end-to-end: sends ONE real email
 ```
+
+A repeat test within 3h logs `email skipped (burst guard)`. That is the guard working.
 
 ### Why two units
 

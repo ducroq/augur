@@ -5,6 +5,15 @@
      Moved out of memory/MEMORY.md 2026-09-06 — it is history, not current state,
      and the index is read at every session start. Nothing here was edited. -->
 
+## Closed 2026-12-07
+
+Ask: infra's message (sadalsuud on Ubuntu 26.04.1, venv broken, timers paused), then "continue", "fix it all", wrap-up with pruning. Threads:
+- **Closed:** venv rebuilt on Python 3.14.4 from `requirements.lock` with `--dev`; ten pipeline steps rehearsed in a copy, 522 tests on both hosts; infra re-enabled the timers 09:08 CET. Record: `docs/model-progress-log.md` 2026-12-07.
+- **Closed:** augur#42 (`b7b98b9`): `PRECOMMIT_REV` to `6713a7e`, ancestry test on the default pin with a seeded orphan, tag `precommit-2026-08-29` on `4024420`. Review: Codex twice, no blockers.
+- **Pruned:** RUNBOOK Setup/Running and Monitoring to pointers (cut text in `docs/archive/runbook-monitoring-2026-12-07.md`; fresh-reader comparison by a Sonnet subagent, nothing lost). Read surface 97.0k to 95.5k.
+- **Open:** the first 3.14 run (2026-12-07 16:30 UTC) is unread; augur#47 (smoke gate skips unseen); `/update-drift` (curate differs from v1.56.0) and `/audit-context` (last 2026-11-06) are due.
+- **Hypotheses:** none resolved. Due: [2026-10-28] product criterion with EXP-041 (14 of 14, room 9); EXP-028a past its Review-by (engineer). CQR live check 21 of 28, room 4.
+
 ## Closed 2026-11-17
 
 Ask: the 2026-11-17 heartbeat (`t0 held back 18h`), then push ARF retirement step 1, then `/update-drift` ("fix it all"). Threads:
