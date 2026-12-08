@@ -329,7 +329,7 @@ So: a real multi-day A65 gap that has healed, costing three vintages of forecast
 
 ### [2026-08-30 → parked 2026-12-08] EXP-028a: Chronos-2's covariate gain survives on uncontaminated fresh vintages, and the coverage cost is a real trade rather than a fixable artifact
 
-> Moved here 2026-12-08, body unedited. Parked by the engineer after its 11-30 Review-by: covariates only matter once a foundation model is the forecaster, and that is the [2026-10-28] product criterion's 28-vintage FM read (about 2026-12-21). **Revisit trigger:** the FM passes that read. Then re-run Stage 1 as pre-committed; the Method is pinned (`HYPOTHESIS_PINS`).
+> Moved here 2026-12-08, body unedited. Parked by the engineer after its 11-30 Review-by: covariates only matter once a foundation model is the forecaster, and that is the [2026-10-28] product criterion's 28-vintage FM read (about 2026-12-21). **Revisit trigger:** the FM passes the product criterion at that read (a pointer sits in that entry's trigger-table row). Then re-run Stage 1 as pre-committed; the Method is pinned (`HYPOTHESIS_PINS`).
 
 
 **Position (provisional):** EXP-028 found `amazon/chronos-2` gains **8.3% quantile score** (DM p=0.0051) from exogenous covariates supplied at inference time with no retraining — Augur's first positive exogenous result, and a genuine qualification of EXP-020's "exogenous is inert" conclusion, which held for LightGBM and for a LightGBM-specific mechanism. Position: the gain reproduces on fresh vintages, and the coverage cost that failed gate 3 (lower 0.923→0.886, upper 0.880→0.856) persists rather than vanishing — i.e. it is a real skill-for-calibration trade that a conformal layer must be asked to absorb, not a small-sample wobble.

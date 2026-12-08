@@ -92,6 +92,21 @@
 # of the two holds. Cost of being wrong is a delay,
 # never a lost vintage.
 #
+# SLOT DATE FIRST (augur#46, 2026-12-08). Arrival time is a proxy, and it broke
+# once EDH's lag swung past our start: a publish for THIS run's slot that landed
+# at 11:56Z was held as yesterday's, and the 12-07 slot's 03:05Z publish would
+# have counted as tonight's had it landed during a wait. EDH is adding
+# `slot_date` D to the report (agreed 2026-12-08; entsoe covers delivery D and
+# D+1, Amsterdam; a scheduled run is dated by its cron slot, a manual dispatch
+# by its own date). When it is present and well-formed, clause (c) is
+# "slot_date >= this run's slot", where the run's slot is the date of the most
+# recent 16:30 UTC at or before START_TS -- the same slot `daily_slot_done.sh`
+# uses, so a boot rerun after midnight still asks for the slot it missed.
+# Absent or malformed (older publishes; EDH's backfill script writes no report):
+# the arrival-time test below, unchanged. Holds and fail-open behaviour are the
+# same on both paths; a stale marker names the slot instead of an age. A grace
+# of a year or more (STALE_GRACE_HOURS) still switches clause (c) off on both.
+#
 # A short SECONDARY feed (load_forecast) does NOT block. 08-26 proves blocking
 # would be wrong: that day's only publish was short, so refusing it would have
 # cost the vintage outright rather than costing two hours of provenance. We
@@ -154,9 +169,14 @@ SHORT_HOLD_HOURS="${EDH_SHORT_HOLD_HOURS:-4}"
 # "arrived while we were waiting" (augur#34). 2h absorbs a publish that landed
 # just before the unit fired without admitting yesterday's, which is ~22h old
 # at gate time -- the two populations are nowhere near each other, so this is
-# not a finely-tuned number. A very large value disables the freshness clause
-# and recovers the pre-2026-09-14 behaviour exactly.
+# not a finely-tuned number. A value of 8760 (a year) or more disables the
+# freshness clause on both paths, slot date included, and recovers the
+# pre-2026-09-14 behaviour exactly.
 STALE_GRACE_HOURS="${EDH_STALE_GRACE_HOURS:-2}"
+# The run's slot (SLOT DATE FIRST, above): the UTC time of day the timer fires.
+# Keep in step with OnCalendar in scripts/systemd/augur-daily.timer and with
+# scripts/daily_slot_done.sh, which hardcodes the same 16:30.
+SLOT_TIME_UTC="${EDH_SLOT_TIME_UTC:-16:30}"
 # Bound on the stale hold: 8h, holding a 16:30 start to 00:30 UTC. It was tied
 # to the 4h short hold until 2026-11-28, when GitHub's queue began starting
 # EDH's 13:23 cron ~9h late (publishes 22:09-22:39Z on 11-25..11-27) and a 20:30
@@ -213,6 +233,21 @@ FIRST_STALE_TS=""
 START_TS=$(date -u +%s)
 # Anything stamped at or after this counts as "arrived while we were waiting".
 STALE_CUTOFF_TS=$(( START_TS - 10#$STALE_GRACE_HOURS * 3600 ))
+# This run's slot date. Empty on any failure, which sends every report down the
+# arrival-time path: never a reason to hold. EDH_SLOT_NOW_EPOCH replaces
+# START_TS in this computation only, so tests can pin the 16:30 boundary.
+SLOT_NOW_TS="${EDH_SLOT_NOW_EPOCH:-$START_TS}"
+printf '%s' "$SLOT_NOW_TS" | grep -qE '^[0-9]+$' || SLOT_NOW_TS="$START_TS"
+RUN_SLOT_DATE=""
+_day=$(date -u -d "@$SLOT_NOW_TS" +%Y-%m-%d 2>/dev/null || true)
+_slot=$(date -u -d "$_day $SLOT_TIME_UTC UTC" +%s 2>/dev/null || true)
+if printf '%s' "${_slot:-}" | grep -qE '^[0-9]+$'; then
+    [ "$SLOT_NOW_TS" -lt "$_slot" ] && _slot=$(( _slot - 86400 ))
+    RUN_SLOT_DATE=$(date -u -d "@$_slot" +%Y-%m-%d 2>/dev/null || true)
+fi
+printf '%s' "$RUN_SLOT_DATE" | grep -qE '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' || RUN_SLOT_DATE=""
+# The documented off switch for clause (c) covers the slot path too.
+[ "$STALE_GRACE_HOURS" -ge 8760 ] 2>/dev/null && RUN_SLOT_DATE=""
 mkdir -p "$(dirname "$VERDICT")" 2>/dev/null || true
 : > "$VERDICT"
 
@@ -262,7 +297,8 @@ fi
 LAST_CONSUMED=""
 [ -f "$STATE" ] && LAST_CONSUMED=$(head -n1 "$STATE" 2>/dev/null || true)
 
-# Parse one report into "timestamp|primary_points|secondary_points".
+# Parse one report into "timestamp|primary_points|secondary_points|slot_date".
+# slot_date is blank unless it is a real YYYY-MM-DD date.
 #
 # The delimiter is "|" and NOT a tab on purpose. Tab is IFS *whitespace*, so
 # bash collapses runs of it: "ts<TAB><TAB>384" reads back as two fields,
@@ -278,13 +314,19 @@ import sys, json
 try:
     r = json.load(sys.stdin)
 except Exception:
-    print("||"); sys.exit(0)
+    print("|||"); sys.exit(0)
 d = {x.get("dataset_name"): x for x in r.get("dataset_reports", []) if isinstance(x, dict)}
 def pts(name):
     v = d.get(name, {}).get("data_points")
     return str(v) if isinstance(v, int) else ""
-print("|".join([str(r.get("timestamp", "")), pts(sys.argv[1]), pts(sys.argv[2])]))
-' "$PRIMARY_DATASET" "$SECONDARY_DATASET" 2>/dev/null || printf '||'
+slot = r.get("slot_date")
+try:
+    import datetime
+    slot = datetime.date.fromisoformat(slot).isoformat() if isinstance(slot, str) and len(slot) == 10 else ""
+except Exception:
+    slot = ""
+print("|".join([str(r.get("timestamp", "")), pts(sys.argv[1]), pts(sys.argv[2]), slot]))
+' "$PRIMARY_DATASET" "$SECONDARY_DATASET" 2>/dev/null || printf '|||'
 }
 
 expected_points() {
@@ -381,6 +423,7 @@ fi
 
 echo "[wait_for_edh] Started $(date -u '+%Y-%m-%d %H:%M:%S UTC')"
 echo "[wait_for_edh] Ready when report is newer than '${LAST_CONSUMED:-<none, bootstrapping>}' and ${PRIMARY_DATASET} >= ${EXPECTED_PTS} points (75th pct of last ${SAMPLE_N})"
+echo "[wait_for_edh] Run slot ${RUN_SLOT_DATE:-<unknown>}: a report with slot_date >= it is current; one without slot_date is judged by arrival time"
 echo "[wait_for_edh] Deadline $(date -u -d "@$DEADLINE_TS" '+%Y-%m-%d %H:%M UTC'); proceeding anyway at that point"
 
 # Sets SECONDARY_MARKER (possibly empty) and logs. A function rather than an
@@ -427,8 +470,9 @@ while : ; do
     git -C "$DATAHUB_DIR" fetch --quiet origin main 2>/dev/null || true
     REPORT=$(git -C "$DATAHUB_DIR" show "origin/main:data/data_quality_report.json" 2>/dev/null || true)
     PARSED=$(printf '%s' "$REPORT" | parse_report)
-    IFS='|' read -r UPSTREAM_TS PRIMARY_PTS SECONDARY_PTS <<< "$PARSED"
+    IFS='|' read -r UPSTREAM_TS PRIMARY_PTS SECONDARY_PTS SLOT_DATE <<< "$PARSED"
     UPSTREAM_TS="${UPSTREAM_TS:-}"; PRIMARY_PTS="${PRIMARY_PTS:-}"; SECONDARY_PTS="${SECONDARY_PTS:-}"
+    SLOT_DATE="${SLOT_DATE:-}"
 
     IS_NEW=0
     if [ -n "$UPSTREAM_TS" ]; then
@@ -456,6 +500,19 @@ while : ; do
             REPORT_AGE_H=$(( (START_TS - UPSTREAM_EPOCH) / 3600 ))
             [ "$UPSTREAM_EPOCH" -lt "$STALE_CUTOFF_TS" ] && IS_CURRENT=0
         fi
+    fi
+    # Slot date, when both sides have one, replaces the arrival test (augur#46).
+    # ISO dates compare correctly as strings. A slot AFTER ours is newer data
+    # still, so it counts as current.
+    # STALE_DESC goes into log lines and markers; the heartbeat folds every
+    # "EDH publish ... stale accepted" shape into one episode.
+    FRESH_BY="arrival"
+    [ -n "$REPORT_AGE_H" ] && [ "$REPORT_AGE_H" -lt 0 ] && REPORT_AGE_H=0
+    STALE_DESC="${REPORT_AGE_H:-?}h stale"
+    if [ -n "$SLOT_DATE" ] && [ -n "$RUN_SLOT_DATE" ]; then
+        FRESH_BY="slot ${SLOT_DATE} vs run slot ${RUN_SLOT_DATE}"
+        STALE_DESC="stale (slot ${SLOT_DATE} < run slot ${RUN_SLOT_DATE})"
+        if [[ "$SLOT_DATE" < "$RUN_SLOT_DATE" ]]; then IS_CURRENT=0; else IS_CURRENT=1; fi
     fi
 
     # Bounded hold on a SHORT primary (augur#31, 2026-09-11). Neither pure
@@ -514,15 +571,15 @@ while : ; do
        && [ -n "$LAST_CONSUMED" ]; then
         if [ -z "$FIRST_STALE_TS" ]; then
             FIRST_STALE_TS=$(date -u +%s)
-            echo "[wait_for_edh] STALE publish: ${UPSTREAM_TS} is ${REPORT_AGE_H}h old, from before this run started. Holding up to ${STALE_HOLD_HOURS}h for tonight's, then accepting anyway. (augur#34 — this is how the one-day lag seeds.)"
+            echo "[wait_for_edh] STALE publish: ${UPSTREAM_TS} (${STALE_DESC}; judged by ${FRESH_BY}). Holding up to ${STALE_HOLD_HOURS}h for tonight's, then accepting anyway. (augur#34 — this is how the one-day lag seeds.)"
         fi
         STALE_HELD_SEC=$(( $(date -u +%s) - FIRST_STALE_TS ))
         if [ "$STALE_HELD_SEC" -ge "$STALE_HOLD_SEC" ]; then
             check_secondary
             echo "[wait_for_edh] ACCEPTING stale publish after $(( STALE_HELD_SEC / 60 ))min: nothing fresher arrived."
-            echo "[wait_for_edh] READY: ${UPSTREAM_TS} (${REPORT_AGE_H}h old, accepted after hold), ${PRIMARY_DATASET}=${PRIMARY_PTS}, ${SECONDARY_DATASET}=${SECONDARY_PTS:-?}."
+            echo "[wait_for_edh] READY: ${UPSTREAM_TS} (${STALE_DESC}, accepted after hold), ${PRIMARY_DATASET}=${PRIMARY_PTS}, ${SECONDARY_DATASET}=${SECONDARY_PTS:-?}."
             record_and_go "$UPSTREAM_TS" \
-                " [ALARM: EDH publish ${REPORT_AGE_H}h stale accepted after ${STALE_HOLD_HOURS}h]${SECONDARY_MARKER}"
+                " [ALARM: EDH publish ${STALE_DESC} accepted after ${STALE_HOLD_HOURS}h]${SECONDARY_MARKER}"
         fi
     fi
 
@@ -555,7 +612,11 @@ while : ; do
         elif [ "$IS_NEW" != "1" ]; then
             REASON="no new publish since ${LAST_CONSUMED}"
         elif [ "$IS_CURRENT" != "1" ] && [ "$IS_FULL" = "1" ]; then
-            REASON="newest publish is ${REPORT_AGE_H}h stale — nothing arrived tonight"
+            if [ "$FRESH_BY" = "arrival" ]; then
+                REASON="newest publish is ${STALE_DESC} — nothing arrived tonight"
+            else
+                REASON="newest publish is ${STALE_DESC} — none for this run's slot"
+            fi
         else
             REASON="${PRIMARY_DATASET} only ${PRIMARY_PTS:-?} points (want >= ${EXPECTED_PTS})"
         fi
@@ -566,6 +627,6 @@ while : ; do
         exit 0
     fi
 
-    echo "[wait_for_edh] not ready (ts=${UPSTREAM_TS:-<empty>} new=${IS_NEW} current=${IS_CURRENT} ${PRIMARY_DATASET}=${PRIMARY_PTS:-?}/${EXPECTED_PTS}); $(( (DEADLINE_TS - NOW_TS) / 60 ))min to deadline; sleeping ${POLL_SEC}s"
+    echo "[wait_for_edh] not ready (ts=${UPSTREAM_TS:-<empty>} slot=${SLOT_DATE:-none} new=${IS_NEW} current=${IS_CURRENT} ${PRIMARY_DATASET}=${PRIMARY_PTS:-?}/${EXPECTED_PTS}); $(( (DEADLINE_TS - NOW_TS) / 60 ))min to deadline; sleeping ${POLL_SEC}s"
     sleep "$POLL_SEC"
 done

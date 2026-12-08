@@ -41,8 +41,8 @@ SHORT_LOAD = {"entsoe": 192, "load_forecast": 192}
 SHORT_ENTSOE = {"entsoe": 96, "load_forecast": 384}
 
 
-def report(ts, points):
-    return {
+def report(ts, points, slot=None):
+    r = {
         "timestamp": ts,
         "overall_status": "warning",
         "dataset_reports": [
@@ -50,6 +50,9 @@ def report(ts, points):
             for n, p in points.items()
         ],
     }
+    if slot is not None:
+        r["slot_date"] = slot
+    return r
 
 
 class Hub:
@@ -69,9 +72,9 @@ class Hub:
     def _git(self, *a):
         subprocess.run(["git", *a], cwd=self.hub, check=True, capture_output=True)
 
-    def publish(self, ts, points):
+    def publish(self, ts, points, slot=None):
         path = self.hub / "data" / "data_quality_report.json"
-        path.write_text(json.dumps(report(ts, points)))
+        path.write_text(json.dumps(report(ts, points, slot)))
         self._git("add", "-A")
         self._git("commit", "-q", "-m", "Update energy data")
         self._git("update-ref", "refs/remotes/origin/main", "HEAD")
@@ -776,3 +779,154 @@ class TestFreshnessContract:
             "with the clause off the gate must consume the leftover — if it "
             "does not, these tests are passing for some other reason"
         )
+
+
+
+def _slot_of(epoch, offset_days=0):
+    """The gate's run slot for a clock reading: the most recent 16:30 UTC."""
+    now = dt.datetime.fromtimestamp(epoch, dt.timezone.utc)
+    slot = now.replace(hour=16, minute=30, second=0, microsecond=0)
+    if now < slot:
+        slot -= dt.timedelta(days=1)
+    return (slot + dt.timedelta(days=offset_days)).strftime("%Y-%m-%d")
+
+
+def _epoch(iso):
+    return int(dt.datetime.fromisoformat(iso).timestamp())
+
+
+class TestSlotDate:
+    """augur#46: when EDH's report carries slot_date, it decides clause (c).
+
+    Arrival time is the fallback. It held a publish for this run's slot that
+    landed before the 16:30 start (12-02, 11:56Z), and it would take a late
+    publish for yesterday's slot that lands during the wait.
+
+    The slot clock is pinned (EDH_SLOT_NOW_EPOCH) so a run that crosses 16:30Z
+    cannot disagree with the expected slot; TestRunSlotClock pins the boundary.
+    """
+
+    def setup_method(self):
+        self.now = int(time.time())
+        self.FRESH = {"EDH_STALE_GRACE_HOURS": "2",
+                      "EDH_SLOT_NOW_EPOCH": str(self.now)}
+
+    def slot(self, offset_days=0):
+        return _slot_of(self.now, offset_days)
+
+    def test_this_slots_publish_from_before_the_run_is_taken_at_once(self, tmp_path):
+        h = Hub(tmp_path)
+        history(h)
+        h.stub_systemctl("infinity")
+        h.seed(_ago(hours=48))
+        ts = _ago(hours=5)                      # arrival says stale
+        h.publish(ts, NORMAL, slot=self.slot())
+        r = h.run(max_wait=4, poll=1, env_extra=self.FRESH)
+        assert "READY" in r.stdout
+        assert "STALE" not in r.stdout
+        assert h.consumed == ts
+        assert h.marker == ""
+
+    def test_yesterdays_slot_arriving_while_waiting_is_held(self, tmp_path):
+        h = Hub(tmp_path)
+        history(h)
+        h.stub_systemctl("infinity")
+        seeded = _ago(hours=48)
+        h.seed(seeded)
+        h.publish(_ago(minutes=1), NORMAL, slot=self.slot(-1))   # arrival says fresh
+        r = h.run(max_wait=2, poll=1, env_extra=self.FRESH)
+        assert r.returncode == 0
+        assert "STALE publish" in r.stdout and "judged by slot" in r.stdout
+        assert h.consumed == seeded
+        assert "none for this run's slot" in h.marker
+
+    def test_a_held_old_slot_is_accepted_with_a_slot_marker(self, tmp_path):
+        """The marker names the slot, never an arrival age (which can be negative
+        here) -- and keeps the shape the heartbeat folds into one episode."""
+        h = Hub(tmp_path)
+        history(h)
+        h.stub_systemctl("infinity")
+        h.seed(_ago(hours=48))
+        future = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=3)) \
+            .strftime("%Y-%m-%dT%H:%M:%S+00:00")
+        h.publish(future, NORMAL, slot=self.slot(-1))
+        r = h.run(max_wait=6, poll=1,
+                  env_extra={**self.FRESH, "EDH_STALE_HOLD_SEC": "0"})
+        assert "ACCEPTING stale publish" in r.stdout
+        assert h.consumed == future
+        assert h.marker.startswith(
+            f" [ALARM: EDH publish stale (slot {self.slot(-1)} < run slot {self.slot()}) accepted after 8h]")
+        assert "-" not in h.marker.split("stale")[0], "no negative age"
+
+    def test_a_later_slot_counts_as_current(self, tmp_path):
+        h = Hub(tmp_path)
+        history(h)
+        h.stub_systemctl("infinity")
+        h.seed(_ago(hours=48))
+        h.publish(_ago(hours=5), NORMAL, slot=self.slot(1))
+        r = h.run(max_wait=4, poll=1, env_extra=self.FRESH)
+        assert "READY" in r.stdout and h.marker == ""
+
+    @pytest.mark.parametrize("bad", ["", "2026-13-40", "yesterday", 20261208])
+    def test_a_malformed_slot_date_falls_back_to_arrival(self, tmp_path, bad):
+        h = Hub(tmp_path)
+        history(h)
+        h.stub_systemctl("infinity")
+        seeded = _ago(hours=48)
+        h.seed(seeded)
+        h.publish(_ago(hours=22), NORMAL, slot=bad)   # arrival says stale
+        r = h.run(max_wait=2, poll=1, env_extra=self.FRESH)
+        assert "STALE publish" in r.stdout and "judged by arrival" in r.stdout
+        assert h.consumed == seeded
+
+    def test_a_year_of_grace_switches_the_slot_test_off_too(self, tmp_path):
+        """The documented off switch for clause (c) must cover both paths."""
+        h = Hub(tmp_path)
+        history(h)
+        h.stub_systemctl("infinity")
+        ts = _ago(minutes=1)
+        h.seed(_ago(hours=48))
+        h.publish(ts, NORMAL, slot=self.slot(-1))
+        r = h.run(max_wait=4, poll=1,
+                  env_extra={**self.FRESH, "EDH_STALE_GRACE_HOURS": "8760"})
+        assert "READY" in r.stdout and "STALE" not in r.stdout
+        assert h.consumed == ts
+
+
+class TestRunSlotClock:
+    """The run slot is the most recent 16:30 UTC at or before the clock, as in
+    daily_slot_done.sh: a boot rerun after midnight asks for the slot it missed."""
+
+    @pytest.mark.parametrize("clock, slot", [
+        ("2026-12-08T16:29:59+00:00", "2026-12-07"),
+        ("2026-12-08T16:30:00+00:00", "2026-12-08"),
+        ("2026-12-09T00:30:00+00:00", "2026-12-08"),
+        ("2027-01-01T03:00:00+00:00", "2026-12-31"),
+    ])
+    def test_boundary(self, tmp_path, clock, slot):
+        h = Hub(tmp_path)
+        history(h)
+        h.stub_systemctl("infinity")
+        h.seed(_ago(hours=48))
+        h.publish(_ago(hours=5), NORMAL, slot=slot)
+        r = h.run(max_wait=2, poll=1, env_extra={
+            "EDH_STALE_GRACE_HOURS": "2", "EDH_SLOT_NOW_EPOCH": str(_epoch(clock))})
+        assert f"Run slot {slot}" in r.stdout
+        assert "READY" in r.stdout
+
+    def test_unpinned_clock_gives_the_current_slot(self, tmp_path):
+        h = Hub(tmp_path)
+        h.stub_systemctl("infinity")
+        before = _slot_of(time.time())
+        r = h.run(max_wait=1, poll=1, env_extra={"EDH_STALE_GRACE_HOURS": "2"})
+        after = _slot_of(time.time())
+        assert f"Run slot {before}" in r.stdout or f"Run slot {after}" in r.stdout
+
+    def test_a_malformed_clock_override_falls_back_to_the_real_clock(self, tmp_path):
+        h = Hub(tmp_path)
+        h.stub_systemctl("infinity")
+        before = _slot_of(time.time())
+        r = h.run(max_wait=1, poll=1, env_extra={
+            "EDH_STALE_GRACE_HOURS": "2", "EDH_SLOT_NOW_EPOCH": "yesterday"})
+        after = _slot_of(time.time())
+        assert f"Run slot {before}" in r.stdout or f"Run slot {after}" in r.stdout

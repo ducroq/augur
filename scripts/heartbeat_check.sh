@@ -124,7 +124,7 @@ marker_kinds() {
         s/.*eval +stale.*/eval-stale/
         s/.*naive +unscored.*/naive-unscored/
         s/.*EDH +gate +timeout.*/edh-gate-timeout/
-        s/.*EDH +publish +[0-9]+h +stale +accepted.*/edh-stale-accepted/
+        s/.*EDH +publish +.*stale.* +accepted.*/edh-stale-accepted/
         s/.*EDH +[A-Za-z_]+ +short +[0-9]+\/[0-9]+ +accepted.*/edh-short-accepted/
         s/.*EDH +publish +FAILED +upstream.*/edh-publish-failed/
         s/.*ARF +forecast.*/arf-forecast-short/
