@@ -4,7 +4,15 @@ Dated investigation log tracking Augur's ML forecasting model performance, diagn
 
 ---
 
-## 2026-12-07 (latest) — sadalsuud runs Python 3.14; the package set is unchanged
+## 2026-12-08 (latest) — The EDH gate judges freshness by EDH's slot date (augur#46)
+
+**No model or forecast logic changed.** `scripts/wait_for_edh.sh` clause (c) now asks "`slot_date` >= this run's slot" when EDH's report carries a valid `slot_date` (run slot = most recent 16:30Z, as `daily_slot_done.sh`), and falls back to arrival time otherwise (`50b542f`). It changes nothing until EDH ships the field (decided there 2026-12-08: `slot_date`, three cron lines, a full-publish same-slot guard; `memory/upstream-edh.md`). Stale markers name the slot (`stale (slot D < run slot R)`), and the heartbeat folds them into `edh-stale-accepted`. A grace of 8760h or more still switches clause (c) off on both paths.
+
+**Why.** 2026-12-08's vintage was lost to the 03:00Z deadline (EDH published 03:05Z). Arrival time can't say which slot a late publish belongs to, so augur#46's own diagnosis of 12-02 was probably wrong (an 11:56Z publish was likely the 12-01 slot, published late).
+
+**First 3.14 run (2026-12-07 16:30Z).** Every step returned rc=0; the only alarms were the EDH gate timeout and its consequences.
+
+## 2026-12-07 — sadalsuud runs Python 3.14; the package set is unchanged
 
 **No model or forecast logic changed.** Infra moved sadalsuud to Ubuntu 26.04.1 on 2026-12-07 (infra `0c86a6f`, record sadalsuud R8), which replaced system Python 3.12.3 with 3.14.4 and left the venv without its packages. The venv is rebuilt with `scripts/bootstrap_venv.sh --dev` from `requirements.lock`. A wheel-only install of the full lock resolves on 3.14, so the versions are the ones from before (river 0.25.0, pandas 2.3.3, numpy 2.5.0, lightgbm 4.6.0, torch 2.15.0+cpu, chronos-forecasting 2.3.1). situla already ran 3.14, so dev and production now match.
 

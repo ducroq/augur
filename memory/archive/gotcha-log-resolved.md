@@ -2,6 +2,13 @@
 
 Moved out of `memory/gotcha-log.md` on 2026-10-16, unedited. The Promoted table stays in the live log; it is the running record of what these taught.
 
+### A threshold derived from another component's timing went stale when that timing changed (2026-11-28) [x3] [PROMOTED 2026-12-08]
+**Problem**: The heartbeat's 30h assumed commits at ~18:30–21:00 UTC. Lengthening the gate's stale hold to 8h moved commits past midnight, and 30h then missed a silent slot. A second dial, the stale hold, was tied to the short hold although the two wait for different events. Codex caught the first; GitHub's ~9h cron lag exposed the second.
+**Root cause**: The derivation lived in comments in three files (`heartbeat_check.sh`, `augur-heartbeat.timer`, systemd README), so changing the window touched none of them.
+**Fix**: Re-derive the threshold from the full commit window (~17:00–05:00Z) and keep the arithmetic in one place (`heartbeat_check.sh`); `TestAgeThreshold` fails at 30h. When you change when the job finishes, grep for every number derived from it.
+**Recurrence (2026-12-04)**: the gate's clause (c) assumes EDH publishes after our 16:30Z start. EDH now lands 03:59–16:01Z some days, so a same-day publish is held 8h and flagged `stale accepted` (12-02). Option B, tracked in an augur issue.
+**Recurrence (2026-12-08)**: the 13:30Z EDH dispatch timer lands publishes ~3h before the 16:30Z start, past clause (c)'s 2h grace. Moved here on promotion.
+
 ### A "read-only" review subagent ran `git stash`/`pop` on the author's tree (2026-11-16) [RESOLVED] (rule in `.claude/review-profile.md`)
 **Problem**: Briefed "do NOT edit files", the doc-lens agent stashed the working tree mid-edit to get a baseline test count; the author's concurrent edits survived only because the pop succeeded.
 **Root cause**: "Read-only" was read as "don't edit files", not "don't write git state"; a baseline run looked legitimate to it.
