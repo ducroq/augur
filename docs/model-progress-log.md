@@ -4,7 +4,11 @@ Dated investigation log tracking Augur's ML forecasting model performance, diagn
 
 ---
 
-## 2026-12-08 (latest) — The EDH gate judges freshness by EDH's slot date (augur#46)
+## 2026-12-10 (latest) — The job publishes at 05:00 Dutch time
+
+**No model or forecast logic changed.** The timer moves from 16:30 UTC to 05:00 Europe/Amsterdam, and the gate's deadline from 03:00 to 05:00 UTC (`0f1394a`; engineer). Why: GitHub started EDH's crons 11–15h late and two nights timed out (12-08, 12-10). The 12-10 vintage was recovered by a manual rerun at 06:57Z (`58dba21`). The dashboard no longer updates in the evening, so most of h1–6 has passed when a forecast appears; `t0` and the features are unchanged.
+
+## 2026-12-08 — The EDH gate judges freshness by EDH's slot date (augur#46)
 
 **No model or forecast logic changed.** `scripts/wait_for_edh.sh` clause (c) now asks "`slot_date` >= this run's slot" when EDH's report carries a valid `slot_date` (run slot = most recent 16:30Z, as `daily_slot_done.sh`), and falls back to arrival time otherwise (`50b542f`). It changes nothing until EDH ships the field (decided there 2026-12-08: `slot_date`, three cron lines, a full-publish same-slot guard; `memory/upstream-edh.md`). Stale markers name the slot (`stale (slot D < run slot R)`), and the heartbeat folds them into `edh-stale-accepted`. A grace of 8760h or more still switches clause (c) off on both paths.
 

@@ -194,3 +194,12 @@ Ask: answer infra-f3's home-cleanup questions (sadalsuud, then b650-gpu). It gre
 - Queue item 2 history before this session (all done 2026-11-16): unrun pre-commits parked (EXP-034, 040, 043/044) in `docs/archive/experiment-backlog-parked.md`; Promoted rows at their floor; 9 `live`/0-occurrence Mechanized rows to `memory/archive/gotcha-mechanized-live-2026-11-16.md`; hypothesis [2026-11-07] archived; the deployed CQR gotcha resolved; three process notes out of `memory/model-class-findings.md`; idea-only candidates go to issues (augur#43).
 - Learned: a "read-only" review subagent ran `git stash` on the author's tree (gotcha log; review-profile rule). Over-caution: I held the push for the job window, but the job re-execs after its own pull since 2026-11-08 (RUNBOOK Monitoring), so a push after the job's own pull no longer misaligns the running script. A push can still race the job's final push, so the queue keeps "push outside the job window". Never change a byte above the re-exec block.
 - Hypotheses: none due or triggered (4 open; EXP-028a Review 11-30).
+
+## 2026-12-10: failure mails, 05:00 schedule, prune
+
+**Ask**: "i keep getting failure emails", then "publish at 05:00 CET", then wrap up and prune.
+
+**Threads**
+- Closed: ovr.news QA mailed every 4h on one standing error; now new/worse/72h (`7f1c75b3` there; review found 1 blocker, fixed). Augur heartbeat mails came from EDH's cron lag: reran the 12-10 vintage (`58dba21`), moved the job to 05:00 Dutch time (`0f1394a`, deployed). augur#39 closed: the boot catch-up re-ran the job after the 12-08 17:45 reset.
+- Corrected by the engineer: I proposed turning the dispatch timer back on; it is rejected for good (auto-memory `edh-no-dispatch-timer`).
+- Pruned: RUNBOOK, gotcha Promoted rows, queue (originals in `docs/archive/runbook-2026-12-10.md`, `memory/archive/gotcha-rows-2026-12-10.md`).
