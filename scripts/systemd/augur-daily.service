@@ -10,7 +10,7 @@ User=jeroen
 Group=jeroen
 WorkingDirectory=/home/jeroen/local_dev/augur
 
-# Skip when this slot (the latest 16:30 UTC) already has a `Daily update`
+# Skip when this slot (the latest 05:00 Dutch time) already has a `Daily update`
 # commit (augur#39). That makes the timer's boot trigger safe: a reboot after a
 # finished run is a no-op, and a reboot that killed a run re-runs it. Exit 1 =
 # clean skip, never a failure. Fails open. Header of the script has the rest.
@@ -22,7 +22,7 @@ ExecCondition=/home/jeroen/local_dev/augur/scripts/daily_slot_done.sh
 # the entsoe dataset at full size vs the median of recent publishes), not a
 # clock window. GitHub defers this cron unpredictably -- observed starts span
 # 00:18-21:14 UTC -- so the old fixed 16:30+4h window could shut before a
-# perfectly good publish landed. Polls to a 03:00 UTC deadline, then proceeds
+# perfectly good publish landed. Polls to a 05:00 UTC deadline, then proceeds
 # anyway: this gate never fails closed.
 ExecStartPre=/home/jeroen/local_dev/augur/scripts/wait_for_edh.sh
 
@@ -44,9 +44,10 @@ StandardError=append:/home/jeroen/local_dev/augur/logs/daily_update.log
 UMask=0027
 
 # TimeoutStartSec covers ExecStartPre + ExecStart per systemd semantics. The
-# gate now polls from 16:30 UTC to a 03:00 UTC deadline (10.5h) and the run
-# itself needs up to 90 min, so 12.5h. NOTE for whoever reads `systemctl
-# status` and worries: this unit being "activating" for many hours overnight is
+# gate polls from 05:00 Dutch time to 05:00 UTC (1-2h) and the run itself needs
+# up to 90 min; 12.5h is left from the older overnight window, and a boot
+# catch-up can still use it. NOTE for whoever reads `systemctl
+# status` and worries: this unit being "activating" for an hour or two after 05:00 is
 # NORMAL — it is waiting on EDH, not hung. It also means OnFailure= cannot fire
 # for a stall until the timeout expires; the 06:00 UTC heartbeat is what covers
 # that gap.

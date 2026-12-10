@@ -100,8 +100,8 @@
 # D+1, Amsterdam; a scheduled run is dated by its cron slot, a manual dispatch
 # by its own date). When it is present and well-formed, clause (c) is
 # "slot_date >= this run's slot", where the run's slot is the date of the most
-# recent 16:30 UTC at or before START_TS -- the same slot `daily_slot_done.sh`
-# uses, so a boot rerun after midnight still asks for the slot it missed.
+# recent 16:30 UTC at or before START_TS: a 05:00 run asks for the evening
+# before. (`daily_slot_done.sh` has its own slot, the 05:00 run itself.)
 # Absent or malformed (older publishes; EDH's backfill script writes no report):
 # the arrival-time test below, unchanged. Holds and fail-open behaviour are the
 # same on both paths; a stale marker names the slot instead of an age. A grace
@@ -150,9 +150,10 @@ AUGUR_DIR="${AUGUR_DIR:-$HOME/local_dev/augur}"
 STATE="${EDH_GATE_STATE:-$AUGUR_DIR/logs/.edh_gate_state}"
 VERDICT="${EDH_GATE_VERDICT:-$AUGUR_DIR/logs/.edh_gate_verdict}"
 
-# 03:00 UTC covers the entire observed publish distribution (latest real start
-# 21:14, latest catch-up 06:28) with margin before the next 16:30 fire.
-DEADLINE_HOUR_UTC="${EDH_DEADLINE_HOUR_UTC:-3}"
+# 05:00 UTC: the run starts at 05:00 Dutch time (03:00 or 04:00 UTC), so late
+# data gets 1-2h, and the fallback still commits before the 06:00 heartbeat.
+# It was 03:00 with a 16:30 start until 2026-12-10; history above says so.
+DEADLINE_HOUR_UTC="${EDH_DEADLINE_HOUR_UTC:-5}"
 POLL_SEC="${EDH_POLL_SEC:-120}"
 SAMPLE_N="${EDH_SAMPLE_N:-10}"
 PRIMARY_DATASET="${EDH_PRIMARY_DATASET:-entsoe}"
@@ -173,11 +174,11 @@ SHORT_HOLD_HOURS="${EDH_SHORT_HOLD_HOURS:-4}"
 # freshness clause on both paths, slot date included, and recovers the
 # pre-2026-09-14 behaviour exactly.
 STALE_GRACE_HOURS="${EDH_STALE_GRACE_HOURS:-2}"
-# The run's slot (SLOT DATE FIRST, above): the UTC time of day the timer fires.
-# Keep in step with OnCalendar in scripts/systemd/augur-daily.timer and with
-# scripts/daily_slot_done.sh, which hardcodes the same 16:30.
+# The run's slot (SLOT DATE FIRST, above): the UTC time after EDH's last cron
+# (16:11) from which that day's data is the data to want. NOT the timer's time
+# since 2026-12-10.
 SLOT_TIME_UTC="${EDH_SLOT_TIME_UTC:-16:30}"
-# Bound on the stale hold: 8h, holding a 16:30 start to 00:30 UTC. It was tied
+# Bound on the stale hold: 8h, cut short by the deadline since 2026-12-10. It was tied
 # to the 4h short hold until 2026-11-28, when GitHub's queue began starting
 # EDH's 13:23 cron ~9h late (publishes 22:09-22:39Z on 11-25..11-27) and a 20:30
 # cutoff accepted yesterday's report every night. The two holds wait for

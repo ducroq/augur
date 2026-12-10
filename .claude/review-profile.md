@@ -49,7 +49,7 @@ MEDIUM. A hand edit to them is a carve-out below.
 - `scripts/daily_update.sh`: every fault reaches the commit subject as `[ALARM: …]` and every
   result as `[NOTE: …]`. The ARF step stays non-fatal, and the job still commits and pushes
   when a step fails.
-- `scripts/wait_for_edh.sh`: never fail-closed; deadline 03:00 UTC; the clause semantics in
+- `scripts/wait_for_edh.sh`: never fail-closed; deadline 05:00 UTC; the clause semantics in
   its header, including clause (c) (augur#34).
 - `scripts/heartbeat_check.sh`, `scripts/alert_failure.sh`, `scripts/notify_email.py`,
   `scripts/systemd/**`: a dead unit, a missed commit (>20h), a disabled timer, an unpushed

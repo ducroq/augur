@@ -1,13 +1,15 @@
 [Unit]
-Description=Trigger Augur daily update after EDH publishes (16:30 UTC start, polls)
+Description=Trigger Augur daily update at 05:00 Dutch time
 
 [Timer]
-# Start the wait-for-EDH window at 16:30 UTC — just after EDH's nominal
-# 16:00 UTC GH Actions trigger. ExecStartPre will then poll until EDH
-# publishes today's data_quality_report.json (typically 17:00-19:00 UTC).
-OnCalendar=*-*-* 16:30:00 UTC
+# Publish at 05:00 Dutch time, summer and winter (engineer, 2026-12-10). It was
+# a 16:30 UTC start polling into the night. EDH's publish for the evening before
+# is normally there by now (42 of 43, 2026-10-25..12-10), so the gate releases at
+# once; if not, it waits to its 05:00 UTC deadline. Keep the hour in step with
+# scripts/daily_slot_done.sh.
+OnCalendar=*-*-* 05:00:00 Europe/Amsterdam
 
-# Run a missed job at next boot. This covers a box that was DOWN at 16:30 UTC,
+# Run a missed job at next boot. This covers a box that was DOWN at 05:00,
 # not a run killed mid-way: that trigger already fired, so Persistent= never
 # replays it (2026-11-13).
 Persistent=true
@@ -18,8 +20,8 @@ Persistent=true
 # the usual case.
 OnBootSec=5min
 
-# Small jitter so a server-time spike doesn't fire at the exact second.
-RandomizedDelaySec=60
+# systemd's default AccuracySec is 1 minute; hold the published hour.
+AccuracySec=1s
 
 [Install]
 WantedBy=timers.target

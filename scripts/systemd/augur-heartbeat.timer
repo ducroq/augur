@@ -2,7 +2,7 @@
 Description=Run the Augur pipeline liveness check every morning
 
 [Timer]
-# 06:00 UTC — after the daily window closes (commits land ~17:00-05:00 UTC).
+# 06:00 UTC — after the daily window closes (commits land ~03:00-05:30 UTC).
 # The age threshold and its arithmetic live in heartbeat_check.sh (20h).
 OnCalendar=*-*-* 06:00:00 UTC
 

@@ -10,7 +10,8 @@
 # ([ALARM: t0 jumped 2d] the next night). Most boots happen when the slot is
 # already done, so this guard turns those boot triggers into a quiet skip.
 #
-# Slot: the most recent 16:30 UTC at or before now (the OnCalendar time). The
+# Slot: the most recent 05:00 Dutch time at or before now (the OnCalendar time;
+# wait_for_edh.sh's "run slot" is another thing, EDH's data slot). The
 # slot is done when the newest commit whose SUBJECT starts `Daily update ` is at
 # or after it AND has reached origin/main (the local tracking ref, so no
 # network). Subject only: `git log --grep` also matches body lines, so a doc
@@ -18,8 +19,8 @@
 # commits and pushes as two steps, and a reboot between them must not count as
 # delivered. In that case the job runs again; if that rerun has nothing new
 # to commit it skips the push too, and the heartbeat's unpushed check is the
-# backstop. Commit time is used, not the date in the subject: the gate polls to
-# 03:00 UTC, so a run can commit after midnight UTC under the next day's date.
+# backstop. Commit time is used, not the date in the subject: the subject's
+# date is UTC and says nothing about the slot.
 #
 # Exit contract (systemd ExecCondition): 0 = run, 1 = skip cleanly (no failure,
 # no OnFailure=). The decision fails OPEN: if git or date can't answer, run.
@@ -50,9 +51,14 @@ fi
 run_open() { echo "$TS: slot guard: $1, running (fail open)"; exit 0; }
 
 [[ "$NOW" =~ ^[0-9]+$ ]] || run_open "NOW_EPOCH '$NOW' is not an epoch"
-DAY=$(date -u -d "@$NOW" +%Y-%m-%d) || run_open "date failed"
-SLOT=$(date -u -d "$DAY 16:30:00 UTC" +%s) || run_open "date failed"
-[ "$NOW" -lt "$SLOT" ] && SLOT=$((SLOT - 86400))
+# Local days, so a clock change inside the last 24h can't shift the slot by an hour.
+export TZ=Europe/Amsterdam
+DAY=$(date -d "@$NOW" +%Y-%m-%d) || run_open "date failed"
+SLOT=$(date -d "$DAY 05:00:00" +%s) || run_open "date failed"
+if [ "$NOW" -lt "$SLOT" ]; then
+    DAY=$(date -d "$DAY - 1 day" +%Y-%m-%d) || run_open "date failed"
+    SLOT=$(date -d "$DAY 05:00:00" +%s) || run_open "date failed"
+fi
 SLOT_H=$(date -u -d "@$SLOT" '+%Y-%m-%d %H:%M UTC') || run_open "date failed"
 
 # Newest commit on HEAD whose subject (not body) starts with the literal

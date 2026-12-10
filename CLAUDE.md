@@ -47,9 +47,9 @@ Before completing a task, self-assess:
 energyDataHub (separate repo, 18+ API collectors)
     │ daily, encrypted JSON → GitHub Pages (publish time varies; ~11% of days missed)
     ▼
-sadalsuud — augur-daily.timer 16:30 UTC, ExecStartPre=scripts/wait_for_edh.sh
+sadalsuud — augur-daily.timer 05:00 Dutch time, ExecStartPre=scripts/wait_for_edh.sh
     │   gate: content contract (newer than last consumed + entsoe ≥ p75 size) and
-    │   clause (c): the report arrived WHILE waiting (augur#34). Deadline 03:00 UTC,
+    │   clause (c): the report arrived WHILE waiting (augur#34). Deadline 05:00 UTC,
     │   never fail-closed.
     ├── python -m ml.update               → ARF modelling fallback (NON-FATAL)
     ├── python -m ml.data.consolidate     → training parquet

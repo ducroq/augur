@@ -1,6 +1,6 @@
 #!/bin/bash
 # Augur daily model update — runs on sadalsuud via the system-level systemd
-# timer at /etc/systemd/system/augur-daily.timer (16:30 UTC + wait_for_edh.sh
+# timer at /etc/systemd/system/augur-daily.timer (05:00 Dutch time + wait_for_edh.sh
 # ExecStartPre gate). Canonical unit files: scripts/systemd/. Cron was retired
 # 2026-06-09 and the crontab deleted 2026-06-10 (augur#12).
 #

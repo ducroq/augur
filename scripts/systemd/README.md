@@ -29,9 +29,9 @@ Actions collector publishes at 16:23–20:13 UTC (empirically observed,
 `ml/data/training_history.parquet` trailed 24 hours and the live LightGBM
 MAE was ~84% above the backtest h+1.
 
-The systemd unit fires at 16:30 UTC, then `wait_for_edh.sh` polls EDH's
-`data_quality_report.json:timestamp` until today's date appears (max wait
-4h, proceeds anyway on timeout — `daily_update.sh`'s next-day pre-flight
+The systemd unit fires at 05:00 Dutch time (16:30 UTC until 2026-12-10), then `wait_for_edh.sh` polls EDH's
+`data_quality_report.json` until the evening before is in (to 05:00 UTC,
+then proceeds anyway — `daily_update.sh`'s next-day pre-flight
 ALARM surfaces stale-state failures, and a missing daily commit on
 origin/main is the external alive signal).
 
@@ -47,13 +47,13 @@ crontab -e
 
 `augur-daily.timer` also fires 5 min after boot, and `augur-daily.service`
 gates every start with `ExecCondition=scripts/daily_slot_done.sh`, which skips
-cleanly when the latest 16:30 UTC slot already has a `Daily update` commit that
+cleanly when the latest 05:00 slot already has a `Daily update` commit that
 is on `origin/main`.
 Ship both files together. A timer with `OnBootSec` but no guard would re-run a
 finished slot on every boot.
 
 ```bash
-# On sadalsuud, ideally not while the job is in its window (16:30 UTC until it commits):
+# On sadalsuud, ideally not while the job is in its window (05:00 Dutch time until it commits):
 cd ~/local_dev/augur && git pull
 sudo cp scripts/systemd/augur-daily.service scripts/systemd/augur-daily.timer /etc/systemd/system/
 sudo systemctl daemon-reload
@@ -111,7 +111,7 @@ git diff --cached --quiet && echo "No changes to commit" || { commit; push; }
 
 with nothing staged — the run exits 0, the unit succeeds, and the vintage is
 lost in silence. Nor when the timer is disabled, nor when the box was down at
-16:30 UTC. `augur-heartbeat.timer` covers those by checking, every morning at
+05:00. `augur-heartbeat.timer` covers those by checking, every morning at
 06:00 UTC, that a `Daily update` commit landed within 20h and that
 `augur-daily.timer` is still enabled and active.
 

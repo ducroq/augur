@@ -6,7 +6,7 @@
 # daily_update.sh ends with
 #     git diff --cached --quiet && echo "No changes to commit" || { commit; push; }
 # so a run that produces nothing exits 0 and the unit *succeeds*. Same for a
-# timer that got disabled, and for a box that was down at 16:30 UTC. In all
+# timer that got disabled, and for a box that was down at 05:00. In all
 # three the vintage is lost and nothing is emitted. This turns "someone notices
 # missing `Daily update` commits on origin/main" into an actual signal.
 #
@@ -42,10 +42,10 @@ set -u
 AUGUR_DIR="${AUGUR_DIR:-/home/jeroen/local_dev/augur}"
 LOG="$AUGUR_DIR/logs/alerts.log"
 # 20h at a 06:00 UTC check (30h until 2026-11-28; ages truncate, so it fires
-# from 21h). A scheduled run commits between ~17:00 and ~05:00 UTC: the 16:30 fire, up to an 8h stale hold (wait_for_edh.sh), the
-# 03:00 deadline and the 03:30 timeout cap. So a healthy commit is at most
-# ~13.5h old here, and after one silent miss the newest is at least ~25h old,
-# however late the run before it committed. 30h missed that case when the
+# from 21h). A scheduled run commits between 03:00 and ~05:30 UTC: the 05:00 Dutch-time
+# fire plus the gate's 05:00 UTC deadline (wait_for_edh.sh). So a healthy commit
+# is at most ~3h old here, and after one silent miss the newest is ~24h,
+# unless a manual or boot run committed later that day (20h then hides the miss). 30h missed that case when the
 # previous commit landed after midnight (Codex review, 2026-11-28). Accepted
 # cost: a reboot that interrupts a run can alert at 06:00 while the boot
 # catch-up is still waiting on EDH. That vintage is late, so the alert is true.
