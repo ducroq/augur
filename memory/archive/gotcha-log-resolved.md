@@ -2,6 +2,11 @@
 
 Moved out of `memory/gotcha-log.md` on 2026-10-16, unedited. The Promoted table stays in the live log; it is the running record of what these taught.
 
+### systemd timers: `Persistent=` won't replay a killed run, and a restart won't fire an elapsed `OnBootSec` (2026-11-15) [RESOLVED]
+**Problem**: sadalsuud reset 12 min into the 2026-11-13 run and the day was lost despite `Persistent=true`. The fix's deploy note, following `systemd.timer(5)`, said restarting the timer would fire the new `OnBootSec` at once; on the host nothing fired.
+**Root cause**: `Persistent=` tracks triggers, not completions: the trigger had fired, so nothing was missed. And systemd 255 left an elapsed `OnBootSec` unfired after a restart (`NextElapseUSecMonotonic=0`), whatever the man page says.
+**Fix**: `OnBootSec=5min` plus an `ExecCondition` guard (augur#39). Smoke-test ExecCondition with a direct `systemctl start`; the boot trigger is proven only by a real boot (it worked on 2026-12-08). **Lesson: a systemd claim from the man page is a hypothesis until it's been seen on the host's version.**
+
 ### A threshold derived from another component's timing went stale when that timing changed (2026-11-28) [x3] [PROMOTED 2026-12-08]
 **Problem**: The heartbeat's 30h assumed commits at ~18:30–21:00 UTC. Lengthening the gate's stale hold to 8h moved commits past midnight, and 30h then missed a silent slot. A second dial, the stale hold, was tied to the short hold although the two wait for different events. Codex caught the first; GitHub's ~9h cron lag exposed the second.
 **Root cause**: The derivation lived in comments in three files (`heartbeat_check.sh`, `augur-heartbeat.timer`, systemd README), so changing the window touched none of them.

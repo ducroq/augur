@@ -203,3 +203,13 @@ Ask: answer infra-f3's home-cleanup questions (sadalsuud, then b650-gpu). It gre
 - Closed: ovr.news QA mailed every 4h on one standing error; now new/worse/72h (`7f1c75b3` there; review found 1 blocker, fixed). Augur heartbeat mails came from EDH's cron lag: reran the 12-10 vintage (`58dba21`), moved the job to 05:00 Dutch time (`0f1394a`, deployed). augur#39 closed: the boot catch-up re-ran the job after the 12-08 17:45 reset.
 - Corrected by the engineer: I proposed turning the dispatch timer back on; it is rejected for good (auto-memory `edh-no-dispatch-timer`).
 - Pruned: RUNBOOK, gotcha Promoted rows, queue (originals in `docs/archive/runbook-2026-12-10.md`, `memory/archive/gotcha-rows-2026-12-10.md`).
+
+## 2026-12-11: EDH moved to sadalsuud
+
+**Ask**: a heartbeat alarm and "should we just transfer the complete pipeline to sadalsuud?", then key rotation, go-live, wrap-up and prune.
+
+**Threads**
+- Closed: EDH collects on sadalsuud, GitHub's schedule off (energydatahub `672dd914`, two review rounds with Codex, Vibe and Opus); situla watches it; FyE reads raw GitHub (`f0b0eaf`); exposed keys replaced or dead, Alpha Vantage left on purpose.
+- Open: the real publish path first runs at 19:30 (queue item 0).
+- Corrected by the engineer: I kept raising key exposure after the decision was made (auto-memory `say-a-risk-once`).
+- Pruned: `upstream-edh.md`, `model-class-findings.md`, hypothesis-log preamble, the digest's summary table (now in the detail file). Originals: the `*-2026-12-11.md` archives.

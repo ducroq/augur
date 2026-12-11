@@ -6,18 +6,18 @@ Last audit: 2026-11-06 (defects)
      Rewritten lean 2026-10-16 (was 46.6k chars); the previous text is verbatim in
      memory/archive/memory-index-2026-10-16.md. Do not grow narrative back here. -->
 
-## ON "CONTINUE" — the queue (rewritten 2026-12-10)
+## ON "CONTINUE" — the queue (rewritten 2026-12-11)
 
 Direction: judge forecasters on cheap-hour regret per horizon block (`docs/hypothesis-log.md` [2026-10-28]). The profile rule (ADR-009) drives the dashboard, so it is the bar. **On "continue": run `.venv/bin/python scripts/vintage_counts.py`; a read that is due goes first.** Counts come from that script, never by hand.
 
 **Never touch `/mnt/sadalmelik`** (the NAS holds PII; auto-memory `situla-nas-codex-sandbox`). Reviews run on Claude subagents if Codex fails (`.claude/review-profile.md`).
 
-0. **Did the first 05:00 runs publish cleanly** (2026-12-11 on)? `git log --grep '^Daily update' -3`. If yes, close augur#46. Leftovers of the move: augur#49.
-1. **CQR live check** (augur#19): read it on the run the script's room hits 0 (room 2 on 2026-12-10, so about 12-12). A night with no vintage costs the read.
-2. **PRUNE** (engineer, every session; `scripts/read_surface.sh`). Next: **ARF retirement step 2** (augur#32, gate met): the list in `docs/model-progress-log.md` 2026-11-16; REVIEW-class, push outside the 05:00 job window. It retires `memory/ml-decisions.md`, ARF's RUNBOOK rows and CLAUDE.md lines. Then `docs/experiment-results.md`: shorten the renderer, not the file.
+0. **First sadalsuud publish** (slot 2026-12-11, due 19:30 that evening) **and the 05:00 run after it.** `git log --grep '^Daily update' -2` wants no ALARM; if one shows, `memory/upstream-edh.md`. Both clean: close augur#46 and augur#25, tell the EDH session. Pass/fail over 14 slots: `docs/hypothesis-log.md` [2026-12-11].
+1. **CQR live check** (augur#19): read at 28 fully realised vintages, about 2026-12-16 (24 on 12-11), rebuilt from git snapshots.
+2. **PRUNE** (engineer, every session; `scripts/read_surface.sh`). **ARF retirement step 2** (augur#32, gate met): the list in `docs/model-progress-log.md` 2026-11-16. Only once item 0 is clean, so two pipeline changes don't land on one night. REVIEW-class, push outside the 05:00 job window. It retires `memory/ml-decisions.md`, ARF's RUNBOOK rows and CLAUDE.md lines. Same batch: the Model tab's ARF-era text in `layouts/index.html`, the dead `publish-failure` probe and the GitHub-era header in `wait_for_edh.sh` (augur#49).
 3. **augur#48 before the 28-vintage read** (about 12-21): FM vs profile on the [2026-10-28] criterion, bar unchanged. Needs the 28 count, a committed regret-read script and the SE definition. A pass reopens EXP-028a.
-4. **Engineer decides**: (a) **Done 2026-12-11: EDH collects on sadalsuud** (19:30 Dutch time, retries all night; `scripts/run_collection.sh` in energydatahub), GitHub's schedule is off. **Check the first publish (slot 2026-12-11), then drop this item.** Leftovers: `CLAUDE.md` Architecture and `wait_for_edh.sh` still describe GitHub's lag. (b) Resolve the [2026-10-28] "Park EXP-018a" entry as moot. (c) ovr.news duplicate stories (mails fixed in its `7f1c75b3`, cause not); NexusMind's scorer failed 2026-12-10 08:00 (NexusMind#967): check it recovered.
-5. **Infra owns** the sadalsuud resets (augur#40). Small: augur#47 (smoke-gate skip is log-only). augur#41: never bump NumPy without pandas 3.x.
+4. **Engineer decides**: (a) resolve the [2026-10-28] "Park EXP-018a" entry as moot (recommended: LightGBM is a shadow now). (b) EDH's Pages site is stale: turn it off? (c) ovr.news duplicate stories (mails fixed in its `7f1c75b3`, cause not); NexusMind's scorer failed 2026-12-10 08:00 (NexusMind#967): check it recovered.
+5. **Infra owns** the sadalsuud resets (augur#40), which now hit EDH too. Small: augur#47 (smoke-gate skip is log-only). augur#41: never bump NumPy without pandas 3.x.
 6. **Later**: EXP-043/044 (augur#44), EXP-040 (TabPFN; license check first), augur#33 (staleness indicator).
 
 ## Topic files
@@ -25,7 +25,7 @@ Direction: judge forecasters on cheap-hour regret per horizon block (`docs/hypot
 | File | Load when |
 |---|---|
 | `memory/model-class-findings.md` | Any model work: standing conclusions, opens with the EXP-036 correction |
-| `memory/upstream-edh.md` | An EDH publish is late, short or missing; you're citing an energydatahub issue number |
+| `memory/upstream-edh.md` | An EDH publish is late, short or missing (EDH runs on sadalsuud since 2026-12-11) |
 | `memory/gotcha-log.md` | Stuck: Promoted patterns + open entries. Resolved ones are in `memory/archive/gotcha-log-resolved.md`; grep it by mechanism |
 | `memory/archive/session-archive.md` | Before re-opening a settled question: dated closed-work sections |
 | `memory/data-formats.md` | Parsing or changing EDH data: schema v2.2 envelope, units, timezones |

@@ -4,7 +4,11 @@ Dated investigation log tracking Augur's ML forecasting model performance, diagn
 
 ---
 
-## 2026-12-10 (latest) — The job publishes at 05:00 Dutch time
+## 2026-12-11 (latest) — EDH collects on sadalsuud
+
+**No model or forecast logic changed.** EDH's collection moved from GitHub Actions to sadalsuud (energydatahub `672dd914`; 19:30 Dutch time, hourly retries), because GitHub started it up to 17 hours late. Test of the move: `docs/hypothesis-log.md` [2026-12-11]. The 2026-12-11 vintage was recovered by a manual rerun (`56c5517`).
+
+## 2026-12-10 — The job publishes at 05:00 Dutch time
 
 **No model or forecast logic changed.** The timer moves from 16:30 UTC to 05:00 Europe/Amsterdam, and the gate's deadline from 03:00 to 05:00 UTC (`0f1394a`; engineer). Why: GitHub started EDH's crons 11–15h late and two nights timed out (12-08, 12-10). The 12-10 vintage was recovered by a manual rerun at 06:57Z (`58dba21`). The dashboard no longer updates in the evening, so most of h1–6 has passed when a forecast appears; `t0` and the features are unchanged.
 

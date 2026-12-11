@@ -1,35 +1,36 @@
 # Hypothesis Log
 
-Provisional design decisions under observation. Each entry is a position we took where the evidence to confirm or revise it lives in the future. Different from:
+Provisional positions whose evidence lies in the future. Tasks go to GitHub issues, designed-but-unrun experiments to `docs/experiment-backlog.md`, accepted decisions to ADRs.
 
-- **`docs/TODO`** / GitHub issues — tasks with an owner, ready to execute
-- **`docs/experiment-backlog.md`** — experiments *designed but not started*, each already pre-committed under ADR-007. Promoted into this file verbatim (adding only the run date) when work begins; if the Method needs changing first, that is a new entry with a new date, never an edit.
-- **ADRs** — decisions accepted, with rationale frozen
-- **`memory/gotcha-log.md`** — problems encountered & solved
-
-Lifecycle: **open** → dormant → revisit (with evidence) → resolved (close or promote to ADR).
-
-**How to use this file:**
-
-- Add an entry when you take a provisional position you want to revisit later.
-- Each entry has a `Review by:` date and a `Revisit trigger:` so Claude can surface due items at session start and in `/curate`.
-- The **Method** field pins the falsification criterion *before* the data lands — that's the whole point. Don't loosen Method when the answer arrives; if you want to redefine the bet, open a new entry.
-- A pre-committed Method is byte-pinned by `scripts/audit_registry.py` check 6: add its key to `HYPOTHESIS_PINS` in the commit after it lands. Status, results and "discharged" marks go in a dated note **after** the Method, never inside it; check 6 fails on any edit within the block.
-- When an entry is resolved (ratified, revised, or no longer relevant), move it to the `## Resolved` section at the bottom with a one-line outcome.
-- Keep entries tight. If an entry grows a plan, it becomes a TODO; if it grows a rationale, it becomes an ADR.
+- Every entry has a `Review by:`. **Method** fixes the test before the data lands; never edit it afterwards. To change the bet, open a new entry. `scripts/audit_registry.py` check 6 byte-pins pre-committed Methods: add the key to `HYPOTHESIS_PINS` in the commit after it lands. Notes and results go **after** the Method.
+- Resolved entries move to `docs/archive/hypothesis-log-resolved.md`; a citation like `hypothesis-log.md [2026-09-14]` resolves there.
 
 ---
 
 ## Open
 
-> **Counts: run `.venv/bin/python scripts/vintage_counts.py`.** Don't hand-count, and don't trust an "≈date" in any entry below; those dates are all stale. It counts fully realised 72-hour vintages per each entry's Method, plus the room left before the oldest one leaves `calibration_history` (30 vintage days, `MAX_HISTORY_DAYS`). Every pre-committed Method below is pinned by `scripts/audit_registry.py` check 6 (`HYPOTHESIS_PINS`); a new one is pinned in the commit after it lands. Eval-log days are h1–24 only and overcount: the 2026-11-06 hand count said 7 when 6 were fully realised.
->
-> | Entry | Trigger | Status |
-> |---|---|---|
-> | [2026-11-06] CQR on unwidened scores | 28 post-deploy vintages (`t0 ≥ 2026-11-06 22:00`) | fix merged 2026-11-06; live check running. **No slack:** 28 plus two partial vintages fill the 30-day history, so read it the run the 28th is fully realised (the counter's room hits 0) |
-> | [2026-10-28] product criterion | FM Stage 3 shadow reaches 14 vintages | **Read 2026-12-07 with EXP-041: FAIL** at h25_48 and h49_72 (registry EXP-041). The paired SE exceeds the difference in both, so Alternative 1 applies. **Engineer decided 2026-12-07: the FM shadow runs to 28 vintages, then the criterion is read again, bar unchanged.** An FM `p50` with the rule's bands (EXP-041 Alternative 2) is deferred until that read. **A pass reopens EXP-028a** (parked 2026-12-08; archive, `[2026-08-30 → parked 2026-12-08]`) |
->
-> Vintage holes: count them at run time; do not trust a list here. Holes since 2026-09-14 have not been enumerated.
+**Counts: run `.venv/bin/python scripts/vintage_counts.py`**, never by hand. "Room" is the runs left before the oldest vintage leaves `calibration_history`.
+
+| Entry | Read it when |
+|---|---|
+| [2026-12-11] EDH on sadalsuud | 14 slots, 2026-12-25 |
+| [2026-11-06] CQR on unwidened scores | 28 fully realised vintages, about 12-16 (24 on 12-11), rebuilt from git snapshots. Room 0 does not force an early read |
+| [2026-10-28] Product criterion | 28 FM vintages, about 12-21; **the counter stops at 14 until augur#48**. Read at 14: FAIL, extended (engineer). A pass reopens EXP-028a; FM `p50` with the rule's bands is deferred until then |
+
+### [2026-12-11] Collecting EDH on sadalsuud ends the late and missing publishes
+
+**Position (provisional):** the losses came from GitHub starting the collection up to 17 hours late; on our own timer Augur's 05:00 run finds the evening's data.
+
+**Method (pre-committed 2026-12-11, before the first publish):** over the 14 slots 2026-12-11 to 2026-12-24, count the slots whose first complete publish (`slot_date` equal to the slot, `entsoe` at least 184 points) reached energydatahub `origin/main` with a committer date before 05:00 Dutch time the next morning. The Position holds iff at least 13 do. Read each commit of `data/data_quality_report.json` (`git show <sha>:<path>`) for slot and points. Only timer runs on sadalsuud count: a commit authored by "GitHub Action", or a run that someone started by hand according to the sadalsuud journal, counts as a miss.
+
+**Alternatives (failure-mode signals):**
+1. **sadalsuud is the weak link.** **Signal:** two or more misses while the host was down or resetting (augur#40). Then the host needs fixing before anything else moves there.
+2. **The sources are.** **Signal:** misses with the host up and ENTSO-E short or refusing. Then no scheduler helps.
+3. **The collector is.** **Signal:** misses with the host up and ENTSO-E full (drift gate, push, our script). Then fix that; the move stands.
+
+**Review by:** 2026-12-25.
+
+---
 
 ### [2026-11-06] Calibrating CQR on unwidened scores restores P80 coverage without costing either side
 
@@ -54,7 +55,7 @@ Lifecycle: **open** → dormant → revisit (with evidence) → resolved (close 
 - **The cost is larger recently** (`--rev acb1a5b`). Since the 2026-09-13 anchor shift: band 0.703 → 0.790, median width 144 → 178 (+24%), Winkler 273.1 → 273.5. November, 288 rows on 5 partly filled days: band 0.701 → 0.934, width 107 → 197 (+84%), Winkler 185.7 → 198.2, so the replay over-covers after the spike. That is the 7-day window lagging, which this fix does not touch.
 - **Reading the live check:** coverage is pooled over rows, all 72 horizons, as the replay script prints it; 0.701 elsewhere is the mean of daily values. Read `q` from `last_cqr_q`. Rebuild from git snapshots, because `MAX_HISTORY_DAYS` trims the first vintages before the last one fills. The first vintage is the first run after deploy. In Alternative 2, "`q` stable" means `q` below 1 on at most 2 of the days. A single outcome is noisy: 8.7% of overlapping 28-vintage replay windows fall outside 0.75–0.85.
 
-**Review by:** 2026-12-15, or sooner: the run `scripts/vintage_counts.py` shows room 0 (room 2 on 2026-12-10). Lost nights may leave fewer than 28.
+**Review by:** 2026-12-17: at 28 fully realised vintages, about 12-16 if no night is lost. The history trims the first vintages before the last one fills, so rebuild from git snapshots; the counter sees only what is still in the history.
 
 ---
 
@@ -86,9 +87,3 @@ Lifecycle: **open** → dormant → revisit (with evidence) → resolved (close 
 **Review by:** trigger-only. Stage 1 passed 2026-11-15 (EXP-042); the Stage 2 read is EXP-041.
 
 **Note 2026-12-10: the trigger has arguably fired** (EXP-041, Stage 2: no swap), but its premise is gone: since ADR-009 LightGBM is a shadow, so tuning it changes nothing on the dashboard. Proposed: resolve as moot. Engineer to confirm.
-
----
-
-## Resolved
-
-**Archived to `docs/archive/hypothesis-log-resolved.md`** (2026-10-16), unedited. A citation like `docs/hypothesis-log.md [2026-09-14]` for a resolved entry resolves there. New resolutions move there too, when they are resolved.

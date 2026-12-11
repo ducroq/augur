@@ -6,9 +6,9 @@ JSON object per line, diffable and greppable. That makes it a poor thing to
 read surface small):
 
 - `docs/experiment-results.md`, the digest a session reads: Decision state
-  (closed / live / standing evidence) and the summary table.
-- `docs/experiment-results-detail.md`, one section per experiment with every
-  recorded metric, caveat, artifact and commit. Grep it by id; don't load it.
+  (closed / live / standing evidence).
+- `docs/experiment-results-detail.md`, the summary table, then one section per
+  experiment with every recorded metric, caveat, artifact and commit. Grep it by id; don't load it.
 
 **The output is generated, never hand-edited.** Every value comes from the
 registry or from an artifact the registry points at, so the digest cannot drift
@@ -104,7 +104,7 @@ def render(entries, since=None, detail_ref=DETAIL_OUT.name,
     L.append("**Generated file — do not edit.** Rendered from `experiments/registry.jsonl` "
              "and the `summary.json` artifacts it references, by "
              "`scripts/render_results.py`. Regenerate after appending to the registry; "
-             "`--check` fails if this file is stale. Per-experiment sections (every "
+             "`--check` fails if this file is stale. The summary table and per-experiment sections (every "
              f"metric, caveat, artifact, commit) are in `{detail_ref}`: "
              "grep it by id rather than reading it whole.\n")
     L.append(f"Registry state: **{len(entries)} entries**, rendered at `{head}`. "
@@ -159,6 +159,14 @@ def render(entries, since=None, detail_ref=DETAIL_OUT.name,
         L.append(f"| {e['id']} | {e['title'].split(':')[0].strip()} |")
     L.append("")
 
+    digest = "\n".join(L)
+
+    L = []
+    L.append("# Experiment Results — per-experiment detail\n")
+    L.append("**Generated file — do not edit.** Rendered from `experiments/registry.jsonl` "
+             "by `scripts/render_results.py`. Decision state is in "
+             f"`{digest_ref}`. Grep this file by id.\n")
+    L.append(f"Registry state: **{len(entries)} entries**, rendered at `{head}`.\n")
     L.append("## Summary\n")
     L.append("| id | date | decision | headline | outcome |")
     L.append("|---|---|---|---|---|")
@@ -171,14 +179,6 @@ def render(entries, since=None, detail_ref=DETAIL_OUT.name,
         L.append(f"| {e['id']} | {e['date']} | {DECISION_GLYPH.get(e['decision'], e['decision'])} "
                  f"| {'<br>'.join(hl) if hl else '—'} | {title} |")
     L.append("")
-    digest = "\n".join(L)
-
-    L = []
-    L.append("# Experiment Results — per-experiment detail\n")
-    L.append("**Generated file — do not edit.** Rendered from `experiments/registry.jsonl` "
-             "by `scripts/render_results.py`. Decision state and the summary are in "
-             f"`{digest_ref}`. Grep this file by id.\n")
-    L.append(f"Registry state: **{len(entries)} entries**, rendered at `{head}`.\n")
     for e in scope:
         L.append(f"## {e['id']} — {e['title']}\n")
         L.append(f"**{DECISION_GLYPH.get(e['decision'], e['decision'])}** · {e['date']} · "

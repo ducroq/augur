@@ -1,8 +1,8 @@
 """Tests for scripts/render_results.py's two-file split (2026-11-10).
 
 The digest (`experiment-results.md`) is what sessions read, so it must stay
-small: Decision state and the summary table, no per-experiment sections. The
-detail file carries those sections. `--check` must go red when EITHER file is
+small: Decision state only. The detail file carries the summary table and the
+per-experiment sections. `--check` must go red when EITHER file is
 stale or missing; a check that only watched the digest would let the detail
 drift silently.
 """
@@ -30,7 +30,9 @@ ENTRIES = [_entry(1, "rejected"), _entry(2, "parked"), _entry(3, "kept")]
 
 def test_digest_has_decision_state_but_no_sections():
     digest, detail = rr.render(ENTRIES)
-    assert "## Decision state" in digest and "## Summary" in digest
+    assert "## Decision state" in digest
+    assert "| id | date | decision |" not in digest
+    assert "| EXP-001 | 2026-11-10 | " in detail
     assert "## EXP-001 —" not in digest
     assert "caveat 1" not in digest
     assert "experiment-results-detail.md" in digest

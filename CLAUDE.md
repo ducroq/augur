@@ -44,8 +44,8 @@ Before completing a task, self-assess:
 ## Architecture
 
 ```
-energyDataHub (separate repo, 18+ API collectors)
-    │ daily, encrypted JSON → GitHub Pages (publish time varies; ~11% of days missed)
+energyDataHub (separate repo, 18+ API collectors), on sadalsuud since 2026-12-11
+    │ edh-collect.timer 19:30 Dutch time, retries all night; encrypted JSON → its GitHub main
     ▼
 sadalsuud — augur-daily.timer 05:00 Dutch time, ExecStartPre=scripts/wait_for_edh.sh
     │   gate: content contract (newer than last consumed + entsoe ≥ p75 size) and
@@ -62,7 +62,8 @@ sadalsuud — augur-daily.timer 05:00 Dutch time, ExecStartPre=scripts/wait_for_
     └── git push augur                    → Netlify rebuild
         Every alarm rides in the COMMIT SUBJECT: [ALARM: …] = fault, [NOTE: …] = result.
         Alerting: OnFailure= (unit dies) + augur-heartbeat.timer 06:00 UTC (no commit >20h,
-        timer off, unpushed, ALARM/rc marker). It can't see sadalsuud itself being down.
+        timer off, unpushed, ALARM/rc marker). It can't see sadalsuud itself being down;
+        situla's edh-watch.timer (06:15) does, but only if EDH's evening slot failed too.
     ▼
 Netlify build: decrypt_data_cached.py --force → hugo --minify → CDN
     ▼
@@ -90,7 +91,7 @@ Browser: 5 tabs (Prices, Weather, Grid, Market, Model); augur_forecast_profile.j
 | `static/js/dashboard.js`, `static/js/modules/` | Dashboard entry (swap point: `loadAugurForecast`) and modules |
 | `decrypt_data_cached.py`, `utils/secure_data_handler.py` | Decryption with `--force` (ADR-003); AES-CBC-256 + HMAC-SHA256 |
 | `scripts/daily_update.sh` | The sadalsuud job and every commit-subject marker |
-| `scripts/wait_for_edh.sh` | Readiness gate. **Read its header before changing any clause** |
+| `scripts/wait_for_edh.sh` | Readiness gate. **Read its header before changing any clause** (its GitHub-lag history predates the 2026-12-11 move) |
 | `scripts/read_surface.sh` | Size of the live docs against the 100k-char ceiling; exits 1 over it |
 | `scripts/check_gate_lag.sh` | The only detector for gate lag (augur#34); run over ssh with `bash -s` |
 | `scripts/heartbeat_check.sh`, `alert_failure.sh`, `notify_email.py`, `daily_slot_done.sh`, `scripts/systemd/` | Alerting, the boot catch-up guard (augur#39) and the canonical units (install/rollback in its README) |

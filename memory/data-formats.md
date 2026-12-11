@@ -80,7 +80,7 @@ All data published as standardized JSON:
 
 All timestamps normalized to Europe/Amsterdam (UTC+1 winter, UTC+2 summer). Energy Zero API returns UTC — conversion required.
 
-## Published Endpoints (GitHub Pages)
+## Published Endpoints (GitHub Pages; stale since 2026-12-11, read raw GitHub)
 
 - `energy_price_forecast.json` — 5 price sources combined
 - `weather_forecast_multi_location.json` — 100+ locations
