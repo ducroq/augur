@@ -192,6 +192,7 @@ HYPOTHESIS_PINS = {
     "2026-10-28 Product criterion: a forecaster earns the dashbo": "a6672d8",
     "2026-11-06 Calibrating CQR on unwidened scores restores P80": "510d60a",
     "2026-11-07 Stage 3 promotion criterion: Chronos-Bolt beats ": "b05d352",
+    "2026-12-11 Collecting EDH on sadalsuud ends the late and mi": "548f9e4",
     # Resolved, in the archive. Traced 2026-11-08; unchanged since first commit
     # unless noted.
     "2026-05-29 Iteration-5 redesign of the calibration guardrai": "5fd9fb1",
