@@ -86,4 +86,4 @@ Provisional positions whose evidence lies in the future. Tasks go to GitHub issu
 
 **Review by:** trigger-only. Stage 1 passed 2026-11-15 (EXP-042); the Stage 2 read is EXP-041.
 
-**Note 2026-12-10: the trigger has arguably fired** (EXP-041, Stage 2: no swap), but its premise is gone: since ADR-009 LightGBM is a shadow, so tuning it changes nothing on the dashboard. Proposed: resolve as moot. Engineer to confirm.
+**Note 2026-12-10: the trigger has arguably fired** (EXP-041, Stage 2: no swap), but its premise is gone: since ADR-009 LightGBM is a shadow, so tuning it changes nothing on the dashboard. Proposed: resolve as moot. **Engineer, 2026-12-11: keep it parked.**

@@ -13,10 +13,11 @@ Direction: judge forecasters on cheap-hour regret per horizon block (`docs/hypot
 **Never touch `/mnt/sadalmelik`** (the NAS holds PII; auto-memory `situla-nas-codex-sandbox`). Reviews run on Claude subagents if Codex fails (`.claude/review-profile.md`).
 
 0. **First sadalsuud publish** (slot 2026-12-11, due 19:30 that evening) **and the 05:00 run after it.** `git log --grep '^Daily update' -2` wants no ALARM; if one shows, `memory/upstream-edh.md`. Both clean: close augur#46 and augur#25, tell the EDH session. Pass/fail over 14 slots: `docs/hypothesis-log.md` [2026-12-11].
+   Then the overdue upkeep (engineer: next session): `/update-drift`, `/audit-context`.
 1. **CQR live check** (augur#19): read at 28 fully realised vintages, about 2026-12-16 (24 on 12-11), rebuilt from git snapshots.
 2. **PRUNE** (engineer, every session; `scripts/read_surface.sh`). **ARF retirement step 2** (augur#32, gate met): the list in `docs/model-progress-log.md` 2026-11-16. Only once item 0 is clean, so two pipeline changes don't land on one night. REVIEW-class, push outside the 05:00 job window. It retires `memory/ml-decisions.md`, ARF's RUNBOOK rows and CLAUDE.md lines. Same batch: the Model tab's ARF-era text in `layouts/index.html`, the dead `publish-failure` probe and the GitHub-era header in `wait_for_edh.sh` (augur#49).
 3. **augur#48 before the 28-vintage read** (about 12-21): FM vs profile on the [2026-10-28] criterion, bar unchanged. Needs the 28 count, a committed regret-read script and the SE definition. A pass reopens EXP-028a.
-4. **Engineer decides**: (a) resolve the [2026-10-28] "Park EXP-018a" entry as moot (recommended: LightGBM is a shadow now). (b) EDH's Pages site is stale: turn it off? (c) ovr.news duplicate stories (mails fixed in its `7f1c75b3`, cause not); NexusMind's scorer failed 2026-12-10 08:00 (NexusMind#967): check it recovered.
+4. **Decided 2026-12-11**: EXP-018a stays parked, so don't propose closing it again. **From 2026-12-18, if EDH has collected cleanly: turn off energydatahub's stale Pages site.** **Engineer decides**: ovr.news duplicate stories (mails fixed in its `7f1c75b3`, cause not); NexusMind's scorer failed 2026-12-10 08:00 (NexusMind#967): check it recovered.
 5. **Infra owns** the sadalsuud resets (augur#40), which now hit EDH too. Small: augur#47 (smoke-gate skip is log-only). augur#41: never bump NumPy without pandas 3.x.
 6. **Later**: EXP-043/044 (augur#44), EXP-040 (TabPFN; license check first), augur#33 (staleness indicator).
 
