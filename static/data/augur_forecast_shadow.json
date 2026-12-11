@@ -1,7 +1,7 @@
 {
   "metadata": {
     "model": "LightGBM-Quantile-Multi-Horizon",
-    "last_updated": "2026-12-10T06:58:31.599803+00:00",
+    "last_updated": "2026-12-11T05:01:40.530925+00:00",
     "t0": "2026-12-10T22:00:00+00:00",
     "window_days": 56,
     "n_train_samples": 1158,
