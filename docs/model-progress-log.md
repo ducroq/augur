@@ -4,7 +4,19 @@ Dated investigation log tracking Augur's ML forecasting model performance, diagn
 
 ---
 
-## 2026-12-12 (latest) — EXP-043: seven day-type matches pass the gates on a thin population, and the calendar axis closes
+## 2026-12-12 (latest) — As-of covariates: weather reaches 72h, ENTSO-E's load and wind forecasts stop at lead 23
+
+**What was built.** `ml/data/asof.py` (R1 item A1) rebuilt the seven covariate columns as known at each daily t0 from 2025-12-01 to 2026-12-08, on sadalsuud from a separate clone at `95b3283`; only the derived tables left the host (`~/lab/augur/data/asof/`, sha256 in the manifests). No parse failures, no value from a file issued after its t0. Two availability modes: the filename stamp (EXP-044's definition) and max(stamp, first commit), which also catches EDH's `_235959_` backfills.
+
+**EXP-044 Step 0 (gated, R1 item A2).** Over 311 vintages from 2026-02-01, the share with all 24 slots of both `wind_speed_80m` and `solar_ghi` known at t0 is 0.997, 0.994 and 0.990 for h1_24, h25_48 and h49_72. All three blocks are testable, so EXP-044 continues to its scoring (`ml/shadow/exp044_step0/summary.json`).
+
+**Reach of the other columns (reported, not gated).** `temperature` reaches 72h in most vintages (block shares 0.91-0.92). `load_forecast` and `wind_gen_forecast_mw`, ENTSO-E's day-ahead forecasts, end at lead 23 at best (median 22): known at 23:00 UTC they cover the next local day only, so no block is complete and nothing from them reaches 25-72h. `solar_gen_forecast_mw` (NED) and `gas_ttf_eur_mwh` have no hour after t0. The availability mode makes no material difference to any share.
+
+**Optimism of the old harness (R1 item A3).** The overwritten value the parquet keeps differs from the known-at-t0 value by a mean of 1.3, 1.7 and 1.9 m/s for wind speed (0.31, 0.41 and 0.45 of its standard deviation) per block, 31-41 W/m² for GHI (0.14-0.19 sd) and 0.5-1.0 °C for temperature. ENTSO-E's day-ahead load and wind forecasts are not revised: their gap is zero. Every earlier backtest with weather columns had fresher wind than the live job; the size of that advantage is now known.
+
+**Consequence for R1 Phase C.** A residual-load term for 25-72h cannot come from ENTSO-E's forecasts. EXP-046 has to derive it from weather (wind speed through a power curve, GHI, temperature for demand), and say so in its pre-commitment.
+
+## 2026-12-12 — EXP-043: seven day-type matches pass the gates on a thin population, and the calendar axis closes
 
 **Result.** Research programme R1 item B1 (`docs/research-programme-r1.md`). The runner was frozen in `eddc62a` before the read; its harness rebuilt EXP-036's `N5_dt` at MAE 24.3465 on all 15,754 rows. Stage A (t0 2025-12-08..2026-08-21, 654 blocks) put `N7_dt` below the shipped rule `R` on pooled k6 regret (2.30 vs 2.46) and `N5_dt5` (2.66) and `SL5` (3.35) above it. Stage B (t0 2026-08-25..12-08) read `N7_dt` once: k6 8.73 vs 10.17, lower in every block, DM p 0.046, MAE ratio 0.95. All three pre-committed gates pass.
 

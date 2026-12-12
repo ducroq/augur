@@ -116,6 +116,7 @@ sadalsuud first, with name and sha256 recorded. Minutes on situla.
 
 Written only after A2's coverage table. Each new entry declares the coverage it was written against.
 
+- **Note 2026-12-12, after A2:** ENTSO-E's day-ahead load and wind forecasts known at t0 end at lead 23, and NED solar and TTF have no forward hours (`ml/shadow/exp044_step0/summary.json`). Weather (wind speed, GHI, temperature) reaches 72h. So EXP-046's residual load is built from weather, not from ENTSO-E's forecasts.
 - **EXP-046, profile plus a residual-load term.** Beran-style hybrid:
   - `price = R + β·(residual-load anomaly as known at t0)`;
   - ridge fitted on a rolling window per block, blocks limited to the A2-testable ones;

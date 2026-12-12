@@ -1,0 +1,558 @@
+{
+  "precommit": "docs/experiment-backlog.md EXP-044 Step 0 (2026-11-16), pinned 4b604d8",
+  "runner": "scripts/exp044_step0.py",
+  "snapshot": {
+    "parquet": "training_history_2026-12-12.parquet",
+    "sha256": "45e7292d91cd923ce4a61ca1457c5f7b6950d7b17f2058de61a23d0d7d3fb4de"
+  },
+  "window": [
+    "2026-02-01 23:00:00+00:00",
+    "2026-12-08 23:00:00+00:00"
+  ],
+  "n_t0": 311,
+  "inputs": {
+    "stamp": {
+      "asof_stamp_2026-12-12.parquet": "341608f008fdb80644bd296b961d4b7b27609f015407ef028ef82936589564c1",
+      "final_asof_stamp_2026-12-12.parquet": "1b8466f5cc2a58a94206545ae29b0ccc84f09d0347bc38751ca154f9e46be1c0",
+      "t0_missing_from_table": 0
+    },
+    "commit": {
+      "asof_commit_2026-12-12.parquet": "1e41ac7c6abcba5f44de0a82d1a51d0b5c7dc53afb8e7d52e36024893c561f08",
+      "final_asof_commit_2026-12-12.parquet": "fdc54108c0a874526f1cc6e7480fca8d7425329ee579c5956749abd1c8f05ad4",
+      "t0_missing_from_table": 0
+    }
+  },
+  "gated": {
+    "variables": [
+      "wind_speed_80m",
+      "solar_ghi"
+    ],
+    "availability": "stamp",
+    "blocks": {
+      "h1_24": {
+        "share": 0.9967845659163987,
+        "n_vintages": 311,
+        "n_complete": 310
+      },
+      "h25_48": {
+        "share": 0.9935691318327974,
+        "n_vintages": 311,
+        "n_complete": 309
+      },
+      "h49_72": {
+        "share": 0.9903536977491961,
+        "n_vintages": 311,
+        "n_complete": 308
+      }
+    },
+    "testable": {
+      "h1_24": true,
+      "h25_48": true,
+      "h49_72": true
+    },
+    "reach_both": {
+      "median": 72.0,
+      "p10": 72.0,
+      "p90": 72.0,
+      "min": 1,
+      "max": 72
+    },
+    "exp044_continues": true
+  },
+  "reported_not_gated": {
+    "stamp": {
+      "gas_ttf_eur_mwh": {
+        "blocks": {
+          "h1_24": 0.0,
+          "h25_48": 0.0,
+          "h49_72": 0.0
+        },
+        "reach": {
+          "median": 0.0,
+          "p10": 0.0,
+          "p90": 0.0,
+          "min": 0,
+          "max": 0
+        },
+        "optimism": {
+          "sd_final": 18.432506010486833,
+          "h1_24": {
+            "mean_abs_gap": null,
+            "gap_over_sd": null,
+            "share_identical": null,
+            "n": 0
+          },
+          "h25_48": {
+            "mean_abs_gap": null,
+            "gap_over_sd": null,
+            "share_identical": null,
+            "n": 0
+          },
+          "h49_72": {
+            "mean_abs_gap": null,
+            "gap_over_sd": null,
+            "share_identical": null,
+            "n": 0
+          }
+        }
+      },
+      "load_forecast": {
+        "blocks": {
+          "h1_24": 0.0,
+          "h25_48": 0.0,
+          "h49_72": 0.0
+        },
+        "reach": {
+          "median": 22.0,
+          "p10": 0.0,
+          "p90": 23.0,
+          "min": 0,
+          "max": 23
+        },
+        "optimism": {
+          "sd_final": 2285.3527399805675,
+          "h1_24": {
+            "mean_abs_gap": 0.0,
+            "gap_over_sd": 0.0,
+            "share_identical": 1.0,
+            "n": 6023
+          },
+          "h25_48": {
+            "mean_abs_gap": null,
+            "gap_over_sd": null,
+            "share_identical": null,
+            "n": 0
+          },
+          "h49_72": {
+            "mean_abs_gap": null,
+            "gap_over_sd": null,
+            "share_identical": null,
+            "n": 0
+          }
+        }
+      },
+      "solar_gen_forecast_mw": {
+        "blocks": {
+          "h1_24": 0.0,
+          "h25_48": 0.0,
+          "h49_72": 0.0
+        },
+        "reach": {
+          "median": 0.0,
+          "p10": 0.0,
+          "p90": 0.0,
+          "min": 0,
+          "max": 0
+        },
+        "optimism": {
+          "sd_final": 5113.987071950234,
+          "h1_24": {
+            "mean_abs_gap": null,
+            "gap_over_sd": null,
+            "share_identical": null,
+            "n": 0
+          },
+          "h25_48": {
+            "mean_abs_gap": null,
+            "gap_over_sd": null,
+            "share_identical": null,
+            "n": 0
+          },
+          "h49_72": {
+            "mean_abs_gap": null,
+            "gap_over_sd": null,
+            "share_identical": null,
+            "n": 0
+          }
+        }
+      },
+      "solar_ghi": {
+        "blocks": {
+          "h1_24": 0.9967845659163987,
+          "h25_48": 0.9935691318327974,
+          "h49_72": 0.9903536977491961
+        },
+        "reach": {
+          "median": 72.0,
+          "p10": 72.0,
+          "p90": 72.0,
+          "min": 1,
+          "max": 72
+        },
+        "optimism": {
+          "sd_final": 213.99738184459216,
+          "h1_24": {
+            "mean_abs_gap": 30.635267318772613,
+            "gap_over_sd": 0.1431572061990009,
+            "share_identical": 0.5094466032426638,
+            "n": 7463
+          },
+          "h25_48": {
+            "mean_abs_gap": 37.68564535585042,
+            "gap_over_sd": 0.1761033010357961,
+            "share_identical": 0.4689719876692132,
+            "n": 7461
+          },
+          "h49_72": {
+            "mean_abs_gap": 40.845542557482865,
+            "gap_over_sd": 0.19086935646318076,
+            "share_identical": 0.4500470619873605,
+            "n": 7437
+          }
+        }
+      },
+      "temperature": {
+        "blocks": {
+          "h1_24": 0.9196141479099679,
+          "h25_48": 0.9163987138263665,
+          "h49_72": 0.9131832797427653
+        },
+        "reach": {
+          "median": 72.0,
+          "p10": 72.0,
+          "p90": 72.0,
+          "min": 0,
+          "max": 72
+        },
+        "optimism": {
+          "sd_final": 7.572218422275373,
+          "h1_24": {
+            "mean_abs_gap": 0.4851513834564682,
+            "gap_over_sd": 0.06406991404649487,
+            "share_identical": 0.35853976531942633,
+            "n": 6903
+          },
+          "h25_48": {
+            "mean_abs_gap": 0.8049571158598634,
+            "gap_over_sd": 0.10630400114871252,
+            "share_identical": 0.0907108591365024,
+            "n": 6879
+          },
+          "h49_72": {
+            "mean_abs_gap": 0.9908388037928519,
+            "gap_over_sd": 0.13085185193259588,
+            "share_identical": 0.07264770240700219,
+            "n": 6855
+          }
+        }
+      },
+      "wind_gen_forecast_mw": {
+        "blocks": {
+          "h1_24": 0.0,
+          "h25_48": 0.0,
+          "h49_72": 0.0
+        },
+        "reach": {
+          "median": 22.0,
+          "p10": 0.0,
+          "p90": 23.0,
+          "min": 0,
+          "max": 23
+        },
+        "optimism": {
+          "sd_final": 1406.8665533919434,
+          "h1_24": {
+            "mean_abs_gap": 0.0,
+            "gap_over_sd": 0.0,
+            "share_identical": 1.0,
+            "n": 5979
+          },
+          "h25_48": {
+            "mean_abs_gap": null,
+            "gap_over_sd": null,
+            "share_identical": null,
+            "n": 0
+          },
+          "h49_72": {
+            "mean_abs_gap": null,
+            "gap_over_sd": null,
+            "share_identical": null,
+            "n": 0
+          }
+        }
+      },
+      "wind_speed_80m": {
+        "blocks": {
+          "h1_24": 0.9967845659163987,
+          "h25_48": 0.9967845659163987,
+          "h49_72": 0.9967845659163987
+        },
+        "reach": {
+          "median": 72.0,
+          "p10": 72.0,
+          "p90": 72.0,
+          "min": 1,
+          "max": 72
+        },
+        "optimism": {
+          "sd_final": 4.182710424398494,
+          "h1_24": {
+            "mean_abs_gap": 1.3008495243199787,
+            "gap_over_sd": 0.31100635528864057,
+            "share_identical": 0.09808388047701996,
+            "n": 7463
+          },
+          "h25_48": {
+            "mean_abs_gap": 1.701975077046764,
+            "gap_over_sd": 0.4069072214798425,
+            "share_identical": 0.030550716869891463,
+            "n": 7463
+          },
+          "h49_72": {
+            "mean_abs_gap": 1.8896328554200723,
+            "gap_over_sd": 0.4517723350862416,
+            "share_identical": 0.00817365670641833,
+            "n": 7463
+          }
+        }
+      }
+    },
+    "commit": {
+      "gas_ttf_eur_mwh": {
+        "blocks": {
+          "h1_24": 0.0,
+          "h25_48": 0.0,
+          "h49_72": 0.0
+        },
+        "reach": {
+          "median": 0.0,
+          "p10": 0.0,
+          "p90": 0.0,
+          "min": 0,
+          "max": 0
+        },
+        "optimism": {
+          "sd_final": 18.428037094418556,
+          "h1_24": {
+            "mean_abs_gap": null,
+            "gap_over_sd": null,
+            "share_identical": null,
+            "n": 0
+          },
+          "h25_48": {
+            "mean_abs_gap": null,
+            "gap_over_sd": null,
+            "share_identical": null,
+            "n": 0
+          },
+          "h49_72": {
+            "mean_abs_gap": null,
+            "gap_over_sd": null,
+            "share_identical": null,
+            "n": 0
+          }
+        }
+      },
+      "load_forecast": {
+        "blocks": {
+          "h1_24": 0.0,
+          "h25_48": 0.0,
+          "h49_72": 0.0
+        },
+        "reach": {
+          "median": 22.0,
+          "p10": 0.0,
+          "p90": 23.0,
+          "min": 0,
+          "max": 23
+        },
+        "optimism": {
+          "sd_final": 2285.3527399805675,
+          "h1_24": {
+            "mean_abs_gap": 0.0,
+            "gap_over_sd": 0.0,
+            "share_identical": 1.0,
+            "n": 6023
+          },
+          "h25_48": {
+            "mean_abs_gap": null,
+            "gap_over_sd": null,
+            "share_identical": null,
+            "n": 0
+          },
+          "h49_72": {
+            "mean_abs_gap": null,
+            "gap_over_sd": null,
+            "share_identical": null,
+            "n": 0
+          }
+        }
+      },
+      "solar_gen_forecast_mw": {
+        "blocks": {
+          "h1_24": 0.0,
+          "h25_48": 0.0,
+          "h49_72": 0.0
+        },
+        "reach": {
+          "median": 0.0,
+          "p10": 0.0,
+          "p90": 0.0,
+          "min": 0,
+          "max": 0
+        },
+        "optimism": {
+          "sd_final": 5113.826613147605,
+          "h1_24": {
+            "mean_abs_gap": null,
+            "gap_over_sd": null,
+            "share_identical": null,
+            "n": 0
+          },
+          "h25_48": {
+            "mean_abs_gap": null,
+            "gap_over_sd": null,
+            "share_identical": null,
+            "n": 0
+          },
+          "h49_72": {
+            "mean_abs_gap": null,
+            "gap_over_sd": null,
+            "share_identical": null,
+            "n": 0
+          }
+        }
+      },
+      "solar_ghi": {
+        "blocks": {
+          "h1_24": 0.9967845659163987,
+          "h25_48": 0.9935691318327974,
+          "h49_72": 0.9903536977491961
+        },
+        "reach": {
+          "median": 72.0,
+          "p10": 72.0,
+          "p90": 72.0,
+          "min": 1,
+          "max": 72
+        },
+        "optimism": {
+          "sd_final": 213.8989547878505,
+          "h1_24": {
+            "mean_abs_gap": 31.087230336325874,
+            "gap_over_sd": 0.14533605536856806,
+            "share_identical": 0.5086426370092456,
+            "n": 7463
+          },
+          "h25_48": {
+            "mean_abs_gap": 38.090818925077066,
+            "gap_over_sd": 0.17807856500681055,
+            "share_identical": 0.46883795737836753,
+            "n": 7461
+          },
+          "h49_72": {
+            "mean_abs_gap": 40.92931289498454,
+            "gap_over_sd": 0.19134882138895487,
+            "share_identical": 0.4515261530186903,
+            "n": 7437
+          }
+        }
+      },
+      "temperature": {
+        "blocks": {
+          "h1_24": 0.9196141479099679,
+          "h25_48": 0.9163987138263665,
+          "h49_72": 0.9131832797427653
+        },
+        "reach": {
+          "median": 72.0,
+          "p10": 72.0,
+          "p90": 72.0,
+          "min": 0,
+          "max": 72
+        },
+        "optimism": {
+          "sd_final": 7.646568769729017,
+          "h1_24": {
+            "mean_abs_gap": 0.5247428654208316,
+            "gap_over_sd": 0.06862461859993547,
+            "share_identical": 0.33681008257279443,
+            "n": 6903
+          },
+          "h25_48": {
+            "mean_abs_gap": 0.8388428550661434,
+            "gap_over_sd": 0.10970186502303186,
+            "share_identical": 0.08954789940398314,
+            "n": 6879
+          },
+          "h49_72": {
+            "mean_abs_gap": 1.019416484318016,
+            "gap_over_sd": 0.13331685295941473,
+            "share_identical": 0.07162654996353027,
+            "n": 6855
+          }
+        }
+      },
+      "wind_gen_forecast_mw": {
+        "blocks": {
+          "h1_24": 0.0,
+          "h25_48": 0.0,
+          "h49_72": 0.0
+        },
+        "reach": {
+          "median": 22.0,
+          "p10": 0.0,
+          "p90": 23.0,
+          "min": 0,
+          "max": 23
+        },
+        "optimism": {
+          "sd_final": 1406.8665533919434,
+          "h1_24": {
+            "mean_abs_gap": 0.0,
+            "gap_over_sd": 0.0,
+            "share_identical": 1.0,
+            "n": 5979
+          },
+          "h25_48": {
+            "mean_abs_gap": null,
+            "gap_over_sd": null,
+            "share_identical": null,
+            "n": 0
+          },
+          "h49_72": {
+            "mean_abs_gap": null,
+            "gap_over_sd": null,
+            "share_identical": null,
+            "n": 0
+          }
+        }
+      },
+      "wind_speed_80m": {
+        "blocks": {
+          "h1_24": 0.9967845659163987,
+          "h25_48": 0.9967845659163987,
+          "h49_72": 0.9967845659163987
+        },
+        "reach": {
+          "median": 72.0,
+          "p10": 72.0,
+          "p90": 72.0,
+          "min": 1,
+          "max": 72
+        },
+        "optimism": {
+          "sd_final": 4.225074036070599,
+          "h1_24": {
+            "mean_abs_gap": 1.3949363526731877,
+            "gap_over_sd": 0.33015666489255313,
+            "share_identical": 0.09727991424360177,
+            "n": 7463
+          },
+          "h25_48": {
+            "mean_abs_gap": 1.7666019027200857,
+            "gap_over_sd": 0.4181233009500254,
+            "share_identical": 0.030416722497655098,
+            "n": 7463
+          },
+          "h49_72": {
+            "mean_abs_gap": 1.9424306579123678,
+            "gap_over_sd": 0.45973884512539004,
+            "share_identical": 0.00817365670641833,
+            "n": 7463
+          }
+        }
+      }
+    }
+  }
+}
