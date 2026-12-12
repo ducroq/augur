@@ -64,7 +64,7 @@ augur/
 ├── utils/                       # Encryption, helpers
 ├── docs/                        # Runbook + ADRs
 ├── memory/                      # Gotcha log + topic files
-├── scripts/                     # Build + cron scripts
+├── scripts/                     # Build, systemd job and experiment scripts
 ├── decrypt_data_cached.py       # Production decryption
 ├── netlify.toml                 # Build pipeline
 └── CLAUDE.md                    # Agent context

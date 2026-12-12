@@ -12,7 +12,7 @@ Promoted rows hold the rule and a pointer; the incident detail they carried unti
 ### A scripted file move truncated the destination before reading it (2026-12-12)
 **Problem**: Moving EXP-044 to the run archive with `open(R, 'w').write(open(R).read() + ...)` emptied the archive first; the registry audit reported EXP-041 and EXP-043 as EDITED. Restored with `git checkout --`.
 **Root cause**: `open(..., 'w')` truncates before the inner `read()` runs.
-**Fix**: `scripts/move_backlog_section.py` reads all three backlog files before writing, and carries addenda with their entry, and refuses unless every other section and the text outside sections are unchanged (Mechanized row). Never move a pinned section by hand.
+**Fix**: `scripts/move_backlog_section.py` reads all three backlog files before writing, and carries addenda with their entry, writes the destination first, and refuses unless the audit's normalised view of every other section, and the text outside sections, are unchanged (Mechanized row). It refuses layouts it cannot split safely: fenced `## ` lines, addendum ids, stray addenda. Never move a pinned section by hand.
 
 ### Two planned arms could not move the metric they were scored on (2026-12-12)
 **Problem**: R1 planned EXP-045 (rescale LightGBM's flat p50) and an EXP-046 level-only weather term. Both are invisible to k6 regret, which depends only on the order of the 24 hours. Found while drafting, before any pin.

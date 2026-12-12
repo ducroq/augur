@@ -118,7 +118,7 @@ Written only after A2's coverage table. Each new entry declares the coverage it 
 
 - **Note 2026-12-12, after A2:** ENTSO-E's day-ahead load and wind forecasts known at t0 end at lead 23, and NED solar and TTF have no forward hours (`ml/shadow/exp044_step0/summary.json`). Weather (wind speed, GHI, temperature) reaches 72h. So EXP-046's residual load is built from weather, not from ENTSO-E's forecasts.
 - **Note 2026-12-12, after EXP-044:** weather as a neighbour-selection key ranks worse than recency (k6 5.69 vs 4.47), while the weather-chosen days have 11% lower MAE (G4). The working hypothesis for EXP-046, to be stated as one in its pre-commitment: keep `R`'s shape and let weather move only the level.
-- **Note 2026-12-12, while drafting EXP-045 and EXP-046:** `score_block` ranks hours with `argsort` alone, so k6 regret is unchanged by any positive rescale or shift of a block. Two consequences. B2's rescaled LightGBM would score exactly as LightGBM does, so EXP-045 asks instead whether LightGBM's ordering adds to the profile's. A level-only weather term cannot move regret, so the note above is superseded: EXP-046's correction varies by hour. The B2 bullet's rescaled-LightGBM arm and the EXP-046 bullet below are superseded by the draft entries (`docs/experiment-drafts.md` until pinned): EXP-046 uses two separate drivers (a wind power proxy and GHI), no composite residual load and no temperature. EXP-048's LightGBM membership is no longer fixed by rule: EXP-045's outcome decides it.
+- **Note 2026-12-12, while drafting EXP-045 and EXP-046:** `score_block` ranks hours with `argsort` alone, so k6 regret is unchanged by any positive rescale or shift of a block. Two consequences. B2's rescaled LightGBM would score exactly as LightGBM does, so EXP-045 asks instead whether LightGBM's ordering adds to the profile's. A level-only weather term cannot move regret, so the note above is superseded: EXP-046's correction varies by hour. The B2 bullet's rescaled-LightGBM arm and the EXP-046 bullet below are superseded by the draft entries (`docs/experiment-drafts.md` until pinned): EXP-046 uses two separate drivers (a wind power proxy and GHI), no composite residual load and no temperature. EXP-048 sets its members by its own pre-committed rule; EXP-045's result is evidence for it, not the decision. After the third review (Codex, Fable, Vibe), EXP-046 reads weather as known at `t0 − 24h`, production's information time, nests its hour-of-day control and adds a 7-day placebo; that needs a 96-hour as-of build.
 - **EXP-046, profile plus a residual-load term.** Beran-style hybrid:
   - `price = R + β·(residual-load anomaly as known at t0)`;
   - ridge fitted on a rolling window per block, blocks limited to the A2-testable ones;
@@ -128,7 +128,7 @@ Written only after A2's coverage table. Each new entry declares the coverage it 
   - Context sweep 28/90/365 days. Bands from CQR or the profile's own errors.
   - Pre-committed after the augur#48 read (about 12-21), so its population does not mix with the running
     FM read.
-- **EXP-048, median ensemble** (profile, Chronos-Bolt, Chronos-2, LightGBM; members fixed by rule). Written
+- **EXP-048, median ensemble** (candidate members profile, Chronos-Bolt, Chronos-2, LightGBM; members set by its own pre-committed rule, informed by EXP-045). Written
   once EXP-047 has stored forecasts.
 - **EXP-044**: pulled forward and run 2026-12-12 (rejected; see the registry).
 
