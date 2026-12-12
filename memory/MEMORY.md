@@ -1,6 +1,6 @@
 # Memory
 
-Last audit: 2026-11-06 (defects)
+Last audit: 2026-12-12 (clean; 3 stale placeholder markers in the gotcha log fixed first)
 
 <!-- Read at session start. POINTERS ONLY: one line per fact, depth lives in topic files.
      Rewritten lean 2026-10-16 (was 46.6k chars); the previous text is verbatim in
@@ -12,10 +12,9 @@ Direction: judge forecasters on cheap-hour regret per horizon block (`docs/hypot
 
 **Never touch `/mnt/sadalmelik`** (the NAS holds PII; auto-memory `situla-nas-codex-sandbox`). Reviews run on Claude subagents if Codex fails (`.claude/review-profile.md`).
 
-0. **First sadalsuud publish** (slot 2026-12-11, due 19:30 that evening) **and the 05:00 run after it.** `git log --grep '^Daily update' -2` wants no ALARM; if one shows, `memory/upstream-edh.md`. Both clean: close augur#46 and augur#25, tell the EDH session. Pass/fail over 14 slots: `docs/hypothesis-log.md` [2026-12-11].
-   Then the overdue upkeep (engineer: next session): `/update-drift`, `/audit-context`.
-1. **CQR live check** (augur#19): read at 28 fully realised vintages, about 2026-12-16 (24 on 12-11), rebuilt from git snapshots.
-2. **PRUNE** (engineer, every session; `scripts/read_surface.sh`). **ARF retirement step 2** (augur#32, gate met): the list in `docs/model-progress-log.md` 2026-11-16. Only once item 0 is clean, so two pipeline changes don't land on one night. REVIEW-class, push outside the 05:00 job window. It retires `memory/ml-decisions.md`, ARF's RUNBOOK rows and CLAUDE.md lines. Same batch: the Model tab's ARF-era text in `layouts/index.html`, the dead `publish-failure` probe and the GitHub-era header in `wait_for_edh.sh` (augur#49).
+0. **EDH on sadalsuud: first night clean** (2026-12-12: publish 18:32Z, Augur `6d3bad7` with no ALARM; augur#46 and #25 closed, EDH session told). Keep an eye on the 14-slot count, read 2026-12-25 (`docs/hypothesis-log.md` [2026-12-11]). EDH's `grid_imbalance` came back with TenneT `balance_delta` empty (zeros), which the Grid tab plots as a flat line: the EDH session has it.
+1. **CQR live check** (augur#19): read at 28 fully realised vintages, about 2026-12-16 (25 on 12-12), rebuilt from git snapshots. Room 0 in the history does not force an early read.
+2. **PRUNE** (engineer, every session; `scripts/read_surface.sh`). **ARF retirement step 2** (augur#32, gate met): the list in `docs/model-progress-log.md` 2026-11-16. Unblocked: item 0 came back clean on 2026-12-12. REVIEW-class, push outside the 05:00 job window. It retires `memory/ml-decisions.md`, ARF's RUNBOOK rows and CLAUDE.md lines. Same batch: the Model tab's ARF-era text in `layouts/index.html`, the dead `publish-failure` probe and the GitHub-era header in `wait_for_edh.sh` (augur#49).
 3. **augur#48 before the 28-vintage read** (about 12-21): FM vs profile on the [2026-10-28] criterion, bar unchanged. Needs the 28 count, a committed regret-read script and the SE definition. A pass reopens EXP-028a.
 4. **Decided 2026-12-11**: EXP-018a stays parked, so don't propose closing it again. **From 2026-12-18, if EDH has collected cleanly: turn off energydatahub's stale Pages site.** **Engineer decides**: ovr.news duplicate stories (mails fixed in its `7f1c75b3`, cause not); NexusMind's scorer failed 2026-12-10 08:00 (NexusMind#967): check it recovered.
 5. **Infra owns** the sadalsuud resets (augur#40), which now hit EDH too. Small: augur#47 (smoke-gate skip is log-only). augur#41: never bump NumPy without pandas 3.x.
@@ -50,7 +49,7 @@ Direction: judge forecasters on cheap-hour regret per horizon block (`docs/hypot
 - **Tests**: 547 collected on 2026-12-10. The probe is a floor: a drop means tests were lost. <!-- verify: n=$(.venv/bin/python -m pytest tests/ --collect-only -q 2>&1 | grep -oE "[0-9]+ tests" | grep -oE "[0-9]+"); echo "collected ${n:-none} (floor 547)"; [ "${n:-0}" -ge 547 ] || exit 1 -->
 - **Calibration (augur#19)**: the P80 band under-covers; numbers and the CQR feedback-loop fix → `docs/hypothesis-log.md` [2026-11-06]; live check is in the queue as **CQR live check** (augur#19). EXP-015/016's premise is stale.
 - **Branches**: `wip/drop-epex-target` (REVIEW-class, stale number) and two April feature branches stay parked, unmerged and undeleted on purpose. Reasons in `memory/archive/memory-index-2026-10-16.md`.
-- **Framework**: pinned by the `CLAUDE.md` stamp (drift-checked 2026-11-28 at v1.56.0; **DRIFT on 2026-12-07: `curate` differs, run `/update-drift`**; `/audit-context` is due too, last 2026-11-06). **Declined**: `savepoint`'s project-file row and `## Savepoint` block (#363): `/curate` covers the session end here and the auto-loaded set is being thinned; revisit if a mid-day handoff is needed. <!-- verify: F=~/repos/agent-ready-projects; if [ -f "$F/scripts/stampcheck.sh" ]; then FRAMEWORK=$F bash "$F/scripts/stampcheck.sh"; else echo "CANNOT VERIFY: no stampcheck.sh in $F"; fi --> On DRIFT, `/update-drift`. History: `memory/archive/session-archive.md`.
+- **Framework**: pinned by the `CLAUDE.md` stamp (drift-checked 2026-12-12 at v1.57.0: v1.56.1 and v1.57.0 already in force, the global skills byte-identical to v1.57.0's reference installs; audit 2026-12-12). **Declined**: `savepoint`'s project-file row and `## Savepoint` block (#363): `/curate` covers the session end here and the auto-loaded set is being thinned; revisit if a mid-day handoff is needed. <!-- verify: F=~/repos/agent-ready-projects; if [ -f "$F/scripts/stampcheck.sh" ]; then FRAMEWORK=$F bash "$F/scripts/stampcheck.sh"; else echo "CANNOT VERIFY: no stampcheck.sh in $F"; fi --> On DRIFT, `/update-drift`. History: `memory/archive/session-archive.md`.
 - **Open issues**: `gh issue list`.
 - **Index size**: ceiling 20k chars. Past it, move a topic out; don't compress. <!-- verify: n=$(wc -m < memory/MEMORY.md); echo "index chars: $n (ceiling 20000)"; [ "$n" -lt 20000 ] || { echo "OVER 20k: move a topic out"; exit 1; } -->
 
