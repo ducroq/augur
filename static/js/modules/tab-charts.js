@@ -198,31 +198,81 @@ export function processImbalance(files) {
     const imbalance = files['grid_imbalance.json'];
     if (!imbalance || !imbalance.data) return { traces, layout: {} };
 
-    // Balance delta on left axis (MW)
-    const deltaData = imbalance.data['balance_delta'];
+    // Balance delta on left axis (MW), only when EDH has it. When TenneT's
+    // endpoint fails, EDH fills the day with 0.0 and marks
+    // metadata.balance_delta_status 'synthesised' (absent = 'unknown'); its
+    // quality report says to treat that as MISSING, not as a balanced grid.
+    // TenneT has returned 404 since 2026-06-08. Decide on the raw values:
+    // simpleTimeSeries adds display noise, so zeros stop being zeros there.
+    const deltaData = realBalanceDelta(
+        imbalance.data['balance_delta'],
+        imbalance.data['direction'],
+        imbalance.metadata?.balance_delta_status,
+    );
     if (deltaData) {
         const xy = simpleTimeSeries(deltaData);
         if (xy.x.length > 0) traces.push(lineTrace('Balance Delta', xy.x, xy.y, COLORS.blue, 'MW'));
     }
+    const hasDelta = traces.length > 0;
 
-    // Imbalance price on right axis (EUR/MWh)
+    // Imbalance price: right axis beside the delta, left axis alone.
     const priceData = imbalance.data['imbalance_price'];
     if (priceData) {
         const xy = simpleTimeSeries(priceData);
         if (xy.x.length > 0) {
             const trace = lineTrace('Imbalance Price', xy.x, xy.y, COLORS.red, 'EUR/MWh');
-            trace.yaxis = 'y2';
+            if (hasDelta) trace.yaxis = 'y2';
             traces.push(trace);
         }
     }
 
+    if (hasDelta) {
+        return {
+            traces,
+            layout: {
+                yaxis: { title: 'Balance Delta (MW)' },
+                yaxis2: { title: 'Imbalance Price (EUR/MWh)', overlaying: 'y', side: 'right', gridcolor: 'rgba(0,0,0,0)' },
+            },
+        };
+    }
     return {
         traces,
         layout: {
-            yaxis: { title: 'Balance Delta (MW)' },
-            yaxis2: { title: 'Imbalance Price (EUR/MWh)', overlaying: 'y', side: 'right', gridcolor: 'rgba(0,0,0,0)' },
+            yaxis: { title: 'Imbalance Price (EUR/MWh)' },
+            annotations: [{
+                text: 'Balance delta: no data (TenneT feed unavailable)',
+                xref: 'paper', yref: 'paper',
+                x: 0, y: 1.02,
+                showarrow: false,
+                font: { size: 11, color: '#999999' },
+                xanchor: 'left', yanchor: 'bottom',
+            }],
         },
     };
+}
+
+/**
+ * The measured part of grid_imbalance's balance_delta, or null if none.
+ * EDH fills every interval with 0.0 and direction 'unknown', then overwrites
+ * the intervals TenneT returned (a measured zero reads 'balanced'). So:
+ * 'synthesised' is never used; with a direction map, points still marked
+ * 'unknown' are dropped, even under 'complete' (a partial outage); without
+ * one, any status but 'complete' (absent, 'unknown', unrecognised) needs a
+ * non-zero value, since an all-zero series is the fill.
+ * @param {Object|undefined} deltaData - timestamp -> MW, raw (before display noise)
+ * @param {Object|undefined} directions - timestamp -> 'long'|'short'|'balanced'|'unknown'
+ * @param {string|undefined} status - metadata.balance_delta_status
+ * @returns {Object|null} timestamp -> MW
+ */
+export function realBalanceDelta(deltaData, directions, status) {
+    if (!deltaData || typeof deltaData !== 'object' || status === 'synthesised') return null;
+    let entries = Object.entries(deltaData).filter(([, v]) => typeof v === 'number');
+    if (directions && typeof directions === 'object') {
+        entries = entries.filter(([ts]) => directions[ts] !== 'unknown');
+    } else if (status !== 'complete' && !entries.some(([, v]) => v !== 0)) {
+        return null;
+    }
+    return entries.length > 0 ? Object.fromEntries(entries) : null;
 }
 
 export function processFlows(files) {

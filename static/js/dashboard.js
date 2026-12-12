@@ -498,7 +498,7 @@ class EnergyDashboard {
                 showarrow: false,
                 font: { size: 10, color: '#666666' },
                 xanchor: 'right',
-            }],
+            }, ...(result.layout?.annotations ?? [])],
         };
 
         if (hasSecondAxis) {
