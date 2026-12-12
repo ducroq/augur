@@ -1,0 +1,52 @@
+{
+  "draft": "docs/experiment-drafts.md EXP-046 Step 0 (feasibility pre-check before the pin)",
+  "runner": "scripts/exp046_step0.py",
+  "inputs": {
+    "training_history_2026-12-12.parquet": "45e7292d91cd923ce4a61ca1457c5f7b6950d7b17f2058de61a23d0d7d3fb4de",
+    "asof_commit_h96_2026-12-12.parquet": "cabced385698375959cb769e5a9b19478f3562ed4d1e84bb7042bb5e72c5095d",
+    "asof_manifest": {
+      "commit": "c474670",
+      "availability": "commit",
+      "horizon_hours": 96,
+      "history_days": 56,
+      "t0_first": "2025-12-03 23:00:00+00:00",
+      "t0_last": "2026-12-08 23:00:00+00:00",
+      "n_t0": 371,
+      "parse_failures": {}
+    }
+  },
+  "window": [
+    "2026-02-01 23:00:00+00:00",
+    "2026-12-08 23:00:00+00:00"
+  ],
+  "information_lag_h": 24,
+  "threshold": 0.9,
+  "blocks": {
+    "h1_24": {
+      "covered": 304,
+      "n": 311,
+      "r_undefined": 0,
+      "tau_missing": 0,
+      "share": 0.977491961414791
+    },
+    "h25_48": {
+      "covered": 302,
+      "n": 311,
+      "r_undefined": 0,
+      "tau_missing": 0,
+      "share": 0.9710610932475884
+    },
+    "h49_72": {
+      "covered": 300,
+      "n": 311,
+      "r_undefined": 0,
+      "tau_missing": 0,
+      "share": 0.9646302250803859
+    }
+  },
+  "testable": {
+    "h1_24": true,
+    "h25_48": true,
+    "h49_72": true
+  }
+}

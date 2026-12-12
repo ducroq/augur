@@ -62,7 +62,7 @@ Pre-commitments written but not yet pinned. `scripts/audit_registry.py` does not
    - `R`'s pooled k6 regret is 4.47;
    - choosing whole neighbour days by weather ranks worse (5.69, p 0.96), and so does the same with overwritten weather (the parquet's forward-filled columns);
    - those days had MAE 33.1 against `R`'s 37.1.
-2. EXP-044 Step 0: `wind_speed_80m` and `solar_ghi` known at `t0` cover at least 99% of vintages in every block, and the as-of wind differs from the overwritten wind by 0.31–0.45 sd. Coverage at `t0 − 24h` with a 96-hour window is not measured; Step 0 below measures it.
+2. EXP-044 Step 0: `wind_speed_80m` and `solar_ghi` known at `t0` cover at least 99% of vintages in every block, and the as-of wind differs from the overwritten wind by 0.31–0.45 sd. Coverage at `t0 − 24h` from the 96-hour table: a feasibility pre-check on 2026-12-12, before the pin (`scripts/exp046_step0.py`), found 0.977 / 0.971 / 0.965 of the 311 vintages covered per block, so all three blocks are testable. It read no prices beyond whether each source price exists.
 3. R1's B3 metric audit: per-block Spearman tracks k6 best.
 4. The R1 rule's 21-vintage read: profile 6.6/10.8/7.4, LightGBM 14.9/21.9/25.3, FM 5.3/9.4/7.0 since 11-12.
 5. A review feasibility count on the `t0`-based table: about 280 scored vintages per block, and never fewer than 36 training vintages.
@@ -110,7 +110,7 @@ None of the arms below has been computed.
 
 - **Inputs, verified by sha256 in the runner.**
   - Prices and `y`: `~/lab/augur/data/training_history_2026-12-12.parquet` (`45e7292d…`).
-  - Drivers: an as-of table built by `ml/data/asof.py` on sadalsuud with commit availability and a 96-hour forward window, for every 23:00 UTC `t0` from 2025-12-03 to 2026-12-08. The builder's `horizon_hours` is not yet a command-line option; adding it, with tests, comes before the build. Its manifest (commit, availability, horizon, file count) and its sha256 and its final-values twin's are recorded in the summary, and the runner refuses a table whose manifest names another rule.
+  - Drivers: `~/lab/augur/data/asof/asof_commit_h96_2026-12-12.parquet` (`cabced38…`) and its twin `final_asof_commit_h96_2026-12-12.parquet` (`fdc54108…`). Both were built 2026-12-12 on sadalsuud by `ml/data/asof.py` at `c474670`, with commit availability and `--horizon-hours 96`, for every 23:00 UTC `t0` from 2025-12-03 to 2026-12-08 (371 `t0`s, no parse failures, no leaks). The runner refuses a table whose manifest names another rule. On every hour they share, the table equals the 72-hour commit build: 2,825,134 rows, with no difference in value or source.
 - **Step 0, feasibility, before any price is scored.** Per block, the share of vintages in the scored window whose 24 target hours and all their source hours have both drivers as known at `τ`. A block is testable iff the share is at least 0.90. An untestable block is reported and leaves the pool; if none is testable, stop and score nothing.
 - **Population.** `t0` every day at 23:00 UTC from 2026-02-01 to 2026-12-08, testable blocks only, blocks where `y`, `R`, `R_bias`, `H` and `H_placebo` are defined in all 24 slots. Scoring with `score_block`. Coefficients are refitted per vintage from earlier vintages only, so there is no split; the window is read once.
 - **Harness check, before any trained arm is computed.** (a) The EXP-043 harness value (EXP-036's `N5_dt` MAE 24.3465, `scripts/exp043_calendar_shape_level.py`) reproduces through this runner's price path. (b) `R` built by this runner, scored on EXP-044's population as EXP-044's frozen runner rebuilds it, gives pooled k6 4.470875 (`ml/shadow/exp044_weather_analogs/summary.json`) to six decimals. Any mismatch stops the experiment, recorded against this entry; a revised protocol is a new entry with a new id.
@@ -135,4 +135,4 @@ None of the arms below has been computed.
   - G2 fails: rejected, with every signal that fired recorded.
   - Insufficient data, or no testable block: as stated above.
 
-**Cost.** One sadalsuud build of the 96-hour as-of table (the 72-hour build took minutes), then minutes on situla. The runner (`scripts/exp046_*.py`) is written and committed before the read, and its docstring states this pre-commitment.
+**Cost.** Minutes on situla; the 96-hour table is built (about 1.5 minutes on sadalsuud). The runner (`scripts/exp046_*.py`) is written and committed before the read, and its docstring states this pre-commitment.

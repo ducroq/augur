@@ -17,7 +17,7 @@ Direction: judge forecasters on cheap-hour regret per horizon block (`docs/hypot
    - EXP-045: does LightGBM's ordering add anything to the profile's? Its result decides LightGBM's place in EXP-048.
    - EXP-046: an hour-by-hour wind and sun correction of the profile.
    - **Regret depends only on hour order**, so a rescale or a level shift cannot move it.
-   - Reviewed a third time on 2026-12-12 (Codex, Fable, Vibe). EXP-046 now reads weather as known at `t0 − 24h`, production's information time, which needs a `--horizon-hours` flag in `ml/data/asof.py` (with tests) and a 96-hour commit-availability build on sadalsuud before it can run.
+   - Reviewed a third time on 2026-12-12 (Codex, Fable, Vibe). EXP-046 now reads weather as known at `t0 − 24h`, production's information time, Its input is built: the 96-hour commit-availability table (`asof_commit_h96_2026-12-12.parquet`, flag added in `c474670`). Its Step 0 pre-check passes, at 0.98 / 0.97 / 0.96 coverage per block.
    - After the engineer's OK (or edits), move each section to the backlog with `scripts/move_backlog_section.py <id> --to backlog`, pin it in `PRECOMMIT_REV_BY_ID` in the next commit, write and commit each runner before its read, then run it on situla.
 2. **CQR live check** (augur#19): read at 28 fully realised vintages, about 2026-12-16 (25 on 12-12), rebuilt from git snapshots.
 3. **augur#49 on a night of its own**:
