@@ -1,6 +1,6 @@
 # ADR-006: LightGBM-Quantile production forecasting architecture
 
-**Status**: Accepted; forecaster choice superseded by ADR-009 (2026-11-07), pipeline kept as a shadow
+**Status**: Accepted; forecaster choice superseded by ADR-009 (2026-11-07), pipeline kept as a shadow; ARF's backup role superseded 2026-12-12 (augur#32: ARF left the nightly job, the surcharge comes from `ml/shadow/surcharge.py`, the Model tab is hidden). The ARF passages below are the 2026-05-29 record.
 **Date**: 2026-05-29
 **Context**: After ARF's retirement (ADR-004 superseded) and a five-iteration metric-redesign arc culminating in EXP-014, formalising the production price-prediction architecture.
 

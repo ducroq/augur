@@ -129,8 +129,8 @@ class Env:
         ]) + "\n")
 
 
-ALARM = "Daily update 2026-08-31 — ARF OK | shadow rc=0/eval rc=0 [ALARM: t0 jumped 2d]"
-CLEAN = "Daily update 2026-09-02 — ARF OK | shadow rc=0/eval rc=0"
+ALARM = "Daily update 2026-08-31 — shadow rc=0/eval rc=0 [ALARM: t0 jumped 2d]"
+CLEAN = "Daily update 2026-09-02 — shadow rc=0/eval rc=0"
 
 
 class TestAgeThreshold:
@@ -141,7 +141,7 @@ class TestAgeThreshold:
         (env.root / "f.txt").write_text(str(time.time()))
         env._git("add", "-A")
         when = f"@{int(time.time() - hours * 3600)} +0000"
-        subprocess.run(["git", "commit", "-q", "-m", "Daily update — ARF OK | shadow rc=0/eval rc=0"],
+        subprocess.run(["git", "commit", "-q", "-m", "Daily update — shadow rc=0/eval rc=0"],
                        cwd=env.root, check=True, capture_output=True,
                        env={**os.environ, "GIT_COMMITTER_DATE": when, "GIT_AUTHOR_DATE": when})
 
@@ -223,7 +223,7 @@ class TestBreakThrough:
         env = Env(tmp_path)
         env.commit(ALARM)
         env.run()
-        env.commit("Daily update 2026-09-01 — ARF OK | shadow rc=1/eval rc=skip")
+        env.commit("Daily update 2026-09-01 — shadow rc=1/eval rc=skip")
         env.run()
         assert len(env.sent) == 2, "a marker type not in this episode must alert"
         assert env.shape() == "soft:rc-nonzero,rc-skip"
@@ -272,8 +272,8 @@ class TestRecovery:
 
 
 ALL_MARKERS = (
-    "Daily update 2026-09-10 — ARF OK | shadow rc=0/eval rc=0 "
-    "[ALARM: ARF forecast 0h] [ALARM: eval stale 3d] "
+    "Daily update 2026-09-10 — shadow rc=0/eval rc=0 "
+    "[ALARM: FM regret failed exit 1] [ALARM: eval stale 3d] "
     "[ALARM: t0 stale 2026-09-09] "
     "[ALARM: EDH gate timeout — no new publish since "
     "2026-09-08T19:15:52.749879+00:00]"
@@ -295,8 +295,8 @@ class TestMarkerSeparation:
         env.commit(ALL_MARKERS)
         env.run()
         kinds = env.shape().removeprefix("soft:").split(",")
-        assert kinds == ["arf-forecast-short", "edh-gate-timeout",
-                         "eval-stale", "t0-stale"]
+        assert kinds == ["edh-gate-timeout", "eval-stale",
+                         "fm-regret", "t0-stale"]
 
 
 class TestEdhGateTimeoutShape:
@@ -318,8 +318,8 @@ class TestEdhGateTimeoutShape:
         env.run()
         env.backdate(1)
         env.commit(
-            "Daily update 2026-09-11 — ARF OK | shadow rc=0/eval rc=0 "
-            "[ALARM: ARF forecast 0h] [ALARM: eval stale 4d] "
+            "Daily update 2026-09-11 — shadow rc=0/eval rc=0 "
+            "[ALARM: FM regret failed exit 1] [ALARM: eval stale 4d] "
             "[ALARM: t0 stale 2026-09-09] "
             "[ALARM: EDH gate timeout — no new publish since "
             "2026-09-10T04:02:11.000000+00:00]"
@@ -353,18 +353,18 @@ class TestEdhAcceptedMarkerShapes:
     def test_varying_numbers_are_the_same_episode(self, tmp_path, first,
                                                   second, kind):
         env = Env(tmp_path)
-        env.commit(f"Daily update 2026-11-26 — ARF OK | shadow rc=0/eval rc=0 {first}")
+        env.commit(f"Daily update 2026-11-26 — shadow rc=0/eval rc=0 {first}")
         env.run()
         assert env.shape() == f"soft:{kind}"
         env.backdate(1)
-        env.commit(f"Daily update 2026-11-27 — ARF OK | shadow rc=0/eval rc=0 {second}")
+        env.commit(f"Daily update 2026-11-27 — shadow rc=0/eval rc=0 {second}")
         env.run()
         assert len(env.sent) == 1, "changed numbers are not a new problem"
         assert "suppressed" in env.log
 
     def test_secondary_note_beside_the_alarm_stays_out(self, tmp_path):
         env = Env(tmp_path)
-        env.commit("Daily update 2026-11-27 — ARF OK | shadow rc=0/eval rc=0 "
+        env.commit("Daily update 2026-11-27 — shadow rc=0/eval rc=0 "
                    "[ALARM: EDH publish 4h stale accepted after 8h] "
                    "[NOTE: EDH load_forecast short at publish 288/384]")
         env.run()
@@ -395,10 +395,10 @@ class TestFailedSendAcrossEpisodes:
             "ERROR: send failed (SMTPServerDisconnected: Connection "
             "unexpectedly closed: The read operation timed out)")
         env.commit("Daily update 2026-09-10 — shadow rc=0/eval rc=0 "
-                   "[ALARM: ARF forecast 0h]")
+                   "[ALARM: FM regret failed exit 1]")
         env.run()
         assert len(env.sent) == 2
-        assert env.shape() == "soft:arf-forecast-short"
+        assert env.shape() == "soft:fm-regret"
 
         # Nothing was ever delivered for episode 2, so tomorrow must try again.
         env.backdate(1)
@@ -411,7 +411,7 @@ class TestFailedSendAcrossEpisodes:
         """The FM marker keeps its exit code out of the rc= pattern, and a
         changed code stays one episode."""
         env = Env(tmp_path)
-        env.commit("Daily update 2026-11-08 — ARF OK | shadow rc=0/eval rc=0 "
+        env.commit("Daily update 2026-11-08 — shadow rc=0/eval rc=0 "
                    "[ALARM: FM shadow failed exit 1]")
         env.run()
         assert len(env.sent) == 1
@@ -422,7 +422,7 @@ class TestFailedSendAcrossEpisodes:
         assert "every step reported rc=0" in body.replace("\\n", " ")
 
         env.backdate(1)
-        env.commit("Daily update 2026-11-09 — ARF OK | shadow rc=0/eval rc=0 "
+        env.commit("Daily update 2026-11-09 — shadow rc=0/eval rc=0 "
                    "[ALARM: FM shadow failed exit 124]")
         env.run()
         assert len(env.sent) == 1
@@ -434,7 +434,7 @@ class TestFailedSendAcrossEpisodes:
         env.run()
         env.backdate(1)
         env.commit("Daily update 2026-09-10 — shadow rc=0/eval rc=0 "
-                   "[ALARM: ARF forecast 0h]")
+                   "[ALARM: FM regret failed exit 1]")
         env.run()
         assert len(env.sent) == 2
         env.backdate(1)
@@ -456,7 +456,7 @@ class TestNoteMarkersAreNotFailures:
     test_wait_for_edh.py), and this check ignores NOTE markers.
     """
 
-    NOTE_ONLY = ("Daily update 2026-09-10 — ARF OK | shadow rc=0/eval rc=0 "
+    NOTE_ONLY = ("Daily update 2026-09-10 — shadow rc=0/eval rc=0 "
                  "[NOTE: EDH load_forecast short at publish 288/384]")
 
     def test_note_only_subject_sends_nothing(self, tmp_path):
@@ -471,7 +471,7 @@ class TestNoteMarkersAreNotFailures:
     def test_sub_naive_note_also_sends_nothing(self, tmp_path):
         """The other NOTE producer, pinned so the rule is not marker-specific."""
         env = Env(tmp_path)
-        env.commit("Daily update 2026-09-10 — ARF OK | shadow rc=0/eval rc=0 "
+        env.commit("Daily update 2026-09-10 — shadow rc=0/eval rc=0 "
                    "[NOTE: sub-naive 5/7]")
         env.run()
         assert env.sent == []
@@ -479,7 +479,7 @@ class TestNoteMarkersAreNotFailures:
     def test_sustained_thin_rows_note_sends_nothing(self, tmp_path):
         """The marker added so the >=21 trigger cannot stall invisibly."""
         env = Env(tmp_path)
-        env.commit("Daily update 2026-09-12 — ARF OK | shadow rc=0/eval rc=0 "
+        env.commit("Daily update 2026-09-12 — shadow rc=0/eval rc=0 "
                    "[NOTE: naive thin 4]")
         env.run()
         assert env.sent == []
@@ -487,7 +487,7 @@ class TestNoteMarkersAreNotFailures:
     def test_an_alarm_beside_a_note_still_alerts(self, tmp_path):
         """Ignoring NOTE must not swallow a real alarm sharing the subject."""
         env = Env(tmp_path)
-        env.commit("Daily update 2026-09-10 — ARF OK | shadow rc=0/eval rc=0 "
+        env.commit("Daily update 2026-09-10 — shadow rc=0/eval rc=0 "
                    "[NOTE: sub-naive 5/7] [ALARM: t0 jumped 2d]")
         env.run()
         assert len(env.sent) == 1
@@ -514,7 +514,7 @@ class TestFindingTextMatchesTheFinding:
 
     def test_alarm_with_rc_zero_does_not_claim_the_model_is_stale(self, tmp_path):
         env = Env(tmp_path)
-        env.commit("Daily update 2026-09-08 — ARF OK | shadow rc=0/eval rc=0 "
+        env.commit("Daily update 2026-09-08 — shadow rc=0/eval rc=0 "
                    "[ALARM: t0 jumped 2d]")
         env.run()
         body = self._body(env)
@@ -533,7 +533,7 @@ class TestFindingTextMatchesTheFinding:
         branch replaced.
         """
         env = Env(tmp_path)
-        env.commit("Daily update 2026-09-10 — ARF OK | shadow rc=0/eval rc=0 "
+        env.commit("Daily update 2026-09-10 — shadow rc=0/eval rc=0 "
                    "[ALARM: t0 stale 2026-09-09]")
         env.run()
         body = self._body(env)
@@ -543,19 +543,11 @@ class TestFindingTextMatchesTheFinding:
     def test_rc_marker_keeps_the_production_stale_sentence(self, tmp_path):
         """The 2026-08-30 shape this paragraph was written for must be unchanged."""
         env = Env(tmp_path)
-        env.commit("Daily update 2026-08-30 — ARF OK | shadow rc=1/eval rc=skip")
+        env.commit("Daily update 2026-08-30 — shadow rc=1/eval rc=skip")
         env.run()
         body = self._body(env)
         assert self.STALE_CLAIM in body
         assert "rc=1" in body
-
-    def test_arf_fail_is_an_rc_finding(self, tmp_path):
-        env = Env(tmp_path)
-        env.commit("Daily update 2026-09-02 — ARF FAIL rc=2 | shadow rc=0/eval rc=0")
-        env.run()
-        body = self._body(env)
-        assert self.STALE_CLAIM in body
-        assert "ARF FAIL rc=2" in body
 
 
 class TestDailyCommitSelection:

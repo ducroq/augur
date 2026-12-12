@@ -94,14 +94,14 @@ NEXT_RUN=$(systemctl show augur-daily.timer -p NextElapseUSecRealtime --value 2>
 UNPUSHED=$(git rev-list --count origin/main..HEAD 2>/dev/null || echo "?")
 LAST_BODY=$(git log -1 --format='%s' "$LAST_SHA" 2>/dev/null)
 # Soft-failure markers daily_update.sh composes into the subject: any [ALARM: ...],
-# `ARF FAIL rc=N`, a non-zero step rc, or a step gated off as `rc=skip`.
+# a non-zero step rc, or a step gated off as `rc=skip`.
 # NB: paste -d takes a LIST of delimiters applied cyclically, so a two-character
 # '; ' alternates ';' and ' ' and merges every second marker onto its neighbour's
 # line -- where marker_kinds' first matching rule swallowed it. Single ';' only.
 # The rc alternation is defined ONCE and reused: RC_HIT is a strict subset of
 # ALARM_HIT, and if the two patterns drift a marker could open an episode as a
 # soft failure while being described as "every step reported rc=0".
-RC_PAT='ARF FAIL rc=[0-9]+|rc=[1-9][0-9]*|rc=skip'
+RC_PAT='rc=[1-9][0-9]*|rc=skip'
 ALARM_HIT=$(printf '%s' "$LAST_BODY" | grep -oE "ALARM: [^]]*|$RC_PAT" | paste -sd';' - 2>/dev/null || true)
 # Of those, the ones that mean a step PRODUCED NOTHING. An `ALARM:` can ride
 # beside `rc=0` -- a guard firing on a run that completed -- and the two need
@@ -127,8 +127,6 @@ marker_kinds() {
         s/.*EDH +publish +.*stale.* +accepted.*/edh-stale-accepted/
         s/.*EDH +[A-Za-z_]+ +short +[0-9]+\/[0-9]+ +accepted.*/edh-short-accepted/
         s/.*EDH +publish +FAILED +upstream.*/edh-publish-failed/
-        s/.*ARF +forecast.*/arf-forecast-short/
-        s/.*ARF FAIL.*/arf-fail/
         s/.*FM +shadow +failed.*/fm-shadow/
         s/.*FM +regret +failed.*/fm-regret/
         s/^ *rc=skip *$/rc-skip/

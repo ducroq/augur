@@ -1,11 +1,10 @@
-"""Daily LightGBM-vs-ARF evaluation for the EXP-009 shadow pipeline.
+"""Daily LightGBM evaluation for the EXP-009 shadow pipeline, against two floors.
 
 CLI:
     python -m ml.shadow.evaluate_shadow \\
         --shadow-dir <path>/ml/models/shadow \\
-        --arf-forecasts-dir <path>/ml/forecasts \\
         --eval-log <path>/ml/shadow/eval_log.jsonl
-    # All three default from _REPO_ROOT for in-repo runs.
+    # Both default from _REPO_ROOT for in-repo runs.
 
 For every fully-realised eval day in shadow_state.json's calibration_history
 that is not yet present in eval_log.jsonl, computes the side-by-side metrics
@@ -13,16 +12,12 @@ specified in the LightGBM-shadow plan §5 and appends one row to the JSONL log.
 
 Schema (one row per fully-realised eval day):
     date                          str  YYYY-MM-DD UTC
-    n_overlap_hours               int  hours where both models predicted
+    n_overlap_hours               int  realised hours LightGBM predicted for the day
     n_low_price_hours             int  hours where realised < 30 EUR/MWh (transparency for criterion (a))
     lightgbm_mae                  float
-    arf_mae                       float | null  (null when no ARF archive overlaps)
     lightgbm_mae_at_low_price     float | null  (realised < 30 EUR/MWh; null when n=0)
-    arf_mae_at_low_price          float | null
     lightgbm_band_coverage_p80    float  (post-CQR — p10/p90 in pending are CQR-widened)
     lightgbm_peak_hour_mae        float | null  (weekday 16-19 UTC; null when no weekday peak in day)
-    arf_peak_hour_mae             float | null
-    peak_hour_mae_delta           float | null  (lightgbm_peak - arf_peak; same hours, apples-to-apples)
     n_naive_hours                 int  hours where the seasonal-naive baseline was computable
     naive_mae                     float | null  (seasonal-naive; null when n_naive_hours == 0)
     lightgbm_mae_on_naive_hours   float | null  (LGBM restricted to those same hours)
@@ -31,8 +26,13 @@ Schema (one row per fully-realised eval day):
     naive_max_horizon_h           int | null  naive MAE is horizon-dependent, so rows
                                               are only comparable within a span
 
+ARF arm, removed 2026-12-12 (augur#32 step 2): rows up to 2026-12-11 also carry
+``arf_mae``, ``arf_mae_at_low_price``, ``arf_peak_hour_mae`` and
+``peak_hour_mae_delta``; later rows don't. Until then ``lightgbm_peak_hour_mae``
+was scored only on hours ARF also predicted; since, on all the day's peak hours.
+
 Why the naive baseline is here (added 2026-09-06):
-    Every metric above compares LightGBM against ARF, and nothing compared
+    Every metric here compared LightGBM against ARF, and nothing compared
     either against a trivial baseline. Measured over 2026-07-30..08-24 on
     horizon-matched pairs, LGBM's p50 lost to "same hour, last day available at
     t0" at EVERY horizon (26.9 vs 23.3 at 1-24h, 33.9 vs 28.9 at 25-48h, 36.9
@@ -47,13 +47,9 @@ Why the naive baseline is here (added 2026-09-06):
     same-hour value actually known at t0. It never reads a price from the
     forecast's own future.
 
-Promotion criteria (plan §6) read this log:
-    (a) lightgbm_mae_at_low_price ≤ 0.75 * arf_mae_at_low_price (>=25% relative win)
-    (b) lightgbm_band_coverage_p80 in [0.75, 0.85]
-    (c) peak_hour_mae_delta ≤ 0.10 * arf_peak (no more than +10% worse)
-
-This module evaluates per day; the 14-day promotion decision is a separate
-manual reading of the log (plan §6 explicitly: "Doesn't auto-promote").
+The EXP-009 plan §6 promotion criteria read this log against ARF; they were
+decided on 2026-05-29 (EXP-014) and need the ARF fields, so they apply only to
+rows up to 2026-12-11.
 """
 
 from __future__ import annotations
@@ -85,12 +81,13 @@ MIN_HOURS_FOR_FULL_DAY = 24
 
 _REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 DEFAULT_EVAL_LOG = _REPO_ROOT / "ml" / "shadow" / "eval_log.jsonl"
-DEFAULT_ARF_FORECASTS_DIR = _REPO_ROOT / "ml" / "forecasts"
+
+
+# ---------- ARF archive discovery (offline only) ------------------------------
+# The nightly eval no longer scores ARF (augur#32 step 2, 2026-12-12). These two
+# helpers stay for scripts/exp012_evaluate.py, which rebuilds EXP-012's pairs.
 
 _ARCHIVE_FILENAME_RE = re.compile(r"^(?P<ts>\d{8}_\d{4})_forecast\.json$")
-
-
-# ---------- ARF archive discovery -------------------------------------------
 
 
 def find_arf_archive_for_day(forecasts_dir: Path, eval_day: str) -> Path | None:
@@ -138,6 +135,7 @@ def load_arf_predictions(archive_path: Path) -> dict[pd.Timestamp, float]:
             continue
         out[ts] = float(val)
     return out
+
 
 
 # ---------- seasonal-naive baseline -----------------------------------------
@@ -365,7 +363,6 @@ def _abs_err(series_a: pd.Series, series_b: pd.Series) -> pd.Series:
 def evaluate_one_day(
     eval_day: str,
     calibration_history: list[dict],
-    arf_predictions: dict[pd.Timestamp, float] | None,
     price_history: pd.Series | None = None,
     holiday_dates: set | None = None,
 ) -> dict | None:
@@ -396,33 +393,16 @@ def evaluate_one_day(
         ((df["realized"] >= df["p10"]) & (df["realized"] <= df["p90"])).mean()
     )
 
-    arf_mae: float | None = None
-    arf_low_mae: float | None = None
-    lgbm_peak_mae: float | None = None
-    arf_peak_mae: float | None = None
-    peak_delta: float | None = None
-
-    if arf_predictions:
-        df["arf_pred"] = df["timestamp_utc"].map(arf_predictions)
-        with_arf = df.dropna(subset=["arf_pred"]).copy()
-        if not with_arf.empty:
-            with_arf["arf_abs_err"] = _abs_err(with_arf["arf_pred"], with_arf["realized"])
-            arf_mae = float(with_arf["arf_abs_err"].mean())
-            arf_low_mask = with_arf["realized"] < LOW_PRICE_THRESHOLD
-            if arf_low_mask.any():
-                arf_low_mae = float(with_arf.loc[arf_low_mask, "arf_abs_err"].mean())
-            # Peak hours: weekday 16-19 UTC (Mon-Fri). Compare both models on
-            # the same hours so the delta is apples-to-apples.
-            ts = with_arf["timestamp_utc"]
-            peak_mask = (
-                (ts.dt.hour >= PEAK_HOUR_START)
-                & (ts.dt.hour < PEAK_HOUR_END)
-                & (ts.dt.weekday < 5)
-            )
-            if peak_mask.any():
-                lgbm_peak_mae = float(with_arf.loc[peak_mask, "lgbm_abs_err"].mean())
-                arf_peak_mae = float(with_arf.loc[peak_mask, "arf_abs_err"].mean())
-                peak_delta = lgbm_peak_mae - arf_peak_mae
+    # Peak hours: weekday 16-19 UTC (Mon-Fri).
+    ts = df["timestamp_utc"]
+    peak_mask = (
+        (ts.dt.hour >= PEAK_HOUR_START)
+        & (ts.dt.hour < PEAK_HOUR_END)
+        & (ts.dt.weekday < 5)
+    )
+    lgbm_peak_mae: float | None = (
+        float(df.loc[peak_mask, "lgbm_abs_err"].mean()) if peak_mask.any() else None
+    )
 
     n_naive_hours = 0
     naive_mae: float | None = None
@@ -486,13 +466,9 @@ def evaluate_one_day(
         "n_overlap_hours": int(n_overlap),
         "n_low_price_hours": n_low_price,
         "lightgbm_mae": _round(lgbm_mae),
-        "arf_mae": _round(arf_mae),
         "lightgbm_mae_at_low_price": _round(lgbm_low_mae),
-        "arf_mae_at_low_price": _round(arf_low_mae),
         "lightgbm_band_coverage_p80": _round(band_coverage, 4),
         "lightgbm_peak_hour_mae": _round(lgbm_peak_mae),
-        "arf_peak_hour_mae": _round(arf_peak_mae),
-        "peak_hour_mae_delta": _round(peak_delta),
         "n_naive_hours": int(n_naive_hours),
         "naive_mae": _round(naive_mae),
         "lightgbm_mae_on_naive_hours": _round(lgbm_mae_on_naive),
@@ -562,7 +538,6 @@ def append_eval_row(row: dict, eval_log_path: Path) -> None:
 
 def run_evaluation(
     shadow_dir: Path = DEFAULT_SHADOW_DIR,
-    arf_forecasts_dir: Path = DEFAULT_ARF_FORECASTS_DIR,
     eval_log_path: Path = DEFAULT_EVAL_LOG,
     parquet_path: Path = DEFAULT_PARQUET,
 ) -> list[dict]:
@@ -582,26 +557,18 @@ def run_evaluation(
     logger.info("Evaluating %d day(s): %s", len(eligible), eligible)
     appended: list[dict] = []
     for day in eligible:
-        archive = find_arf_archive_for_day(arf_forecasts_dir, day)
-        arf_preds = load_arf_predictions(archive) if archive else None
-        if archive is None:
-            logger.warning(
-                "No ARF archive precedes %s — arf_* fields will be null", day
-            )
         row = evaluate_one_day(
-            day, state["calibration_history"], arf_preds, price_history,
-            holiday_dates
+            day, state["calibration_history"], price_history, holiday_dates
         )
         if row is None:
             continue
         append_eval_row(row, eval_log_path)
         appended.append(row)
         logger.info(
-            "Logged %s: n=%d lgbm_mae=%s arf_mae=%s naive_mae=%s skill=%s coverage=%s",
+            "Logged %s: n=%d lgbm_mae=%s naive_mae=%s skill=%s coverage=%s",
             day,
             row["n_overlap_hours"],
             row["lightgbm_mae"],
-            row["arf_mae"],
             row["naive_mae"],
             row["lightgbm_skill_vs_naive"],
             row["lightgbm_band_coverage_p80"],
@@ -622,14 +589,12 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     parser = argparse.ArgumentParser(description="Daily shadow eval (EXP-009)")
     parser.add_argument("--shadow-dir", default=str(DEFAULT_SHADOW_DIR))
-    parser.add_argument("--arf-forecasts-dir", default=str(DEFAULT_ARF_FORECASTS_DIR))
     parser.add_argument("--eval-log", default=str(DEFAULT_EVAL_LOG))
     parser.add_argument("--parquet", default=str(DEFAULT_PARQUET))
     args = parser.parse_args()
 
     run_evaluation(
         shadow_dir=Path(args.shadow_dir),
-        arf_forecasts_dir=Path(args.arf_forecasts_dir),
         eval_log_path=Path(args.eval_log),
         parquet_path=Path(args.parquet),
     )

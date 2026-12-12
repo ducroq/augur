@@ -4,7 +4,17 @@ Dated investigation log tracking Augur's ML forecasting model performance, diagn
 
 ---
 
-## 2026-12-11 (latest) — EDH collects on sadalsuud
+## 2026-12-12 (latest) — ARF leaves the nightly job (augur#32, step 2 of 2)
+
+**What changed.** `daily_update.sh` no longer runs `python -m ml.update` or commits ARF's artifacts; `ml/models/state.json`, `river_model.pkl` and `static/data/augur_forecast.json` stay in the tree, frozen at 2026-12-12; ARF's archives in `ml/forecasts/` are gitignored and exist only on sadalsuud. The commit subject loses its `ARF OK |` prefix and the `[ALARM: ARF forecast Nh]` guard; the heartbeat loses its two ARF patterns. `read_surcharge` drops ARF's seed (cache, else 95.0), and the surcharge line becomes `SURCHARGE <v> derived|fallback`. The Model tab is hidden (its button removed, panel `hidden`); re-sourcing it is separate work. `memory/ml-decisions.md` moved to `memory/archive/`; ADR-006's status line marks ARF's backup role superseded.
+
+**Eval log.** Rows from 2026-12-12 omit `arf_mae`, `arf_mae_at_low_price`, `arf_peak_hour_mae` and `peak_hour_mae_delta`; absent means after the retirement, not a failure. `lightgbm_peak_hour_mae` was scored only on hours ARF also predicted; it is now scored on all of a row's hours that fall on a weekday 16–19 UTC. Since 2026-05-01 it was null on 32 of 134 weekday-dated rows (5 of 20 in November). Some of those are ARF's archive missing the peak hours, and some are rows whose 24 scored hours fall on a weekend (2026-11-19 and 2026-12-11, for example), which stay null. So its null rate drops at this date, but not to zero.
+
+**Offline scripts.** `find_arf_archive_for_day` and `load_arf_predictions` stay in `evaluate_shadow.py` for `scripts/exp012_evaluate.py`. `scripts/m4_method_run.py` (EXP-014's closed verdict) indexes the ARF keys and raises `KeyError` on rows from 2026-12-12; it is only valid on its May window. The job now commits `--allow-empty`: ARF's pickle used to guarantee a staged change, and without one a night where every step failed would have dropped its alarms with the commit.
+
+**Not in this batch.** The gate parts of augur#49 (the dead `publish-failure` probe, the GitHub-era header in `wait_for_edh.sh`): a second pipeline change, so a separate night.
+
+## 2026-12-11 — EDH collects on sadalsuud
 
 **No model or forecast logic changed.** EDH's collection moved from GitHub Actions to sadalsuud (energydatahub `672dd914`; 19:30 Dutch time, hourly retries), because GitHub started it up to 17 hours late. Test of the move: `docs/hypothesis-log.md` [2026-12-11]. The 2026-12-11 vintage was recovered by a manual rerun (`56c5517`).
 

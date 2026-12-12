@@ -77,7 +77,7 @@ fi
 source $AUGUR_DIR/.venv/bin/activate
 # Conventional safe pattern — handles quoted values with spaces, unlike
 # `export $(cat .env | xargs)` which word-splits on whitespace. Guarded
-# so a missing .env doesn't abort under `set -e` and kill the ARF cron
+# so a missing .env doesn't abort under `set -e` and kill the job
 # (deployment-troubleshooter BLOCKER from EXP-009 M3 round-2 review).
 if [ -f "$AUGUR_DIR/.env" ]; then
     set -a
@@ -90,7 +90,7 @@ fi
 # Pre-flight heartbeat: surface yesterday's silent shadow failure (if any).
 # Re-enabled 2026-05-29 with EXP-014 promotion — shadow now drives the
 # dashboard so silent failures degrade production. Reads `last_run_utc`
-# from shadow_state.json and yells if it's >36h old. Never blocks ARF.
+# from shadow_state.json and yells if it's >36h old. Never blocks the run.
 # SHADOW_WAS_STALE feeds the commit message below so a recovery shows up
 # in the GitHub commit list, not just the log file.
 # Why this exists: see memory/gotcha-log.md "Shadow cron failed silently
@@ -122,15 +122,8 @@ fi
 # the same-day manual smoketest; root cause unexplained. The shadow step
 # import-fails at runtime, which only surfaces in the log file, not the
 # commit subject. This probe alarms in the commit message so the failure is
-# visible on origin/main without log inspection. Doesn't block ARF.
-# NOTE (2026-07-03): river is deliberately NOT probed here. It is a
-# backup-only dependency (ARF); the production LightGBM shadow imports only
-# lightgbm/pandas. This probe gates the shadow, so a broken `import river`
-# must NOT skip the production forecast — that would be the exact
-# "backup dep freezes the dashboard" class the same-day decoupling removed
-# from ARF's runtime. A broken river surfaces via ARF_STATUS in the commit
-# subject instead (ARF now runs non-fatal). Previously this line also had
-# `import river`; a multi-model review caught the leftover coupling.
+# visible on origin/main without log inspection. river is not probed: ARF, its
+# only user, left the job on 2026-12-12 (augur#32 step 2).
 DEP_PROBE_OK=1
 python3 -c "from lightgbm import LGBMRegressor; import pandas; import lightgbm" 2>/dev/null || {
     echo "ALARM: dep probe failed — lightgbm/pandas import broken in venv. Shadow steps will be skipped."
@@ -158,25 +151,15 @@ else
     echo "WARN: pytest not installed in venv — smoke gate skipped (run scripts/bootstrap_venv.sh --dev)."
 fi
 
-# Run ARF model update (backup signal — NON-FATAL since the 2026-05-29
-# EXP-014 demotion; LightGBM-Quantile is production). A failure here must
-# NOT abort the LightGBM production shadow steps or the git push — so run
-# it under set +e and surface any failure as an ALARM in the commit
-# subject. (Before 2026-07-03 this ran under set -e as "must succeed",
-# which let a stale ARF pickle freeze the whole dashboard for 5 days after
-# the situla/sadalsuud migration — see memory/gotcha-log.md.)
-echo "Running ARF model update..."
-set +e
-python -m ml.update --data-dir $DATAHUB_DIR/data --augur-dir $AUGUR_DIR
-ARF_UPDATE_RC=$?
-if [ $ARF_UPDATE_RC -ne 0 ]; then
-    echo "ALARM: ARF model update failed (rc=$ARF_UPDATE_RC) — backup signal down; continuing to LightGBM production steps."
-fi
+# ARF (`python -m ml.update`) ran here until 2026-12-12; it left the job in
+# step 2 of its retirement (augur#32, docs/model-progress-log.md). The header
+# (lines 1-74) still describes ARF: it is byte-frozen by the re-exec block. Its last
+# committed artifacts (ml/models/state.json, river_model.pkl,
+# static/data/augur_forecast.json) stay in the tree, frozen.
 
 # --- EXP-009 shadow pipeline: non-blocking -------------------------------
-# Shadow failures must not block the LightGBM production commit. Already
-# under set +e from the ARF block above; kept explicit for clarity. The
-# trap restores set -e regardless of how we exit it.
+# A failed step must not block the commit, so this block runs under set +e;
+# set -e is restored at its end.
 set +e
 
 # Parquet consolidate runs even with shadow parked — parquet has other uses
@@ -187,9 +170,8 @@ SHADOW_CONSOLIDATE_RC=$?
 
 # Consumer surcharge (augur#32 step 1): derived here, cached in
 # ml/models/shadow/surcharge.json, read by every forecaster step. NON-FATAL:
-# on failure the readers keep the last cached value. Until ARF is removed
-# (step 2), compare with ARF's value from the same night: a mismatch is a
-# NOTE, since both derive from the same files and should agree exactly.
+# on failure the readers keep the last cached value. A fallback night (no
+# EZ/ENTSO-E overlap) is a NOTE.
 echo "Deriving consumer surcharge..."
 SURCHARGE_OUT=$(python -m ml.shadow.surcharge --data-dir $DATAHUB_DIR/data)
 SURCHARGE_RC=$?
@@ -199,17 +181,15 @@ if [ $SURCHARGE_RC -ne 0 ]; then
     echo "ALARM: surcharge step failed (rc=$SURCHARGE_RC) — forecasters keep the cached value."
     SURCHARGE_MARKER=" [ALARM: surcharge rc=${SURCHARGE_RC}]"
 else
-    # Contract: last line `SURCHARGE <v> ARF <v|none> derived|fallback`.
+    # Contract: last line `SURCHARGE <v> derived|fallback`.
     SC_LINE=$(printf '%s\n' "$SURCHARGE_OUT" | tail -1)
-    if ! [[ "$SC_LINE" =~ ^SURCHARGE\ (-?[0-9]+\.[0-9]{2})\ ARF\ (-?[0-9]+\.[0-9]{2}|none)\ (derived|fallback)$ ]]; then
+    if ! [[ "$SC_LINE" =~ ^SURCHARGE\ (-?[0-9]+\.[0-9]{2})\ (derived|fallback)$ ]]; then
         echo "ALARM: surcharge step printed no valid record — check the cache."
         SURCHARGE_MARKER=" [ALARM: surcharge output malformed]"
     else
-        SC_NEW=${BASH_REMATCH[1]}; SC_ARF=${BASH_REMATCH[2]}; SC_SRC=${BASH_REMATCH[3]}
+        SC_NEW=${BASH_REMATCH[1]}; SC_SRC=${BASH_REMATCH[2]}
         if [ "$SC_SRC" = "fallback" ]; then
             SURCHARGE_MARKER=" [NOTE: surcharge fallback ${SC_NEW}, no EZ/ENTSO-E overlap]"
-        elif [ "$SC_NEW" != "$SC_ARF" ]; then
-            SURCHARGE_MARKER=" [NOTE: surcharge ${SC_NEW} vs ARF ${SC_ARF}]"
         fi
     fi
 fi
@@ -236,7 +216,6 @@ if [ $SHADOW_CONSOLIDATE_RC -eq 0 ] && [ $DEP_PROBE_OK -eq 1 ]; then
         fi
         echo "Running shadow evaluation..."
         python -m ml.shadow.evaluate_shadow --shadow-dir $AUGUR_DIR/ml/models/shadow \
-            --arf-forecasts-dir $AUGUR_DIR/ml/forecasts \
             --eval-log $AUGUR_DIR/ml/shadow/eval_log.jsonl
         SHADOW_EVAL_RC=$?
         if [ $SHADOW_EVAL_RC -ne 0 ]; then
@@ -283,29 +262,12 @@ fi
 set -e
 # --- end shadow block ----------------------------------------------------
 
-# Post-run output-quality guards: rc=0 does not mean good output.
-# Why these exist: during the EDH v2.2 schema break (2026-06-08..10) three
-# daily commits said "ARF OK | shadow rc=0/eval rc=0" while ARF published
-# EMPTY forecasts and evaluate_shadow logged no rows — eval vintages
-# 2026-06-08 and 2026-06-10 are permanently unevaluable. See augur#14
-# (comment 2026-06-12) and memory/gotcha-log.md. Both checks are
-# non-blocking and surface in the commit subject like the pre-flight alarms.
-ARF_FC_HOURS=$(python3 -c "
-import json
-try:
-    with open('$AUGUR_DIR/static/data/augur_forecast.json') as f:
-        print(len(json.load(f).get('forecast', {})))
-except Exception:
-    print(-1)
-" 2>/dev/null || echo -1)
-ARF_EMPTY_MARKER=""
-if [ "${ARF_FC_HOURS:--1}" -lt 24 ]; then
-    echo "ALARM: ARF forecast spans only ${ARF_FC_HOURS}h (<24h) — empty/broken output despite rc=0."
-    ARF_EMPTY_MARKER=" [ALARM: ARF forecast ${ARF_FC_HOURS}h]"
-else
-    # 72h nominal; 48h expected while the EDH v2.2 window truncation is open (augur#26)
-    echo "ARF forecast spans ${ARF_FC_HOURS}h."
-fi
+# Post-run output-quality guard: rc=0 does not mean good output.
+# Why it exists: during the EDH v2.2 schema break (2026-06-08..10) three
+# daily commits said "shadow rc=0/eval rc=0" while evaluate_shadow logged no
+# rows — eval vintages 2026-06-08 and 2026-06-10 are permanently unevaluable.
+# See augur#14 (comment 2026-06-12) and memory/gotcha-log.md. Non-blocking;
+# it surfaces in the commit subject like the pre-flight alarms.
 
 EVAL_LAG_DAYS=$(python3 -c "
 import json
@@ -560,9 +522,6 @@ fi
 echo "Committing and pushing..."
 cd $AUGUR_DIR
 
-# ARF artifacts (always)
-git add ml/models/river_model.pkl ml/models/state.json static/data/augur_forecast.json
-
 # Shadow artifacts (best-effort: only add if they exist)
 [ -f ml/models/shadow/shadow_state.json ] && git add ml/models/shadow/shadow_state.json
 [ -f ml/models/shadow/surcharge.json ] && git add ml/models/shadow/surcharge.json
@@ -579,16 +538,12 @@ git add ml/models/river_model.pkl ml/models/state.json static/data/augur_forecas
 [ -f ml/shadow/fm_regret_log.jsonl ] && git add ml/shadow/fm_regret_log.jsonl
 
 # Compose status string from per-step return codes — replaces the
-# hardcoded "ARF + LGBM-shadow" message that hid the May 1-7 silent
-# failures. "skip" indicates the step was gated off by an earlier failure.
+# hardcoded status message that hid the May 1-7 silent failures. "skip" indicates the step was gated off by an earlier failure.
 SHADOW_STATUS="shadow rc=${SHADOW_UPDATE_RC:-skip}/eval rc=${SHADOW_EVAL_RC:-skip}"
 STALE_MARKER=""
 [ "$SHADOW_WAS_STALE" = "1" ] && STALE_MARKER=" [recovered after stale state ${SHADOW_PRE_AGE_H}h]"
 DEP_MARKER=""
 [ "$DEP_PROBE_OK" = "0" ] && DEP_MARKER=" [ALARM: dep probe failed — shadow skipped]"
-# ARF is now a non-fatal backup signal — report its real rc, don't hardcode "OK".
-ARF_STATUS="ARF OK"
-[ "${ARF_UPDATE_RC:-0}" -ne 0 ] && ARF_STATUS="ARF FAIL rc=${ARF_UPDATE_RC}"
 REGRET_MARKER=""
 [ "${REGRET_RC:-0}" -ne 0 ] && REGRET_MARKER=" [ALARM: regret pass failed rc=${REGRET_RC}]"
 # `exit N`, not `rc=N`: heartbeat_check.sh reads any rc=N as a production step
@@ -641,9 +596,14 @@ if [ -f "$EDH_VERDICT_FILE" ]; then
     [ -n "$EDH_MARKER" ] && echo "EDH gate verdict:${EDH_MARKER}"
 fi
 
-git diff --cached --quiet && echo "No changes to commit" || {
-    git commit -m "Daily update $(date -u '+%Y-%m-%d') — ${ARF_STATUS} | ${SHADOW_STATUS}${STALE_MARKER}${DEP_MARKER}${SMOKE_MARKER}${REGRET_MARKER}${PROFILE_MARKER}${FM_MARKER}${ARF_EMPTY_MARKER}${SURCHARGE_MARKER}${EVAL_STALE_MARKER}${NAIVE_MARKER}${T0_MARKER}${EDH_MARKER}"
-    git push
-}
+# Always commit, empty if need be: the subject is the only channel the heartbeat
+# reads, and a run where every step failed stages nothing. Until 2026-12-12
+# ARF's nightly pickle guaranteed a staged change; without it, "nothing to
+# commit" would drop that night's alarms with the commit (review 2026-12-12).
+if git diff --cached --quiet; then
+    echo "No artifact changes; committing the run's status anyway"
+fi
+git commit --allow-empty -m "Daily update $(date -u '+%Y-%m-%d') — ${SHADOW_STATUS}${STALE_MARKER}${DEP_MARKER}${SMOKE_MARKER}${REGRET_MARKER}${PROFILE_MARKER}${FM_MARKER}${SURCHARGE_MARKER}${EVAL_STALE_MARKER}${NAIVE_MARKER}${T0_MARKER}${EDH_MARKER}"
+git push
 
 echo "Done!"

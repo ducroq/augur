@@ -4,7 +4,7 @@
 # Why this exists (deferred 2026-07-03, built 2026-08-30): the only alive-signal
 # for the daily job was "someone notices missing `Daily update` commits on
 # origin/main". The 2026-06-29 -> 07-03 outage therefore ran five nights in
-# silence. Every in-script ALARM (ARF FAIL, DEP_MARKER, SMOKE_MARKER,
+# silence. Every in-script ALARM (DEP_MARKER, SMOKE_MARKER,
 # eval-stale, t0-stale/jumped) surfaces *in the commit subject*, so a unit that
 # dies before committing produces no signal at all. That is the case this
 # covers. The complementary case -- unit exits 0 but commits nothing, timer
@@ -63,11 +63,11 @@ fi
 # The journal lines are the evidence. Name causes only as hypotheses -- a
 # hardcoded "most likely cause" misdiagnosed the first NexusMind version, and
 # this unit has several unrelated fatal paths. Steps that are deliberately
-# non-fatal (ARF, consolidate, shadow update/eval, smoke) cannot land here;
+# non-fatal (consolidate, surcharge, shadow update/eval, smoke) cannot land here;
 # they alarm in the commit subject instead, so do not suggest them.
 read -r -d '' HINT <<'HINTEOF' || true
-Where daily_update.sh can die hard (it runs under `set -e`, but the ARF,
-consolidate, shadow-update, shadow-eval and smoke steps are `set +e` guarded
+Where daily_update.sh can die hard (it runs under `set -e`, but the
+consolidate, surcharge, shadow-update, shadow-eval and smoke steps are `set +e` guarded
 and alarm in the commit subject instead -- so none of those are the cause here):
 
   * git pull of energyDataHub or augur -- conflict, auth, or network

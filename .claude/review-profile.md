@@ -47,8 +47,8 @@ MEDIUM. A hand edit to them is a carve-out below.
   gitignored; it isn't on either path.)
 - `ml/shadow/secure_pickle.py`: the HMAC sidecar is verified before any unpickle.
 - `scripts/daily_update.sh`: every fault reaches the commit subject as `[ALARM: …]` and every
-  result as `[NOTE: …]`. The ARF step stays non-fatal, and the job still commits and pushes
-  when a step fails.
+  result as `[NOTE: …]`. The job still commits and pushes when a step fails (ARF left the job
+  2026-12-12, augur#32). Lines 1–74 stay byte-identical (the re-exec block).
 - `scripts/wait_for_edh.sh`: never fail-closed; deadline 05:00 UTC; the clause semantics in
   its header, including clause (c) (augur#34).
 - `scripts/heartbeat_check.sh`, `scripts/alert_failure.sh`, `scripts/notify_email.py`,

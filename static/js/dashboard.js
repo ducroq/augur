@@ -99,10 +99,9 @@ class EnergyDashboard {
      *
      * EXP-014 promotion (2026-05-29): production model swapped from
      * ARF (augur_forecast.json) to LightGBM-Quantile shadow
-     * (augur_forecast_shadow.json). ARF cron continues running as a
-     * backup signal, so the Model-tab metric widgets in model-viz.js
-     * still read from augur_forecast.json. To revert the swap, change
-     * the path below back to '/data/augur_forecast.json'.
+     * (augur_forecast_shadow.json). ARF left the nightly job on
+     * 2026-12-12 (augur#32), so augur_forecast.json is frozen: it is no
+     * revert target, and the Model tab that read it is hidden.
      */
     async loadAugurForecast() {
         try {

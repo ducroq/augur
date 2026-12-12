@@ -1,4 +1,4 @@
-"""Tests for ml/shadow/evaluate_shadow.py — daily LightGBM-vs-ARF eval logger."""
+"""Tests for ml/shadow/evaluate_shadow.py — daily LightGBM eval logger (ARF arm removed 2026-12-12)."""
 
 from __future__ import annotations
 
@@ -113,10 +113,10 @@ class TestLoadArfPredictions:
 
 
 class TestEvaluateOneDay:
-    def test_lightgbm_only_when_no_arf(self):
+    def test_lightgbm_row(self):
         # 24 hours, predicted 50.0, realised 60.0 → MAE 10.0
         rows = _full_day_calibration("2026-04-29", lgbm_pred=50.0, realised=60.0, p10=40.0, p90=70.0)
-        out = evaluate_one_day("2026-04-29", rows, arf_predictions=None)
+        out = evaluate_one_day("2026-04-29", rows)
         assert out is not None
         assert out["n_overlap_hours"] == 24
         assert out["n_low_price_hours"] == 0
@@ -125,26 +125,14 @@ class TestEvaluateOneDay:
         assert out["lightgbm_mae_at_low_price"] is None
         # realised 60 inside [40, 70] → coverage 1.0
         assert out["lightgbm_band_coverage_p80"] == 1.0
-        assert out["arf_mae"] is None
-        assert out["arf_mae_at_low_price"] is None
-        # No ARF predictions → peak fields all null
-        assert out["lightgbm_peak_hour_mae"] is None
-        assert out["arf_peak_hour_mae"] is None
-        assert out["peak_hour_mae_delta"] is None
-
-    def test_lightgbm_vs_arf_full_overlap(self):
-        # LightGBM MAE 10 (pred 50, real 60). ARF pred 70 → MAE 10. Delta 0.
-        rows = _full_day_calibration("2026-04-29", 50.0, 60.0, 40.0, 70.0)
-        ts_to_pred = {pd.Timestamp(r["timestamp_utc"]): 70.0 for r in rows}
-        out = evaluate_one_day("2026-04-29", rows, arf_predictions=ts_to_pred)
-        assert out["n_overlap_hours"] == 24
-        assert out["lightgbm_mae"] == 10.0
-        assert out["arf_mae"] == 10.0
-        # 2026-04-29 is a Wednesday (UTC). Peak hours 16,17,18,19 = 4 hours.
-        # Both models have constant errors on every hour so peak MAE == full-day MAE.
+        # 2026-04-29 is a Wednesday: peak hours 16-19 are scored on LightGBM alone.
         assert out["lightgbm_peak_hour_mae"] == 10.0
-        assert out["arf_peak_hour_mae"] == 10.0
-        assert out["peak_hour_mae_delta"] == 0.0
+
+    def test_row_carries_no_arf_fields(self):
+        """The ARF arm left on 2026-12-12 (augur#32): later rows omit its keys."""
+        rows = _full_day_calibration("2026-04-29", 50.0, 60.0, 40.0, 70.0)
+        out = evaluate_one_day("2026-04-29", rows)
+        assert not [k for k in out if k.startswith("arf_") or k == "peak_hour_mae_delta"]
 
     def test_low_price_slice(self):
         rows = []
@@ -156,7 +144,7 @@ class TestEvaluateOneDay:
         for h in range(12, 24):
             ts = base + pd.Timedelta(hours=h)
             rows.append(_calib_row(ts, "2026-04-29", 0.0, 50.0, 80.0, 60.0))
-        out = evaluate_one_day("2026-04-29", rows, arf_predictions=None)
+        out = evaluate_one_day("2026-04-29", rows)
         # Aggregate MAE = (12*30 + 12*10)/24 = 20
         assert out["lightgbm_mae"] == 20.0
         # Slice MAE on real<30 = 30
@@ -167,35 +155,25 @@ class TestEvaluateOneDay:
     def test_band_coverage_uses_p10_p90(self):
         # Realised 60, p10=70, p90=80 -> realised below p10 -> coverage 0
         rows = _full_day_calibration("2026-04-29", 75.0, 60.0, 70.0, 80.0)
-        out = evaluate_one_day("2026-04-29", rows, arf_predictions=None)
+        out = evaluate_one_day("2026-04-29", rows)
         assert out["lightgbm_band_coverage_p80"] == 0.0
 
-    def test_peak_delta_only_uses_weekday_16_19_utc(self):
+    def test_peak_mae_only_uses_weekday_16_19_utc(self):
         rows = []
         base = pd.Timestamp("2026-04-29", tz="UTC")  # Wednesday (weekday)
-        # All 24 hours: lgbm pred 50, arf pred 60, realised 70. Same delta everywhere.
-        # Peak: hours 16-19 -> 4 of 24. lgbm_mae 20, arf_mae 10 -> delta = +10
+        # Off-peak error 10 (pred 50, real 60); peak hours 16-19 error 30 (real 80).
         for h in range(24):
             ts = base + pd.Timedelta(hours=h)
-            rows.append(_calib_row(ts, "2026-04-29", 0.0, 50.0, 80.0, 70.0))
-        ts_to_arf = {pd.Timestamp(r["timestamp_utc"]): 60.0 for r in rows}
-        out = evaluate_one_day("2026-04-29", rows, arf_predictions=ts_to_arf)
-        # Both models constant: peak MAE == full-day MAE
-        assert out["lightgbm_peak_hour_mae"] == 20.0
-        assert out["arf_peak_hour_mae"] == 10.0
-        assert out["peak_hour_mae_delta"] == 10.0
-        # Sanity: criterion (c) reader can compute relative delta directly from log
-        assert out["peak_hour_mae_delta"] / out["arf_peak_hour_mae"] == 1.0
+            real = 80.0 if PEAK_HOUR_START <= h < PEAK_HOUR_END else 60.0
+            rows.append(_calib_row(ts, "2026-04-29", 0.0, 50.0, 90.0, real))
+        out = evaluate_one_day("2026-04-29", rows)
+        assert out["lightgbm_peak_hour_mae"] == 30.0
 
-    def test_weekend_has_no_peak_delta(self):
+    def test_weekend_has_no_peak_mae(self):
         # 2026-05-02 is a Saturday — no weekday peak hours
         rows = _full_day_calibration("2026-05-02", 50.0, 60.0, 40.0, 70.0)
-        ts_to_arf = {pd.Timestamp(r["timestamp_utc"]): 70.0 for r in rows}
-        out = evaluate_one_day("2026-05-02", rows, arf_predictions=ts_to_arf)
-        # No weekday peak hours → peak fields all null
+        out = evaluate_one_day("2026-05-02", rows)
         assert out["lightgbm_peak_hour_mae"] is None
-        assert out["arf_peak_hour_mae"] is None
-        assert out["peak_hour_mae_delta"] is None
         # MAE still computed
         assert out["lightgbm_mae"] == 10.0
 
@@ -208,12 +186,12 @@ class TestEvaluateOneDay:
         for h in range(20, 24):
             ts = base + pd.Timedelta(hours=h)
             rows.append(_calib_row(ts, "2026-04-29", 0.0, 50.0, 80.0, None))
-        out = evaluate_one_day("2026-04-29", rows, arf_predictions=None)
+        out = evaluate_one_day("2026-04-29", rows)
         assert out["n_overlap_hours"] == 20
 
     def test_no_realised_returns_none(self):
         rows = [_calib_row(pd.Timestamp("2026-04-29T01:00", tz="UTC"), "2026-04-29", 0, 0, 0, None)]
-        assert evaluate_one_day("2026-04-29", rows, arf_predictions=None) is None
+        assert evaluate_one_day("2026-04-29", rows) is None
 
 
 # ---------- eligibility -----------------------------------------------------
@@ -306,12 +284,10 @@ class TestRunEvaluation:
         with open(shadow_dir / "shadow_state.json", "w") as f:
             json.dump(state, f)
 
-        forecasts_dir = tmp_path / "forecasts"
         eval_log = tmp_path / "eval_log.jsonl"
 
         appended = run_evaluation(
             shadow_dir=shadow_dir,
-            arf_forecasts_dir=forecasts_dir,
             eval_log_path=eval_log,
         )
         assert len(appended) == 1
@@ -319,7 +295,6 @@ class TestRunEvaluation:
         # Re-running should be a no-op (already logged)
         appended2 = run_evaluation(
             shadow_dir=shadow_dir,
-            arf_forecasts_dir=forecasts_dir,
             eval_log_path=eval_log,
         )
         assert appended2 == []
@@ -475,7 +450,7 @@ class TestNaiveSkillInRow:
     def test_perfect_model_scores_skill_one(self):
         calib = _vintage(self.T0, lgbm_pred=100.0, realised=100.0)
         history = _flat_history(self.T0 - pd.Timedelta(days=4), hours=24 * 5, value=50.0)
-        row = evaluate_one_day(self.DAY, calib, None, history)
+        row = evaluate_one_day(self.DAY, calib, history)
         assert row["n_naive_hours"] == 72
         assert row["naive_mae"] == 50.0
         assert row["lightgbm_skill_vs_naive"] == 1.0
@@ -484,7 +459,7 @@ class TestNaiveSkillInRow:
         """The case that motivated the field — it must be visible, not hidden."""
         calib = _vintage(self.T0, lgbm_pred=80.0, realised=100.0)
         history = _flat_history(self.T0 - pd.Timedelta(days=4), hours=24 * 5, value=90.0)
-        row = evaluate_one_day(self.DAY, calib, None, history)
+        row = evaluate_one_day(self.DAY, calib, history)
         assert row["naive_mae"] == 10.0
         assert row["lightgbm_mae_on_naive_hours"] == 20.0
         assert row["lightgbm_skill_vs_naive"] == -1.0
@@ -505,7 +480,7 @@ class TestNaiveSkillInRow:
         history = pd.Series(
             [40.0 if window_start <= t <= self.T0 else 10.0 for t in idx], index=idx
         )
-        row = evaluate_one_day(self.DAY, calib, None, history)
+        row = evaluate_one_day(self.DAY, calib, history)
         assert row["n_naive_hours"] == 72
         assert row["naive_min_horizon_h"] == 1
         assert row["naive_max_horizon_h"] == 72
@@ -515,7 +490,7 @@ class TestNaiveSkillInRow:
         """A row covering h=31..72 must say so — naive MAE is horizon-dependent."""
         calib = _vintage(self.T0, 100.0, 100.0, record_t0=True)[30:]
         history = _flat_history(self.T0 - pd.Timedelta(days=4), hours=24 * 5, value=90.0)
-        row = evaluate_one_day(self.DAY, calib, None, history)
+        row = evaluate_one_day(self.DAY, calib, history)
         assert row["naive_min_horizon_h"] == 31
         assert row["naive_max_horizon_h"] == 72
 
@@ -523,7 +498,7 @@ class TestNaiveSkillInRow:
         """No recorded t0 and no leading hours: refuse, do not guess."""
         calib = _vintage(self.T0, 100.0, 100.0, record_t0=False)[30:]
         history = _flat_history(self.T0 - pd.Timedelta(days=4), hours=24 * 5, value=90.0)
-        row = evaluate_one_day(self.DAY, calib, None, history)
+        row = evaluate_one_day(self.DAY, calib, history)
         assert row["n_naive_hours"] == 0
         assert row["naive_mae"] is None
         assert row["lightgbm_skill_vs_naive"] is None
@@ -531,7 +506,7 @@ class TestNaiveSkillInRow:
     def test_absent_history_leaves_fields_null_not_zero(self):
         """Null means 'not computed'; 0.0 would read as 'no edge'."""
         calib = _vintage(self.T0, lgbm_pred=80.0, realised=100.0)
-        row = evaluate_one_day(self.DAY, calib, None, None)
+        row = evaluate_one_day(self.DAY, calib, None)
         assert row["n_naive_hours"] == 0
         assert row["naive_mae"] is None
         assert row["lightgbm_skill_vs_naive"] is None
@@ -544,7 +519,7 @@ class TestNaiveSkillInRow:
         """
         calib = _vintage(self.T0, lgbm_pred=80.0, realised=100.0)
         history = _flat_history(self.T0 - pd.Timedelta(hours=23), hours=12, value=90.0)
-        row = evaluate_one_day(self.DAY, calib, None, history)
+        row = evaluate_one_day(self.DAY, calib, history)
         assert row["n_naive_hours"] == 36
         assert row["n_overlap_hours"] == 72
         assert row["lightgbm_mae_on_naive_hours"] == 20.0
@@ -554,7 +529,7 @@ class TestNaiveSkillInRow:
         calib = _vintage(self.T0, lgbm_pred=100.0, realised=100.0)
         idx = pd.date_range(self.T0 + pd.Timedelta(hours=1), periods=72, freq="h")
         history = pd.Series([100.0] * 72, index=idx)  # exact, and entirely post-t0
-        row = evaluate_one_day(self.DAY, calib, None, history)
+        row = evaluate_one_day(self.DAY, calib, history)
         assert row["n_naive_hours"] == 0
         assert row["naive_mae"] is None
 
@@ -562,7 +537,7 @@ class TestNaiveSkillInRow:
         """t0 is the last hour known when the forecast was made — fair game."""
         calib = _vintage(self.T0, lgbm_pred=100.0, realised=100.0)
         history = pd.Series([42.0], index=pd.DatetimeIndex([self.T0]))
-        row = evaluate_one_day(self.DAY, calib, None, history)
+        row = evaluate_one_day(self.DAY, calib, history)
         # h=24, 48 and 72 all source exactly t0.
         assert row["n_naive_hours"] == 3
         assert row["naive_mae"] == 58.0
@@ -591,7 +566,7 @@ class TestProfileFloor:
         calib = _vintage(self.T0, lgbm_pred=100.0, realised=100.0)
         history = _flat_history(self.T0 - pd.Timedelta(days=40),
                                 hours=24 * 41, value=50.0)
-        row = evaluate_one_day(self.DAY, calib, None, history, {pd.Timestamp("2026-01-01").date()})
+        row = evaluate_one_day(self.DAY, calib, history, {pd.Timestamp("2026-01-01").date()})
         assert row["naive_mae"] == 50.0, "the carry must be unchanged"
         assert row["lightgbm_skill_vs_naive"] == 1.0
         assert row["naive_profile_mae"] == 50.0
@@ -603,7 +578,7 @@ class TestProfileFloor:
         calib = _vintage(self.T0, lgbm_pred=100.0, realised=100.0)
         history = _flat_history(self.T0 - pd.Timedelta(days=40),
                                 hours=24 * 41, value=50.0)
-        row = evaluate_one_day(self.DAY, calib, None, history, None)
+        row = evaluate_one_day(self.DAY, calib, history, None)
         assert row["naive_profile_mae"] is None
         assert row["lightgbm_skill_vs_naive_profile"] is None
         assert row["n_naive_profile_hours"] == 0
