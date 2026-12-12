@@ -228,7 +228,7 @@ def wide(asof: pd.DataFrame, columns: list[str] | None = None) -> pd.DataFrame:
     return w
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     ap = argparse.ArgumentParser(description="Build the as-of covariate table")
     ap.add_argument("--data-dir", type=Path, required=True)
@@ -238,12 +238,16 @@ def main() -> None:
     ap.add_argument("--columns", nargs="*", default=list(COVARIATES))
     ap.add_argument("--availability", choices=["stamp", "commit"], default="stamp",
                     help="stamp: EXP-044's filename definition; commit: max(stamp, first commit)")
-    args = ap.parse_args()
+    ap.add_argument("--horizon-hours", type=int, default=HORIZON_HOURS,
+                    help="forward window after each t0 (EXP-046 reads t0-24h up to t0+72h: 96)")
+    args = ap.parse_args(argv)
+    if args.horizon_hours < 1:
+        raise SystemExit("--horizon-hours must be at least 1")
 
     t0s = list(pd.date_range(f"{args.start} 23:00", f"{args.end} 23:00", freq="D", tz="UTC"))
     available = commit_times(args.data_dir) if args.availability == "commit" else None
     parsed = parse_files(args.data_dir, args.columns, available)
-    asof = build_asof(parsed, t0s)
+    asof = build_asof(parsed, t0s, horizon_hours=args.horizon_hours)
     bad = leaks(asof)
     if len(bad):
         raise SystemExit(f"{len(bad)} rows use a file issued after their t0; nothing written")
@@ -262,6 +266,7 @@ def main() -> None:
         "builder": "ml/data/asof.py", "commit": commit,
         "t0_first": str(t0s[0]), "t0_last": str(t0s[-1]), "n_t0": len(t0s),
         "availability": args.availability,
+        "history_days": HISTORY_DAYS, "horizon_hours": args.horizon_hours,
         "files_per_column": {c: len(v) for c, v in parsed.items()},
         "parse_failures": dict(PARSE_FAILURES),
         "rows": int(len(asof)), "leaks": 0,

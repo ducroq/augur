@@ -182,3 +182,43 @@ def test_wide_keeps_a_column_whose_files_all_failed(tmp_path):
     _wind(tmp_path / "260310_120000_wind_forecast.json", {"2026-03-11T05:00:00+00:00": 1.0})
     w = asof.wide(_build(tmp_path), ["wind_speed_80m", "solar_ghi"])
     assert "solar_ghi" in w.columns and w["solar_ghi"].isna().all()
+
+
+def test_a_longer_horizon_reaches_further_and_no_further(tmp_path):
+    _wind(tmp_path / "260310_120000_wind_forecast.json", {
+        "2026-03-14T23:00:00+00:00": 1.0,   # t0 + 96h: in at 96
+        "2026-03-15T00:00:00+00:00": 2.0})  # t0 + 97h: out
+    parsed = asof.parse_files(tmp_path, ["wind_speed_80m"])
+    df = asof.build_asof(parsed, [T0], horizon_hours=96)
+    assert _value(df, "2026-03-14T23:00:00+00:00") == 1.0
+    assert _value(df, "2026-03-15T00:00:00+00:00") is None
+    assert _value(asof.build_asof(parsed, [T0]), "2026-03-14T23:00:00+00:00") is None
+
+
+def test_cli_horizon_reaches_the_table_and_the_manifest(tmp_path):
+    data = tmp_path / "data"
+    data.mkdir()
+    _wind(data / "260310_120000_wind_forecast.json", {"2026-03-14T22:00:00+00:00": 5.0})
+    out = tmp_path / "out" / "asof_test.parquet"
+    asof.main(["--data-dir", str(data), "--start", "2026-03-10", "--end", "2026-03-10",
+               "--out", str(out), "--columns", "wind_speed_80m", "--horizon-hours", "96"])
+    df = pd.read_parquet(out)
+    assert _value(df, "2026-03-14T22:00:00+00:00") == 5.0   # lead 95h
+    manifest = json.loads(out.with_suffix(".manifest.json").read_text())
+    assert manifest["horizon_hours"] == 96 and manifest["history_days"] == asof.HISTORY_DAYS
+
+
+def test_a_96h_build_equals_the_72h_build_on_shared_hours(tmp_path):
+    """Values and provenance on leads up to 72 do not depend on the horizon."""
+    base = pd.Timestamp("2026-03-09T00:00:00+00:00")
+    _wind(tmp_path / "260309_060000_wind_forecast.json",
+          {(base + pd.Timedelta(hours=h)).isoformat(): float(h) for h in range(0, 140)})
+    _wind(tmp_path / "260310_180000_wind_forecast.json",
+          {(base + pd.Timedelta(hours=h)).isoformat(): 1000.0 + h for h in range(40, 140, 3)})
+    parsed = asof.parse_files(tmp_path, ["wind_speed_80m"])
+    a72 = asof.build_asof(parsed, [T0])
+    a96 = asof.build_asof(parsed, [T0], horizon_hours=96)
+    shared = a96[a96["target_ts_utc"] <= T0 + pd.Timedelta(hours=72)].reset_index(drop=True)
+    assert len(shared) == len(a72) and len(a96) > len(a72)
+    assert (a72["target_ts_utc"] > T0).sum() == 72
+    pd.testing.assert_frame_equal(shared, a72.reset_index(drop=True), check_categorical=False)
