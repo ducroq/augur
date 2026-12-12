@@ -4,7 +4,17 @@ Dated investigation log tracking Augur's ML forecasting model performance, diagn
 
 ---
 
-## 2026-12-12 (latest) — ARF leaves the nightly job (augur#32, step 2 of 2)
+## 2026-12-12 (latest) — EXP-043: seven day-type matches pass the gates on a thin population, and the calendar axis closes
+
+**Result.** Research programme R1 item B1 (`docs/research-programme-r1.md`). The runner was frozen in `eddc62a` before the read; its harness rebuilt EXP-036's `N5_dt` at MAE 24.3465 on all 15,754 rows. Stage A (t0 2025-12-08..2026-08-21, 654 blocks) put `N7_dt` below the shipped rule `R` on pooled k6 regret (2.30 vs 2.46) and `N5_dt5` (2.66) and `SL5` (3.35) above it. Stage B (t0 2026-08-25..12-08) read `N7_dt` once: k6 8.73 vs 10.17, lower in every block, DM p 0.046, MAE ratio 0.95. All three pre-committed gates pass.
+
+**Why the recommendation is not to adopt.** Under the Method a pass makes `N7_dt` a candidate and adoption the engineer's call; it is `parked` pending that call. The Method scores only blocks where all four arms are defined. `SL5` needs 24 complete hours around each source, and the confirmation window has seven runs of missing or non-ENTSO-E prices (ten local days), so the gated population kept 122 of the 270 blocks where `R` and `N7_dt` are both defined, over 69 vintages. On all 270 (`scripts/exp043_posthoc_two_arm.py`, run after the gated read, reported and never gated), `N7_dt` is ahead by 0.09 EUR/MWh, under EXP-037's 1.0 materiality bar, with p 0.42, and is worse in h25_48. The gated pass is real under the Method and does not hold outside its population. Adopting it would take a new entry on the two-arm population with fresh vintages, after EXP-041 is read, as EXP-043's own sequencing requires.
+
+**What it closes.** The selected arm is the one with more days, so Alternative 2 applies: what helped, where anything did, is `k`, not the calendar. A finer calendar (`N5_dt5`) and a shape/level split with the finer calendar's shape (`SL5`) rank worse than the shipped rule on both windows: Alternative 1, recency beats resemblance. The calendar axis is closed for price-only profiles at this window. `y` and every arm read `load_price_history` (ENTSO-E hours only), the series the shipped rule reads.
+
+**Lesson for R1's entries.** A population defined as "every arm defined" lets the arm with the strictest data needs choose which blocks are scored. Phase C entries name the population per comparison instead.
+
+## 2026-12-12 — ARF leaves the nightly job (augur#32, step 2 of 2)
 
 **What changed.** `daily_update.sh` no longer runs `python -m ml.update` or commits ARF's artifacts; `ml/models/state.json`, `river_model.pkl` and `static/data/augur_forecast.json` stay in the tree, frozen at 2026-12-12; ARF's archives in `ml/forecasts/` are gitignored and exist only on sadalsuud. The commit subject loses its `ARF OK |` prefix and the `[ALARM: ARF forecast Nh]` guard; the heartbeat loses its two ARF patterns. `read_surcharge` drops ARF's seed (cache, else 95.0), and the surcharge line becomes `SURCHARGE <v> derived|fallback`. The Model tab is hidden (its button removed, panel `hidden`); re-sourcing it is separate work. `memory/ml-decisions.md` moved to `memory/archive/`; ADR-006's status line marks ARF's backup role superseded.
 

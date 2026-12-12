@@ -373,3 +373,51 @@ Candidates scored against each arm: LightGBM `full`, LightGBM `drop_rolling` (EX
 **Revisit trigger.** 14 such vintages exist. Read before the first leaves the FM's 30-day `calibration_history`; the profile side lives in git history and doesn't expire.
 
 **Cost.** Minutes, CPU, situla, from committed state and git history. The runner (`scripts/exp041_*.py`) is written before the read, and its docstring states this pre-commitment.
+
+---
+
+## EXP-043 — A finer calendar, more days, or a shape/level split ranks cheap hours better than the shipped day-type rule
+
+**Added 2026-11-16 on the engineer's request to register the similar-day route for later, before any challenger arm below was computed.** Offline, price-only, no fresh vintages consumed, no production path touched. The id is fixed; check 5 keys on it.
+
+**Sequencing.** Runs any time. Whatever it finds, the shipped rule does not change before EXP-041 is read: EXP-041's population pairs the FM with the *shipped* profile forecast, and a rule change inside that population would mix two estimators.
+
+**Source.** The similar-day family in electricity price forecasting (`docs/literature.md`, "Similar-day and analog methods"). Its calendar-only form treats Monday, Saturday and Sunday apart from the mid-week days; the shipped rule (ADR-009) has three types: weekday, weekend, NL holiday. EXP-036 chose that rule (`N5_dt`) among seven arms **on MAE**, before the product criterion existed, and never crossed day-type matching with any `k` other than 5.
+
+**What is known before writing, so this is part-blind.** EXP-036 (t0 2025-12-08..2026-08-21, MAE): N5 26.10, N7 25.20, N5_decay 25.92, N5_dt 24.35, so more days helped without matching and matching helped at k = 5. The incumbent's own regret is known on later vintages (EXP-038: k6 7.81 at h49–72 on 60 vintages; `ml/shadow/regret_log.jsonl` nightly since 2026-09-14). No challenger below has been computed on any window, on any metric.
+
+**Question.** Cheap-hour regret depends on the *shape* of a 24-slot block and is blind to its level. Does a rule that matches shape more closely (finer day types) or averages it over more days rank the cheap hours better, and can it do so without the stale level that reaching five Mondays back brings?
+
+**Position (provisional).** At least one challenger has lower pooled k6 regret than the shipped rule on the discovery window, and the selected one keeps that on the confirmation window in every block. Expected order: `SL5` best, `N5_dt5` better on regret and worse on MAE, `N7_dt` a small gain.
+
+**Definitions, fixed here.**
+
+- **Incumbent `R`.** `ml.shadow.update_profile.predict_hour` as shipped on 2026-11-16: `naive_profile_prediction` (5 matching days of three types, local calendar, whole UTC days back from `naive_source_timestamp`, at most 56 days) with its weekend-pool fallback for a holiday it cannot fill. The holiday set is built as `update_profile` builds it.
+- **Five-type calendar `dt5`**, on the Europe/Amsterdam date: Monday; Tuesday–Thursday; Friday; Saturday; Sunday or NL holiday. A holiday is the last type whatever its weekday.
+- **Walk.** Every challenger walks back exactly as `naive_profile_prediction` does (same start, whole days, at most 56) and keeps a candidate iff its type matches the target hour's and its price is present. It stops at `k`. Fewer than `k` means undefined: dropped, never filled.
+- **`N7_dt`**: `R` with k = 7 (the fallback pool unchanged).
+- **`N5_dt5`**: k = 5 under `dt5`.
+- **`SL5`**: let `F` be `N5_dt5`'s five sources and `G` the five sources `R` uses for the same hour. With `c(x)` the mean price over the 24 hours `x−23h..x` (all 24 required), `SL5 = mean over F of [p(x) − c(x)] + mean over G of c(x)`: shape from the finer calendar, level from the shipped rule's days. Where `F = G` it equals `R`.
+
+**Alternatives (falsification signals).**
+
+1. **Recency beats resemblance.** Five same-type days reach five weeks back for four of the five types, and the price shape drifts with the season faster than the weekday pattern repays. **Signal:** `N5_dt5` and `SL5` both have higher pooled k6 regret than `R` on the discovery window. Then the three-type calendar is as fine as this window supports, and the calendar axis is closed.
+2. **It is only averaging.** **Signal:** `N7_dt` is selected. Then the finding is `k`, not the calendar, and it says nothing for the similar-day literature's day classes.
+3. **Selection noise.** One arm of three chosen on about 257 vintages can win by chance. **Signal:** the selected arm fails G1 or G2 on the confirmation window. Then the rule stands and the discovery ranking is recorded as noise.
+4. **Shape improves, level worsens.** **Signal:** G1 and G2 pass and G3 blocks. Then the result is a ranking-only finding; a dashboard that also shows prices cannot take it as it is.
+
+**Method (pre-committed 2026-11-16).**
+
+- **Data.** `price_eur_mwh` from the newest parquet snapshot in `~/lab/augur/data/` at run time (name and sha256 recorded). `t0` = every day at 23:00 UTC. `y` is the same column at the target hour. Every source is at or before `t0` by the walk's construction. Scored with `score_block` and the block rules of `scripts/exp037_rank_metric.py` (24 slots, k = 3 and 6, stable-sort ties, partial blocks dropped), on the blocks where all four arms are defined in all 24 slots.
+- **Harness check, before any challenger is read.** The strict `N5_dt` of EXP-036, built by this runner on EXP-036's tape and row set with EXP-036's own holiday set (`scripts/exp036_profile_floor.py:holiday_dates`), reproduces `baselines.N5_dt.mae` 24.3465 (`ml/shadow/exp036_profile_floor/summary.json`; `N5_dt_mae` in the registry) to four decimals. If not, stop and fix the harness.
+- **Stage A, discovery: t0 2025-12-08..2026-08-21.** Pooled mean k6 regret (all complete blocks, the three block types together) for `R` and the three challengers. If no challenger is below `R`: stop, the rule stands, no Stage B read. Otherwise, among the challengers below `R` only, select the simplest (order `N7_dt`, `N5_dt5`, `SL5`) whose pooled k6 regret is within 1% of the best challenger's.
+- **Stage B, confirmation: t0 from 2026-08-25 to the last t0 whose 72 hours are all in the snapshot.** The selected challenger `C` against `R`, read once:
+  - **G1, product form.** In each of the three blocks, mean k6 regret of `C` is at or below `R`'s.
+  - **G2, evidence.** Paired `ml/shadow/metrics.py:diebold_mariano` with `loss_a` = `C`'s per-block k6 regret and `loss_b` = `R`'s, blocks pooled and ordered by `t0` then block, `hac_lags = 5` (h49–72 of one vintage scores the same 24 hours as h1–24 two vintages later, 4 positions on). Passes iff the mean difference is negative and one-sided p < 0.10.
+  - **G3, level guardrail.** MAE of `C` on the common rows is not more than 2% above `R`'s.
+- **Reported, not gated.** Every arm on both windows (k3, k6, Spearman, MAE, per block); the per-block DM; the pooled k6 advantage against EXP-037's 1.0 EUR/MWh materiality bar, a pass below it being recorded as real but small; the count of rows each arm leaves undefined.
+- **Outcome.** All three gates pass: `C` is a candidate to replace the shipped rule, which is an ADR-009 amendment and the engineer's call, with bands regenerated by the shipped own-error procedure and their coverage read live. Anything else: the rule stands.
+
+**Caveat fixed in advance.** Snapshot prices are final; the live rule can read a provisional price that a later EDH file corrects. The nightly regret log is the check on that, not this experiment.
+
+**Cost.** Minutes, CPU, situla. The runner (`scripts/exp043_*.py`) is written before the read, and its docstring states this pre-commitment.

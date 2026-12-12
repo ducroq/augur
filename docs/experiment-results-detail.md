@@ -2,7 +2,7 @@
 
 **Generated file — do not edit.** Rendered from `experiments/registry.jsonl` by `scripts/render_results.py`. Decision state is in `experiment-results.md`. Grep this file by id.
 
-Registry state: **39 entries**, rendered at `b1ff2b5`.
+Registry state: **40 entries**, rendered at `5690b12`.
 
 ## Summary
 
@@ -47,6 +47,7 @@ Registry state: **39 entries**, rendered at `b1ff2b5`.
 | EXP-039 | 2026-10-28 | **kept** | — | Chronos-Bolt is feasible on sadalsuud: 1.2s per forecast on CPU, installs beside every pin, and no heavier error tail than lean |
 | EXP-041 | 2026-12-07 | **kept** | — | Chronos-Bolt beats the profile rule on point error on 14 live vintages, but its upper band covers 10 points worse and it ranks cheap hours worse beyond 24h: no swap |
 | EXP-042 | 2026-11-15 | **kept** | — | EXP-021a Stage 1 passes on 14 clean vintages: Chronos-Bolt zero-shot scores 19.7% better than lean LightGBM on quantile score, with better coverage on both sides |
+| EXP-043 | 2026-12-12 | parked | — | Seven day-type matches instead of five (N7_dt) passes all three pre-committed gates against the shipped profile rule, but only on the 122 blocks the four-arm population leaves; on the 270 blocks where R and N7_dt alone are defined its edge is 0.09 EUR/MWh (p 0.42) |
 
 ## EXP-001 — Initial ARF warmup baseline (pre-backfill)
 
@@ -1614,5 +1615,51 @@ Registry state: **39 entries**, rendered at `b1ff2b5`.
 **Artifacts.** `ml/shadow/exp021_stage1/summary.json` · `ml/shadow/exp021_stage1/contexts_meta.json` · `ml/shadow/exp021_stage1/fm_predict_meta.json` · `ml/shadow/exp021_stage1_incumbents/summary.json` · `scripts/exp021_foundation_zeroshot.py`
 
 **Commits.** `6cb2633`
+
+---
+
+## EXP-043 — Seven day-type matches instead of five (N7_dt) passes all three pre-committed gates against the shipped profile rule, but only on the 122 blocks the four-arm population leaves; on the 270 blocks where R and N7_dt alone are defined its edge is 0.09 EUR/MWh (p 0.42)
+
+**parked** · 2026-12-12 · model: Day-type profile rule variants (no fitted parameters)
+
+**Hypothesis.** Pre-committed 2026-11-16 (pin 4b604d8): a finer calendar (N5_dt5, five day types), more days (N7_dt) or a shape/level split (SL5) ranks cheap hours better than the shipped rule R. Stage A (t0 2025-12-08..2026-08-21) selects the simplest challenger within 1% of the best among those below R on pooled k6 regret; Stage B (t0 2026-08-25..last complete) reads it once: G1 k6 <= R in every block, G2 DM (HAC 5) mean diff < 0 and p < 0.10, G3 MAE <= 1.02x R. Population: blocks where all four arms are defined in all 24 slots.
+
+**Outcome.** The pre-committed verdict is a pass: N7_dt beats R in every block on Stage B (pooled k6 8.73 vs 10.17, DM p 0.046, MAE ratio 0.95), so under the Method it is a candidate and adoption is the engineer's call. The recommendation is not to adopt, and it is parked pending that call: SL5's need for 24 complete hours around each source dropped every block near the window's seven runs of missing or non-ENTSO-E prices (ten local days), and on the blocks where only R and N7_dt need to be defined (post hoc, ungated) the edge is 0.09 EUR/MWh, under EXP-037's 1.0 materiality bar, with p 0.42, and N7_dt loses h25_48. Alternative 2 fired (N7_dt selected: the finding is k, not the calendar), and Alternative 1 holds for the calendar: N5_dt5 and SL5 rank worse than R on both windows. Revisit only through a new pre-committed entry on the two-arm population and fresh vintages, after EXP-041 is read.
+
+<details><summary>All recorded metrics (23)</summary>
+
+| metric | value |
+|---|---|
+| `harness_N5_dt_mae` | 24.3465 |
+| `stage_a_n_blocks` | 654 |
+| `stage_a_k6_R` | 2.45617 |
+| `stage_a_k6_N7_dt` | 2.30024 |
+| `stage_a_k6_N5_dt5` | 2.65588 |
+| `stage_a_k6_SL5` | 3.35483 |
+| `selected` | N7_dt |
+| `stage_b_n_blocks` | 122 |
+| `stage_b_n_vintages` | 69 |
+| `stage_b_k6_R` | 10.1662 |
+| `stage_b_k6_N7_dt` | 8.72698 |
+| `stage_b_k6_by_block_R` | [9.594957, 9.544543, 11.303601] |
+| `stage_b_k6_by_block_N7_dt` | [8.366453, 8.532439, 9.251677] |
+| `G2_dm_mean_diff` | -1.43925 |
+| `G2_dm_p_one_sided` | 0.045847 |
+| `G3_mae_ratio` | 0.947684 |
+| `all_gates_pass` | yes |
+| `posthoc_two_arm_stage_b_n_blocks` | 270 |
+| `posthoc_two_arm_stage_b_k6_R` | 8.249 |
+| `posthoc_two_arm_stage_b_k6_N7_dt` | 8.157 |
+| `posthoc_two_arm_stage_b_dm_p` | 0.4225 |
+| `posthoc_two_arm_stage_b_h25_48_N7_dt_worse` | yes |
+| `posthoc_two_arm_stage_a_dm_p` | 0.3418 |
+
+</details>
+
+**Caveats.** Data: training_history_2026-12-12.parquet sha256 45e7292d91cd923ce4a61ca1457c5f7b6950d7b17f2058de61a23d0d7d3fb4de; series = load_price_history (ENTSO-E hours only), for arms and y alike. Stage B first run crashed in pd.date_range after Stage A had selected N7_dt (fixed in a mechanical commit, no gate change). The four-arm population is what the Method fixed; the two-arm read is reported, not gated, and was computed after the gated read. Stage A two-arm: N7_dt 2.495 vs R 2.554, p 0.34.
+
+**Artifacts.** `ml/shadow/exp043_calendar_shape_level/summary.json` · `ml/shadow/exp043_calendar_shape_level/posthoc_two_arm.json` · `scripts/exp043_calendar_shape_level.py` · `scripts/exp043_posthoc_two_arm.py`
+
+**Commits.** `eddc62a` `5690b12`
 
 ---

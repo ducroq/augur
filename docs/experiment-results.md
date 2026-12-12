@@ -2,7 +2,7 @@
 
 **Generated file — do not edit.** Rendered from `experiments/registry.jsonl` and the `summary.json` artifacts it references, by `scripts/render_results.py`. Regenerate after appending to the registry; `--check` fails if this file is stale. The summary table and per-experiment sections (every metric, caveat, artifact, commit) are in `experiment-results-detail.md`: grep it by id rather than reading it whole.
 
-Registry state: **39 entries**, rendered at `b1ff2b5`. Integrity of the underlying record is verified separately by `scripts/audit_registry.py` (schema, id order, artifact existence, number traceability, and sha256 proof that no pre-committed Method was edited after its result landed).
+Registry state: **40 entries**, rendered at `5690b12`. Integrity of the underlying record is verified separately by `scripts/audit_registry.py` (schema, id order, artifact existence, number traceability, and sha256 proof that no pre-committed Method was edited after its result landed).
 
 Decision values: `kept` (evidence stands / in production) · `parked` (works, not adopted, revisit) · `rejected` (does not work) · `rolled_back` · `superseded`.
 
@@ -43,6 +43,7 @@ The registry records *what was found*; the **revisit trigger and review-by date 
 | EXP-028 | Covariates DO help a covariate-capable foundation model | The Position's skill claim is CONFIRMED and the exogenous question genuinely re-opens with model class. chronos-2 with the seven known-future covariates scores QS 7.30 vs 7.96 univariate — 8.3%… |
 | EXP-032 | EXP-023a Stage A | The advantage does NOT reproduce |
 | EXP-035 | Every stored arm re-scored against a seasonal-naive floor | PARKED, matching EXP-022's treatment of a mechanism diagnostic: this changes no production path and authorises no swap |
+| EXP-043 | Seven day-type matches instead of five (N7_dt) passes all three pre-committed gates against the shipped profile rule, but only on the 122 blocks the four-arm population leaves; on the 270 blocks where R and N7_dt alone are defined its edge is 0.09 EUR/MWh (p 0.42) | The pre-committed verdict is a pass: N7_dt beats R in every block on Stage B (pooled k6 8.73 vs 10.17, DM p 0.046, MAE ratio 0.95), so under the Method it is a candidate and adoption is the… |
 
 ### Standing evidence — `kept`
 
