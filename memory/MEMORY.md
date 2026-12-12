@@ -13,11 +13,11 @@ Direction: judge forecasters on cheap-hour regret per horizon block (`docs/hypot
 **Never touch `/mnt/sadalmelik`** (the NAS holds PII; auto-memory `situla-nas-codex-sandbox`). Reviews run on Claude subagents if Codex fails (`.claude/review-profile.md`).
 
 0. **First, after 05:00 on 2026-12-13: the ARF-free run** (augur#32). The subject must read `Daily update … — shadow rc=…`, with no ARF and no `surcharge` ALARM. Then close augur#32.
-1. **EXP-045 and EXP-046: the engineer reads the drafts, then pin and run** (augur#50). Both are in `docs/experiment-backlog.md`, committed 2026-12-12 but not pinned. They were reviewed over two rounds; the reasoning is in the R1 doc's "while drafting" note.
+1. **EXP-045 and EXP-046: the engineer reads the drafts, then pin and run** (augur#50). Both are in `docs/experiment-drafts.md`, which the audit does not read: a committed backlog section must be pinned, and a pin freezes it. They were reviewed over two rounds; the reasoning is in the R1 doc's "while drafting" note.
    - EXP-045: does LightGBM's ordering add anything to the profile's? Its result decides LightGBM's place in EXP-048.
    - EXP-046: an hour-by-hour wind and sun correction of the profile.
    - **Regret depends only on hour order**, so a rescale or a level shift cannot move it.
-   - After the engineer's OK (or edits), add the pin to `PRECOMMIT_REV_BY_ID` in the next commit, write and commit each runner before its read, then run it on situla.
+   - After the engineer's OK (or edits), move each section to the backlog unedited, pin it in `PRECOMMIT_REV_BY_ID` in the next commit, write and commit each runner before its read, then run it on situla.
    - Move sections only with `scripts/move_backlog_section.py`.
 2. **CQR live check** (augur#19): read at 28 fully realised vintages, about 2026-12-16 (25 on 12-12), rebuilt from git snapshots.
 3. **augur#49 on a night of its own**:
