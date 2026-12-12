@@ -117,6 +117,7 @@ sadalsuud first, with name and sha256 recorded. Minutes on situla.
 Written only after A2's coverage table. Each new entry declares the coverage it was written against.
 
 - **Note 2026-12-12, after A2:** ENTSO-E's day-ahead load and wind forecasts known at t0 end at lead 23, and NED solar and TTF have no forward hours (`ml/shadow/exp044_step0/summary.json`). Weather (wind speed, GHI, temperature) reaches 72h. So EXP-046's residual load is built from weather, not from ENTSO-E's forecasts.
+- **Note 2026-12-12, after EXP-044:** weather as a neighbour-selection key ranks worse than recency (k6 5.69 vs 4.47), while the weather-chosen days have 11% lower MAE (G4). The working hypothesis for EXP-046, to be stated as one in its pre-commitment: keep `R`'s shape and let weather move only the level.
 - **EXP-046, profile plus a residual-load term.** Beran-style hybrid:
   - `price = R + β·(residual-load anomaly as known at t0)`;
   - ridge fitted on a rolling window per block, blocks limited to the A2-testable ones;
@@ -128,7 +129,7 @@ Written only after A2's coverage table. Each new entry declares the coverage it 
     FM read.
 - **EXP-048, median ensemble** (profile, Chronos-Bolt, Chronos-2, LightGBM; members fixed by rule). Written
   once EXP-047 has stored forecasts.
-- **EXP-044**: its remaining steps run in R2 if A2 finds a testable block.
+- **EXP-044**: pulled forward and run 2026-12-12 (rejected; see the registry).
 
 ## Sequence and calendar
 

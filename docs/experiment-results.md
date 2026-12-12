@@ -2,7 +2,7 @@
 
 **Generated file — do not edit.** Rendered from `experiments/registry.jsonl` and the `summary.json` artifacts it references, by `scripts/render_results.py`. Regenerate after appending to the registry; `--check` fails if this file is stale. The summary table and per-experiment sections (every metric, caveat, artifact, commit) are in `experiment-results-detail.md`: grep it by id rather than reading it whole.
 
-Registry state: **40 entries**, rendered at `5690b12`. Integrity of the underlying record is verified separately by `scripts/audit_registry.py` (schema, id order, artifact existence, number traceability, and sha256 proof that no pre-committed Method was edited after its result landed).
+Registry state: **41 entries**, rendered at `23d8210`. Integrity of the underlying record is verified separately by `scripts/audit_registry.py` (schema, id order, artifact existence, number traceability, and sha256 proof that no pre-committed Method was edited after its result landed).
 
 Decision values: `kept` (evidence stands / in production) · `parked` (works, not adopted, revisit) · `rejected` (does not work) · `rolled_back` · `superseded`.
 
@@ -25,6 +25,7 @@ Per ADR-007 a refuted position is **not** re-run with a looser Method. Re-openin
 | EXP-025 | Band transplant refuted — but production CQR already reaches most of the foundation model's calibration, and a weighted blend beats the FM alone | Position REFUTED |
 | EXP-027 | Fine-tuning destroys the calibration prior — and point skill too | Position REFUTED, Alternative 2 confirmed decisively, and the mechanism half was right for the wrong overall outcome |
 | EXP-029 | Residual pre-screen | The Position's NUMBER was confirmed (OOS R^2 = -2.00, far below the 0.05 bar; the correction makes MAE 79% worse) but the INFERENCE it existed to support was wrong, and that is the finding |
+| EXP-044 | Weather-chosen neighbour days rank cheap hours 27% worse than the shipped rule's five most recent (k6 5.69 vs 4.47, every block, DM p 0.96), on honest known-at-t0 forecasts and on overwritten ones alike | G1 and G2 fail: A_known is worse than R in every block and DM p is 0.96. A_overwritten fails the same way (p 0.97), so Alternative 1 fires, inert as a similarity key too, a fifth independent negative… |
 | EXP-004 | ENTSO-E contamination rollback (Energy Zero consumer-price leak) | Model rolled back to pre-contamination checkpoint bbaa2c8 (4119 samples) |
 
 ### Open — works, not adopted. **These are the live decisions.**

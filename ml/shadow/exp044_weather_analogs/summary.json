@@ -1,0 +1,236 @@
+{
+  "precommit": "docs/experiment-backlog.md EXP-044 (2026-11-16), pinned 4b604d8",
+  "runner": "scripts/exp044_weather_analogs.py",
+  "data": {
+    "parquet": "training_history_2026-12-12.parquet",
+    "parquet_sha256": "45e7292d91cd923ce4a61ca1457c5f7b6950d7b17f2058de61a23d0d7d3fb4de",
+    "asof": "asof_stamp_2026-12-12.parquet",
+    "asof_sha256": "341608f008fdb80644bd296b961d4b7b27609f015407ef028ef82936589564c1"
+  },
+  "window": [
+    "2026-02-01 23:00:00+00:00",
+    "2026-12-08 23:00:00+00:00"
+  ],
+  "undefined_rows": {
+    "R": 0,
+    "A_known": 144,
+    "A_overwritten": 720,
+    "P_all": 144,
+    "A_price": 1800
+  },
+  "testable_blocks_step0": [
+    "h1_24",
+    "h25_48",
+    "h49_72"
+  ],
+  "scored_vintages_per_block": {
+    "h1_24": 276,
+    "h25_48": 266,
+    "h49_72": 264
+  },
+  "insufficient_blocks": [],
+  "surviving_blocks": [
+    "h1_24",
+    "h25_48",
+    "h49_72"
+  ],
+  "gates": {
+    "G1_per_block": {
+      "h1_24": false,
+      "h25_48": false,
+      "h49_72": false
+    },
+    "G1": false,
+    "G2_dm": {
+      "mean_diff": 1.218478,
+      "p_one_sided": 0.964604,
+      "n": 806
+    },
+    "G2": false,
+    "G3_detail": {
+      "vs_P_all": true,
+      "vs_A_price": true
+    },
+    "G3": true,
+    "G4_mae_ratio": 0.891196,
+    "G4": true,
+    "all_pass": false
+  },
+  "reported_not_gated": {
+    "arms": {
+      "R": {
+        "pooled_k6": 4.470875,
+        "pooled_k3": 6.079283,
+        "pooled_spearman": 0.881789,
+        "mae": 37.129858,
+        "h1_24": {
+          "k6": 4.316057,
+          "k3": 5.687862,
+          "spearman": 0.883386,
+          "mae": 35.208548,
+          "n": 276
+        },
+        "h25_48": {
+          "k6": 4.366101,
+          "k3": 5.890849,
+          "spearman": 0.882305,
+          "mae": 37.738716,
+          "n": 266
+        },
+        "h49_72": {
+          "k6": 4.738299,
+          "k3": 6.678359,
+          "spearman": 0.879598,
+          "mae": 38.525028,
+          "n": 264
+        }
+      },
+      "A_known": {
+        "pooled_k6": 5.689353,
+        "pooled_k3": 7.523818,
+        "pooled_spearman": 0.868873,
+        "mae": 33.089962,
+        "h1_24": {
+          "k6": 5.343419,
+          "k3": 6.941162,
+          "spearman": 0.873266,
+          "mae": 31.967572,
+          "n": 276
+        },
+        "h25_48": {
+          "k6": 5.69305,
+          "k3": 7.481786,
+          "spearman": 0.870387,
+          "mae": 33.440788,
+          "n": 266
+        },
+        "h49_72": {
+          "k6": 6.047287,
+          "k3": 8.175309,
+          "spearman": 0.862756,
+          "mae": 33.909887,
+          "n": 264
+        }
+      },
+      "A_overwritten": {
+        "pooled_k6": 5.708663,
+        "pooled_k3": 6.990977,
+        "pooled_spearman": 0.87114,
+        "mae": 32.596067,
+        "h1_24": {
+          "k6": 5.202275,
+          "k3": 6.252696,
+          "spearman": 0.874625,
+          "mae": 31.757968,
+          "n": 276
+        },
+        "h25_48": {
+          "k6": 5.751425,
+          "k3": 6.857074,
+          "spearman": 0.872141,
+          "mae": 32.727045,
+          "n": 266
+        },
+        "h49_72": {
+          "k6": 6.194983,
+          "k3": 7.897734,
+          "spearman": 0.866488,
+          "mae": 33.340293,
+          "n": 264
+        }
+      },
+      "P_all": {
+        "pooled_k6": 7.591705,
+        "pooled_k3": 8.328522,
+        "pooled_spearman": 0.845008,
+        "mae": 37.37099,
+        "h1_24": {
+          "k6": 7.301002,
+          "k3": 8.059499,
+          "spearman": 0.848368,
+          "mae": 36.576038,
+          "n": 276
+        },
+        "h25_48": {
+          "k6": 7.549353,
+          "k3": 8.436231,
+          "spearman": 0.845909,
+          "mae": 37.340544,
+          "n": 266
+        },
+        "h49_72": {
+          "k6": 7.938294,
+          "k3": 8.501247,
+          "spearman": 0.840588,
+          "mae": 38.232754,
+          "n": 264
+        }
+      },
+      "A_price": {
+        "pooled_k6": 6.408696,
+        "pooled_k3": 7.643847,
+        "pooled_spearman": 0.848675,
+        "mae": 35.297151,
+        "h1_24": {
+          "k6": 6.021638,
+          "k3": 7.383213,
+          "spearman": 0.860276,
+          "mae": 30.81223,
+          "n": 276
+        },
+        "h25_48": {
+          "k6": 6.410802,
+          "k3": 7.285066,
+          "spearman": 0.847985,
+          "mae": 36.157815,
+          "n": 266
+        },
+        "h49_72": {
+          "k6": 6.811225,
+          "k3": 8.277828,
+          "spearman": 0.837243,
+          "mae": 39.118748,
+          "n": 264
+        }
+      }
+    },
+    "dm_overwritten_vs_R": {
+      "mean_diff": 1.237788,
+      "p_one_sided": 0.97412,
+      "n": 806
+    },
+    "share_of_overwritten_advantage_kept": null,
+    "pooled_advantage_A_known": -1.218478,
+    "materiality_eur_mwh": 1.0,
+    "weather_change_split": {
+      "n_scored_blocks_without_distance": 29,
+      "weather_change_top_third": {
+        "n_blocks": 259,
+        "k6": {
+          "R": 5.101543,
+          "A_known": 6.715058,
+          "A_overwritten": 7.221538,
+          "P_all": 7.597042,
+          "A_price": 6.923304
+        },
+        "advantage_known": -1.613515,
+        "advantage_overwritten": -2.119995,
+        "share_kept": null
+      },
+      "rest": {
+        "n_blocks": 518,
+        "k6": {
+          "R": 3.954103,
+          "A_known": 5.017654,
+          "A_overwritten": 4.821651,
+          "P_all": 7.40779,
+          "A_price": 5.960827
+        },
+        "advantage_known": -1.063551,
+        "advantage_overwritten": -0.867548,
+        "share_kept": null
+      }
+    }
+  },
+  "outcome": "G1 or G2 fails: parked or rejected by the signal that fired."
+}

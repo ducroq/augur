@@ -4,7 +4,17 @@ Dated investigation log tracking Augur's ML forecasting model performance, diagn
 
 ---
 
-## 2026-12-12 (latest) — As-of covariates: weather reaches 72h, ENTSO-E's load and wind forecasts stop at lead 23
+## 2026-12-12 (latest) — EXP-044: weather-chosen neighbour days rank worse than recent ones
+
+**Result.** The runner was frozen in `23d8210` before the read; it checks by sha256 that it reads the parquet and as-of table Step 0 read. Over t0 2026-02-01..12-08 (264-276 scored vintages per block, 806 blocks pooled), the five days whose wind and GHI forecast for the block most resemble the target's (`A_known`) have pooled k6 regret 5.69 against the shipped rule's 4.47, worse in every block (5.34/5.69/6.05 vs 4.32/4.37/4.74), DM p 0.96. G1 and G2 fail; the verdict is `rejected`.
+
+**Which alternative fired.** Alternative 1, inert as a key too. The same selection on the overwritten weather (`A_overwritten`) fails the same way (5.71, p 0.97), so the honest data is not what sinks it. On the third of blocks whose forecast weather differs most from the rule's neighbours, where weather should help most, the gap is wider: 6.72 against 5.10. This is the fifth independent negative for weather inputs in this project, and the first as a similarity key.
+
+**The level guardrail passed by a wide margin.** G4: `A_known`'s MAE is 33.1 against `R`'s 37.1 (ratio 0.89; `A_overwritten` 0.88), while it ranks worse. Read together, weather-similar days carry the price level better and the daily shape worse; that reading is an interpretation, not a test. Averaging all eligible days (`P_all`, k6 7.59) ranks worst of all, consistent with more days blurring the shape (compare EXP-043's `N7_dt`, whose edge did not survive its full population).
+
+**Consequence for R1.** The shape should come from the recent same-type days, as now; a weather term can only earn its place on the level. That is a hypothesis for EXP-046 to pre-commit, not a finding: no level-only arm was scored here.
+
+## 2026-12-12 — As-of covariates: weather reaches 72h, ENTSO-E's load and wind forecasts stop at lead 23
 
 **What was built.** `ml/data/asof.py` (R1 item A1) rebuilt the seven covariate columns as known at each daily t0 from 2025-12-01 to 2026-12-08, on sadalsuud from a separate clone at `95b3283`; only the derived tables left the host (`~/lab/augur/data/asof/`, sha256 in the manifests). No parse failures, no value from a file issued after its t0. Two availability modes: the filename stamp (EXP-044's definition) and max(stamp, first commit), which also catches EDH's `_235959_` backfills.
 

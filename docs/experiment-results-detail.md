@@ -2,7 +2,7 @@
 
 **Generated file — do not edit.** Rendered from `experiments/registry.jsonl` by `scripts/render_results.py`. Decision state is in `experiment-results.md`. Grep this file by id.
 
-Registry state: **40 entries**, rendered at `5690b12`.
+Registry state: **41 entries**, rendered at `23d8210`.
 
 ## Summary
 
@@ -48,6 +48,7 @@ Registry state: **40 entries**, rendered at `5690b12`.
 | EXP-041 | 2026-12-07 | **kept** | — | Chronos-Bolt beats the profile rule on point error on 14 live vintages, but its upper band covers 10 points worse and it ranks cheap hours worse beyond 24h: no swap |
 | EXP-042 | 2026-11-15 | **kept** | — | EXP-021a Stage 1 passes on 14 clean vintages: Chronos-Bolt zero-shot scores 19.7% better than lean LightGBM on quantile score, with better coverage on both sides |
 | EXP-043 | 2026-12-12 | parked | — | Seven day-type matches instead of five (N7_dt) passes all three pre-committed gates against the shipped profile rule, but only on the 122 blocks the four-arm population leaves; on the 270 blocks where R and N7_dt alone are defined its edge is 0.09 EUR/MWh (p 0.42) |
+| EXP-044 | 2026-12-12 | rejected | — | Weather-chosen neighbour days rank cheap hours 27% worse than the shipped rule's five most recent (k6 5.69 vs 4.47, every block, DM p 0.96), on honest known-at-t0 forecasts and on overwritten ones alike |
 
 ## EXP-001 — Initial ARF warmup baseline (pre-backfill)
 
@@ -1661,5 +1662,49 @@ Registry state: **40 entries**, rendered at `5690b12`.
 **Artifacts.** `ml/shadow/exp043_calendar_shape_level/summary.json` · `ml/shadow/exp043_calendar_shape_level/posthoc_two_arm.json` · `scripts/exp043_calendar_shape_level.py` · `scripts/exp043_posthoc_two_arm.py`
 
 **Commits.** `eddc62a` `5690b12`
+
+---
+
+## EXP-044 — Weather-chosen neighbour days rank cheap hours 27% worse than the shipped rule's five most recent (k6 5.69 vs 4.47, every block, DM p 0.96), on honest known-at-t0 forecasts and on overwritten ones alike
+
+**rejected** · 2026-12-12 · model: Similar-day analog selection on the day-type profile rule (no fitted parameters)
+
+**Hypothesis.** Pre-committed 2026-11-16 (pin 4b604d8): within the rule's day type and 56 days, the 5 days whose wind/GHI block vector is nearest the forecast for the target block (A_known, vectors known at t0) rank the cheap hours better than R. Step 0 (all blocks testable, >=0.99 coverage) passed the same day. G1 A_known k6 <= R per block; G2 DM (HAC 5) mean diff < 0, p < 0.10; G3 A_known below P_all and A_price; G4 MAE <= 1.02x R; minimum 28 scored vintages per block.
+
+**Outcome.** G1 and G2 fail: A_known is worse than R in every block and DM p is 0.96. A_overwritten fails the same way (p 0.97), so Alternative 1 fires, inert as a similarity key too, a fifth independent negative for weather in this estimator, and freshness is not the cause. The gap is larger on the third of blocks whose forecast weather differs most from R's neighbours (6.72 vs 5.10). G3 and G4 pass: A_known beats both controls, and its MAE is 11% below R's (33.1 vs 37.1, ratio 0.89) while it ranks worse. Read together, weather-similar days carry the level better and the daily shape worse; that is a hypothesis for a new entry, not a result.
+
+<details><summary>All recorded metrics (21)</summary>
+
+| metric | value |
+|---|---|
+| `scored_vintages_per_block` | {'h1_24': 276, 'h25_48': 266, 'h49_72': 264} |
+| `n_blocks_pooled` | 806 |
+| `k6_R` | 4.47088 |
+| `k6_A_known` | 5.68935 |
+| `k6_A_overwritten` | 5.70866 |
+| `k6_P_all` | 7.59171 |
+| `k6_A_price` | 6.4087 |
+| `mae_R` | 37.1299 |
+| `mae_A_known` | 33.09 |
+| `mae_A_overwritten` | 32.5961 |
+| `mae_P_all` | 37.371 |
+| `mae_A_price` | 35.2972 |
+| `k6_by_block_R` | [4.316057, 4.366101, 4.738299] |
+| `k6_by_block_A_known` | [5.343419, 5.69305, 6.047287] |
+| `G2_dm_mean_diff` | 1.21848 |
+| `G2_dm_p_one_sided` | 0.964604 |
+| `dm_overwritten_vs_R_p` | 0.97412 |
+| `G4_mae_ratio` | 0.891196 |
+| `weather_change_top_third_k6_R` | 5.10154 |
+| `weather_change_top_third_k6_A_known` | 6.71506 |
+| `all_gates_pass` | no |
+
+</details>
+
+**Caveats.** Data: training_history_2026-12-12.parquet sha256 45e7292d91cd923ce4a61ca1457c5f7b6950d7b17f2058de61a23d0d7d3fb4de; as-of asof_stamp_2026-12-12.parquet sha256 341608f008fdb80644bd296b961d4b7b27609f015407ef028ef82936589564c1 (built on sadalsuud at 95b3283). Interpretation calls fixed before the read are in the runner's docstring. Undefined rows: {'R': 0, 'A_known': 144, 'A_overwritten': 720, 'P_all': 144, 'A_price': 1800}. EXP-043 recorded 2026-12-12 is ordered before this id.
+
+**Artifacts.** `ml/shadow/exp044_weather_analogs/summary.json` · `ml/shadow/exp044_step0/summary.json` · `scripts/exp044_weather_analogs.py` · `scripts/exp044_step0.py` · `ml/data/asof.py`
+
+**Commits.** `23d8210`
 
 ---
