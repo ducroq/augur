@@ -1,0 +1,30 @@
+{
+  "population": "EXP-044 common blocks, five arms",
+  "n_blocks": 806,
+  "within_block_concordance_with_k6": {
+    "mae": {
+      "agree": 0.6049382716049383,
+      "n_pairs": 3645
+    },
+    "spearman": {
+      "agree": 0.7332228666114333,
+      "n_pairs": 3621
+    },
+    "amplitude": {
+      "agree": 0.5470507544581619,
+      "n_pairs": 3645
+    }
+  },
+  "pooled_spearman_with_k6": {
+    "mae": 0.31577680330303953,
+    "one_minus_sp": 0.6446036704396679,
+    "log_amp": 0.1288427532423482
+  },
+  "mean_amp_ratio_by_arm": {
+    "R": 1.0869721589848644,
+    "A_known": 1.0173301895502558,
+    "A_overwritten": 1.0191177034416297,
+    "P_all": 0.9788171143791281,
+    "A_price": 0.9928426538970251
+  }
+}

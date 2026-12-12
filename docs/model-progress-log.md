@@ -4,7 +4,15 @@ Dated investigation log tracking Augur's ML forecasting model performance, diagn
 
 ---
 
-## 2026-12-12 (latest) — EXP-044: weather-chosen neighbour days rank worse than recent ones
+## 2026-12-12 (latest) — Metric audit: Spearman tracks cheap-hour regret, MAE weakly, amplitude not at all (R1 B3)
+
+**What was measured.** `scripts/r1_metric_audit.py`, descriptive and never a gate, on EXP-044's population after its gated read: five arms on the same 806 blocks. Within a block, when one arm has the higher Spearman, it also has the lower k6 regret in 73% of 3,621 arm pairs; lower MAE agrees in 60% of 3,645, an amplitude ratio closer to 1 in 55%. Pooled over blocks and arms, k6 regret has rank correlation 0.64 with 1 − Spearman, 0.32 with MAE and 0.13 with the amplitude gap.
+
+**Limit.** All five arms are profile variants with mean amplitude ratios between 0.98 and 1.09, so this population cannot show what amplitude does for a forecast that flattens the day, as LightGBM does. EXP-045, if written, has to answer that on LightGBM's own vintages.
+
+**Use.** Spearman per block is the better secondary metric for future entries' reporting; MAE stays the level guardrail (ADR-007). Nothing pinned changes.
+
+## 2026-12-12 — EXP-044: weather-chosen neighbour days rank worse than recent ones
 
 **Result.** The runner was frozen in `23d8210` before the read; it checks by sha256 that it reads the parquet and as-of table Step 0 read. Over t0 2026-02-01..12-08 (264-276 scored vintages per block, 806 blocks pooled), the five days whose wind and GHI forecast for the block most resemble the target's (`A_known`) have pooled k6 regret 5.69 against the shipped rule's 4.47, worse in every block (5.34/5.69/6.05 vs 4.32/4.37/4.74), DM p 0.96. G1 and G2 fail; the verdict is `rejected`.
 
