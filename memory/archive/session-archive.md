@@ -5,6 +5,14 @@
      Moved out of memory/MEMORY.md 2026-09-06 — it is history, not current state,
      and the index is read at every session start. Nothing here was edited. -->
 
+## Closed 2026-12-12
+
+Ask: R1 research programme (as-of table, EXP-043/044 run, B3, EXP-045/046 drafted and reviewed by Codex, Fable and Vibe, EXP-046 input built), two wrap-ups with pruning. Record: `docs/model-progress-log.md` 2026-12-12, `docs/research-programme-r1.md`, augur#50.
+
+Moved unedited from `memory/MEMORY.md` Current state on 2026-12-12:
+- Model-class record: **EXP-041 (2026-12-07): the FM beats the profile rule on MAE, loses on upper-band coverage and on k6 regret beyond 24h; no swap**. The FM wins (EXP-021), but quote EXP-036's halving beside it. Fresh vintages: EXP-038 −21.5% QS vs `lean` (early read), EXP-042 −19.7% (the formal Stage 1, passed); feasible on sadalsuud (EXP-039).
+- Framework: **Declined**: `savepoint`'s project-file row and `## Savepoint` block (#363): `/curate` covers the session end here and the auto-loaded set is being thinned; revisit if a mid-day handoff is needed.
+
 ## Closed 2026-12-07
 
 Ask: infra's message (sadalsuud on Ubuntu 26.04.1, venv broken, timers paused), then "continue", "fix it all", wrap-up with pruning. Threads:

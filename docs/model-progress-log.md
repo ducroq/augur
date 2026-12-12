@@ -4,7 +4,17 @@ Dated investigation log tracking Augur's ML forecasting model performance, diagn
 
 ---
 
-## 2026-12-12 (latest) — Metric audit: Spearman tracks cheap-hour regret, MAE weakly, amplitude not at all (R1 B3)
+## 2026-12-12 (latest) — EXP-045/046 drafted and reviewed; EXP-046's input built at production's information time
+
+**What changed.** Both drafts are in `docs/experiment-drafts.md`, unpinned, awaiting the engineer's read (augur#50). Codex, Fable and Vibe reviewed them. The finding that mattered: production labels `t0` about 18 hours after the run that makes the forecast, so weather read at `t0` is about a day fresher than deployment has (Fable, measured on the as-of table). EXP-046 now reads weather as known at `t0 − 24h`.
+
+**Input.** `ml/data/asof.py` gained `--horizon-hours` (`c474670`). The 96-hour commit-availability table was built on sadalsuud (`asof_commit_h96_2026-12-12.parquet`, sha256 `cabced38…`). It equals the 72-hour build on all 2,825,134 shared rows. Step 0 at `t0 − 24h`, run as a feasibility pre-check before the pin with no outcome read, covers 0.977 / 0.971 / 0.965 of 311 vintages per block (`ml/shadow/exp046_step0/summary.json`).
+
+**Not changed.** Production, the dashboard and every pinned entry.
+
+---
+
+## 2026-12-12 — Metric audit: Spearman tracks cheap-hour regret, MAE weakly, amplitude not at all (R1 B3)
 
 **What was measured.** `scripts/r1_metric_audit.py`, descriptive and never a gate, on EXP-044's population after its gated read: five arms on the same 806 blocks. Within a block, when one arm has the higher Spearman, it also has the lower k6 regret in 73% of 3,621 arm pairs; lower MAE agrees in 60% of 3,645, an amplitude ratio closer to 1 in 55%. Pooled over blocks and arms, k6 regret has rank correlation 0.64 with 1 − Spearman, 0.32 with MAE and 0.13 with the amplitude gap.
 
