@@ -18,6 +18,9 @@ own file under `docs/` and are linked here.
 
 ## Topic deep-dives
 
+- [Multi-day EPF state of the art: fundamentals, decisions, FMs with covariates](epf-sota-review-2026-12.md) (2026-12-12)
+  — three passes, mostly abstracts; inputs must be as at the cut-off; keep the shape, adjust the level;
+    Chronos-2 is the licensable covariate FM; TabPFN-3 and TimesFM 3.0 non-commercial. Candidate experiments 0a-4.
 - [Foundation models for EPF — Lipiecki & Weron 2026](foundation-models-epf-literature-review.md) (2026-10-29)
   — tabular FM (TabPFN) with covariates beats TS FMs and EPF benchmarks
     day-ahead; accuracy ≠ trading profit; input to EXP-040 and EXP-028a review.
@@ -49,6 +52,10 @@ own file under `docs/` and are linked here.
 
 ### Similar-day and analog methods
 
+- Beran, Vogler & Weber (2021), HEMF WP 02/2021 — fundamental + autoregressive hybrid, DE D+1..D+7; the
+  fundamental model alone swings too little. Alfalah (2026), arXiv:2610.25389 — wrong weather-run choice
+  shifts apparent accuracy -9% to +24%. Deep-dive: `epf-sota-review-2026-12.md`.
+
 Added 2026-11-16 for EXP-043 and EXP-044. **Read from search snippets and
 secondary citations only; none of these was read in full.** Verify before
 citing outside the repo.
@@ -73,6 +80,11 @@ citing outside the repo.
 
 ### Foundation models for EPF
 
+- EnergyBench (2026). arXiv:2611.07784. — ten FMs live 32 days, six zones incl. NL, next day; covariates
+  cut price error 15-34%. Pan & Ezzat (2026), arXiv:2607.02623 — Chronos-2 + covariates, median ensemble
+  with CING-LEAR. FETS (2026), arXiv:2604.22328 — per-series Chronos-2 fine-tuning hurts. Deep-dive:
+  `epf-sota-review-2026-12.md`.
+
 Deep-dive: [`foundation-models-epf-literature-review.md`](foundation-models-epf-literature-review.md).
 
 - Lipiecki & Weron (2026). "Foundation models for electricity price
@@ -92,6 +104,10 @@ Deep-dive: [`foundation-models-epf-literature-review.md`](foundation-models-epf-
   economic evaluation of probabilistic EPF.
 
 ### Proper scoring rules and metric theory
+
+- Maciejowska, Lipiecki & Uniejewski (2026), arXiv:2511.13616 — MAE/RMSE weakly linked to battery income;
+  dispersion and association track it. Elmachtoub & Grigas (2022), SPO+. Deep-dive:
+  `epf-sota-review-2026-12.md`.
 
 - Gneiting & Raftery (2007). "Strictly proper scoring rules, prediction,
   and estimation." *JASA* 102: 359-378. — CRPS, interval score, the
