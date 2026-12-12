@@ -2,7 +2,7 @@
 
 Pre-commitments that have not been run and are not next, moved here from `docs/experiment-backlog.md` on 2026-11-16 to keep the backlog short. They are still open. Rules and the list of open entries are in `docs/experiment-backlog.md`.
 
-Every section below is byte-identical to its pre-commit revision, and `scripts/audit_registry.py` check 5 proves it: the baseline comes from the backlog at the pinned revision and the current text from here. **Nothing in a section may change.** To pick an entry up, move its section back to the backlog unedited; an addendum moves with its entry and stays below it. Where a section says "this file", it means the backlog, where it was written; the promotion rule it cites is in the backlog's preamble.
+Every section below is byte-identical to its pre-commit revision, and `scripts/audit_registry.py` check 5 proves it: the baseline comes from the backlog at the pinned revision and the current text from here. **Nothing in a section may change.** To pick an entry up, move its section back to the backlog unedited; an addendum moves with its entry and stays below it. Where a section says "this file", it means the backlog, where it was written; the promotion rule it cites is in `docs/archive/experiment-backlog-preamble-2026-12-12.md` since 2026-12-12.
 
 Moved with them, from the backlog preamble as it stood on 2026-11-16:
 
