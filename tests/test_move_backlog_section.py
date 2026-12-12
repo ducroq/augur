@@ -97,3 +97,56 @@ def test_a_cut_that_loses_the_preamble_writes_nothing(tmp_path, monkeypatch):
     with pytest.raises(SystemExit):
         mbs.move(root, "EXP-901", "run")
     assert {k: (root / p).read_text() for k, p in mbs.HOMES.items()} == snapshot
+
+
+def test_an_addendum_id_is_refused(tmp_path):
+    root = make(tmp_path, PRE, "# P\n\n---\n\n" + B + "\n\n---\n\n" + ADD + "\n", "# R\n")
+    with pytest.raises(SystemExit):
+        mbs.move(root, "EXP-902/addendum-2026-10-29", "run")
+
+
+def test_a_draft_moves_to_the_backlog(tmp_path):
+    root = make(tmp_path, PRE, "# P\n", "# R\n")
+    (root / mbs.DRAFTS).write_text("# Drafts\n\nIntro.\n\n---\n\n" + A + "\n\n---\n\n" + B + "\n")
+    before = method_sections((root / mbs.DRAFTS).read_text())
+    mbs.move(root, "EXP-901", "backlog")
+    assert sections(root)["backlog"]["EXP-901"] == before["EXP-901"]
+    assert "EXP-901" not in method_sections((root / mbs.DRAFTS).read_text())
+    assert method_sections((root / mbs.DRAFTS).read_text())["EXP-902"] == before["EXP-902"]
+
+
+def test_a_fenced_heading_is_refused(tmp_path):
+    fenced = A + "\n\n```\n## EXP-999 not a heading\n```\n"
+    root = make(tmp_path, PRE + "\n---\n\n" + fenced, "# P\n", "# R\n")
+    with pytest.raises(SystemExit):
+        mbs.move(root, "EXP-901", "run")
+
+
+def test_a_literal_dash_suffix_survives(tmp_path):
+    odd = "## EXP-904 — odd\n\nA line ending in literal suffix---"
+    root = make(tmp_path, PRE + "\n---\n\n" + odd + "\n", "# P\n", "# R\n")
+    mbs.move(root, "EXP-904", "run")
+    assert "literal suffix---" in (root / mbs.HOMES["run"]).read_text()
+
+
+def test_a_stray_addendum_is_refused(tmp_path):
+    root = make(tmp_path, PRE + "\n---\n\n" + B + "\n", "# P\n\n---\n\n" + ADD + "\n", "# R\n")
+    with pytest.raises(SystemExit):
+        mbs.move(root, "EXP-902", "run")
+
+
+def test_a_failed_second_write_restores_both(tmp_path, monkeypatch):
+    root = make(tmp_path, PRE + "\n---\n\n" + A + "\n", "# P\n", "# R\n")
+    snapshot = {k: (root / p).read_text() for k, p in mbs.HOMES.items()}
+    real, calls = mbs._write, []
+
+    def flaky(p, t):
+        calls.append(p)
+        if len(calls) == 2:
+            raise OSError("disk full")
+        real(p, t)
+    monkeypatch.setattr(mbs, "_write", flaky)
+    with pytest.raises(OSError):
+        mbs.move(root, "EXP-901", "run")
+    assert calls[0].name == "experiment-backlog-run.md"  # destination first
+    assert {k: (root / p).read_text() for k, p in mbs.HOMES.items()} == snapshot
