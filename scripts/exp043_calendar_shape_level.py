@@ -374,7 +374,7 @@ def main() -> None:
     last_t0 = history.index.max().floor("D") + pd.Timedelta(hours=23)
     while not all(last_t0 + pd.Timedelta(hours=h) in present for h in range(1, HORIZON_HOURS + 1)):
         last_t0 -= pd.Timedelta(days=1)
-    b_t0 = list(pd.date_range(f"{STAGE_B_START} 23:00", last_t0, freq="D", tz="UTC"))
+    b_t0 = list(pd.date_range(pd.Timestamp(f"{STAGE_B_START} 23:00", tz=last_t0.tz), last_t0, freq="D"))
     b_df = build_rows(parquet, b_t0)
     b_scores, b_rows = score_common(b_df, ARMS)
     stage_b = summarise(b_scores, b_rows, ARMS)
