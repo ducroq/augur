@@ -8,7 +8,7 @@ Dated investigation log tracking Augur's ML forecasting model performance, diagn
 
 **What was measured.** `scripts/r1_metric_audit.py`, descriptive and never a gate, on EXP-044's population after its gated read: five arms on the same 806 blocks. Within a block, when one arm has the higher Spearman, it also has the lower k6 regret in 73% of 3,621 arm pairs; lower MAE agrees in 60% of 3,645, an amplitude ratio closer to 1 in 55%. Pooled over blocks and arms, k6 regret has rank correlation 0.64 with 1 − Spearman, 0.32 with MAE and 0.13 with the amplitude gap.
 
-**Limit.** All five arms are profile variants with mean amplitude ratios between 0.98 and 1.09, so this population cannot show what amplitude does for a forecast that flattens the day, as LightGBM does. EXP-045, if written, has to answer that on LightGBM's own vintages.
+**Limit.** All five arms are profile variants with mean amplitude ratios between 0.98 and 1.09, so this population cannot show what amplitude does for a forecast that flattens the day, as LightGBM does. It need not: `score_block` depends only on the order of the hours, so a flat forecast ranks exactly as it would rescaled (found while drafting EXP-045). The amplitude gap tracks regret only as far as it travels with a wrong order. EXP-045 therefore asks whether LightGBM's ordering adds to the profile's.
 
 **Use.** Spearman per block is the better secondary metric for future entries' reporting; MAE stays the level guardrail (ADR-007). Nothing pinned changes.
 

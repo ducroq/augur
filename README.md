@@ -1,25 +1,25 @@
 # Augur
 
-Energy price forecasting platform for the Netherlands. Combines data from 18+ APIs with online machine learning to forecast electricity prices 48 hours ahead.
+Energy price forecasting platform for the Netherlands. Combines data from 18+ APIs to forecast day-ahead electricity prices 72 hours ahead, judged on how well it ranks the cheap hours.
 
 **Live dashboard**: https://energy.jeroenveen.nl/
 
 ```
 energyDataHub (18+ APIs)          Augur ML Pipeline              Dashboard
 ┌──────────────────────┐    ┌─────────────────────────┐    ┌──────────────────┐
-│ ENTSO-E, EnergyZero  │    │ Feature engineering      │    │ Hugo + Plotly.js │
-│ EPEX, TenneT, NED    │───>│ River ARF (online)       │───>│ 5-tab dashboard  │
-│ Weather, Grid, Gas   │    │ Daily learn + forecast   │    │ Netlify CDN      │
+│ ENTSO-E, EnergyZero  │    │ EDH → training parquet   │    │ Hugo + Plotly.js │
+│ EPEX, TenneT, NED    │───>│ Day-type profile rule    │───>│ 4-tab dashboard  │
+│ Weather, Grid, Gas   │    │ + LightGBM, FM shadows   │    │ Netlify CDN      │
 └──────────────────────┘    └─────────────────────────┘    └──────────────────┘
 ```
 
 ## Features
 
-- **48-hour price forecast** with confidence bands, updated daily
+- **72-hour price forecast** (day-type profile rule, ADR-009) with bands from its own recent errors, updated daily
 - **Wholesale + consumer pricing**: auto-derived surcharge from EZ/ENTSO-E overlap
 - **Live data**: Energy Zero real-time prices refresh every 10 minutes
-- **Continuous learning**: River ARFRegressor improves daily as new prices arrive
-- **5 dashboard tabs**: Prices, Weather, Grid, Market, Model
+- **Shadow models**: LightGBM-Quantile + CQR and Chronos-Bolt run nightly and are scored on cheap-hour regret; River ARF left the job 2026-12-12
+- **4 dashboard tabs**: Prices, Weather, Grid, Market
 - **Secure pipeline**: AES-CBC-256 encryption with HMAC-SHA256 verification
 
 ## Quick Start
@@ -27,7 +27,8 @@ energyDataHub (18+ APIs)          Augur ML Pipeline              Dashboard
 ```bash
 git clone https://github.com/ducroq/augur.git
 cd augur
-pip install -r requirements.txt
+scripts/bootstrap_venv.sh --dev   # ./.venv from requirements.lock
+source .venv/bin/activate
 npm install
 
 # Set encryption keys
@@ -50,11 +51,10 @@ hugo server -D
 ```
 augur/
 ├── ml/                          # ML forecasting pipeline
-│   ├── features/online_features.py  # Shared feature builder
-│   ├── training/warmup.py       # Historical replay through River ARF
+│   ├── shadow/                  # Production: profile rule, LightGBM, FM, eval, regret
 │   ├── data/consolidate.py      # energyDataHub → training parquet
-│   ├── update.py                # Daily entry point: learn + forecast
-│   └── models/                  # Trained model + state
+│   ├── data/asof.py             # Research (R1): covariates as known at each forecast time
+│   └── models/                  # Model state
 ├── layouts/                     # Hugo templates
 ├── static/
 │   ├── js/modules/              # Modular ES6 dashboard
@@ -67,7 +67,7 @@ augur/
 ├── scripts/                     # Build + cron scripts
 ├── decrypt_data_cached.py       # Production decryption
 ├── netlify.toml                 # Build pipeline
-└── CLAUDE.md                    # Agent context (agent-ready-projects v1.3.2)
+└── CLAUDE.md                    # Agent context
 ```
 
 ## Related Projects
