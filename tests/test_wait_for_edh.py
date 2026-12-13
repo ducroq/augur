@@ -87,36 +87,7 @@ class Hub:
         sc.write_text("#!/usr/bin/env bash\necho '%s'\n" % timeout_value)
         sc.chmod(0o755)
 
-    def stub_issue_api(self, mode):
-        """Point the probe at a local fixture instead of api.github.com.
-
-        `mode` picks what EDH's alert job would look like right now:
-          "tonight"   an open publish-failure issue opened while we wait
-          "yesterday" one still open from a previous night (EDH only closes it
-                      on the next successful publish) -- must NOT count
-          "none"      no open issues
-          "malformed" a 200 whose body is not what we expect
-          "broken"    the read fails outright (offline, DNS, non-200)
-        """
-        fixture = self.augur / "issues.json"
-        now = dt.datetime.now(dt.timezone.utc)
-        if mode == "broken":
-            self.api_url = "file://" + str(self.augur / "does-not-exist.json")
-            return
-        if mode == "malformed":
-            fixture.write_text('{"message":"rate limit exceeded"}')
-        elif mode == "none":
-            fixture.write_text("[]")
-        else:
-            when = now + dt.timedelta(minutes=2) if mode == "tonight" \
-                else now - dt.timedelta(days=1)
-            fixture.write_text(json.dumps([{
-                "number": 70,
-                "created_at": when.strftime("%Y-%m-%dT%H:%M:%SZ"),
-            }]))
-        self.api_url = "file://" + str(fixture)
-
-    def run(self, max_wait=2, poll=1, issue_poll_every=0, env_extra=None):
+    def run(self, max_wait=2, poll=1, env_extra=None):
         # An operator's exported EDH_* knob must not leak into a test of a default.
         env = {k: v for k, v in os.environ.items() if not k.startswith("EDH_")}
         env.update({
@@ -124,9 +95,6 @@ class Hub:
             "AUGUR_DIR": str(self.augur),
             "EDH_MAX_WAIT_SEC": str(max_wait),
             "EDH_POLL_SEC": str(poll),
-            # OFF unless a test opts in. The probe reads the real GitHub API,
-            # and no unit test may depend on ducroq/energydatahub's live issues.
-            "EDH_ISSUE_POLL_EVERY": str(issue_poll_every),
             # Each sampled publish costs a `git show` plus a python3 start, and
             # the gate samples on every invocation. 3 is enough for a median
             # and keeps this file from dominating the suite's runtime.
@@ -142,8 +110,6 @@ class Hub:
         })
         if getattr(self, "bin", None):
             env["PATH"] = f"{self.bin}:{env['PATH']}"
-        if getattr(self, "api_url", None):
-            env["EDH_FAILURE_API_URL"] = self.api_url
         env.update(env_extra or {})
         return subprocess.run(["bash", str(SCRIPT)], env=env,
                               capture_output=True, text=True, timeout=90)
@@ -362,123 +328,6 @@ class TestUnitTimeoutCap:
         r = h.run(max_wait=2)
         assert "capping deadline" not in r.stdout
         assert "READY" in r.stdout
-
-
-class TestUpstreamFailureSignal:
-    """The gate can tell "EDH is late" from "EDH has failed" (2026-09-10).
-
-    EDH's alert job opens one `publish-failure` issue when a publish fails and
-    closes it on the next success. Without reading it, the 2026-09-09 failure
-    (issue opened 19:13 UTC) left this gate polling blind until its 03:00
-    deadline, after which the run retrained on an unchanged parquet and
-    republished a byte-identical vintage over a still-evaluable one.
-    """
-
-    def test_failure_reported_while_waiting_ends_the_wait_early(self, tmp_path):
-        h = Hub(tmp_path)
-        history(h)
-        h.seed("2026-09-08T19:15:52+00:00")
-        h.stub_issue_api("tonight")
-        r = h.run(max_wait=30, poll=1, issue_poll_every=1)
-        assert r.returncode == 0
-        assert "UPSTREAM FAILED" in r.stdout
-        assert "ducroq/energydatahub#70" in h.marker
-        assert "ALARM: EDH publish FAILED upstream" in h.marker
-
-    def test_it_gives_up_well_before_the_deadline(self, tmp_path):
-        """The point is the hours saved, so prove it did not just run out."""
-        h = Hub(tmp_path)
-        history(h)
-        h.seed("2026-09-08T19:15:52+00:00")
-        h.stub_issue_api("tonight")
-        r = h.run(max_wait=30, poll=1, issue_poll_every=1)
-        assert "DEADLINE reached" not in r.stdout
-
-    def test_consumed_marker_is_not_advanced_on_an_upstream_failure(self, tmp_path):
-        """The recovery publish must still be acceptable to the next run."""
-        h = Hub(tmp_path)
-        history(h)
-        h.seed("2026-09-08T19:15:52+00:00")
-        h.stub_issue_api("tonight")
-        h.run(max_wait=30, poll=1, issue_poll_every=1)
-        assert h.consumed == "2026-09-08T19:15:52+00:00"
-
-    def test_an_issue_still_open_from_a_previous_night_does_not_count(self, tmp_path):
-        """The regression this signal could most easily cause.
-
-        EDH closes the issue only on the next successful publish, so one is
-        routinely still open at 16:30 while tonight's run -- deferred by GitHub
-        to 17:50-19:30 -- has not started. Treating that as tonight's verdict
-        would abandon the wait before EDH had a chance to publish at all.
-        """
-        h = Hub(tmp_path)
-        history(h)
-        h.seed("2026-09-08T19:15:52+00:00")
-        h.stub_issue_api("yesterday")
-        r = h.run(max_wait=3, poll=1, issue_poll_every=1)
-        assert r.returncode == 0
-        assert "UPSTREAM FAILED" not in r.stdout
-        assert "DEADLINE reached" in r.stdout
-        assert "EDH publish FAILED upstream" not in h.marker
-
-    def test_a_good_publish_still_wins_over_an_open_failure_issue(self, tmp_path):
-        h = Hub(tmp_path)
-        history(h)
-        h.seed("2026-08-01T00:00:00+00:00")
-        h.publish("2026-09-10T18:20:00+00:00", NORMAL)
-        h.stub_issue_api("tonight")
-        r = h.run(max_wait=30, poll=1, issue_poll_every=1)
-        assert "READY" in r.stdout
-        assert "UPSTREAM FAILED" not in r.stdout
-        assert h.consumed == "2026-09-10T18:20:00+00:00"
-
-    def test_broken_gh_changes_nothing(self, tmp_path):
-        """No auth, no network, rate limited -- all must fall through to the
-        deadline exactly as before. The probe may only ever END a wait early."""
-        h = Hub(tmp_path)
-        history(h)
-        h.seed("2026-09-08T19:15:52+00:00")
-        h.stub_issue_api("broken")
-        r = h.run(max_wait=3, poll=1, issue_poll_every=1)
-        assert r.returncode == 0
-        assert "UPSTREAM FAILED" not in r.stdout
-        assert "DEADLINE reached" in r.stdout
-
-    def test_no_open_issues_changes_nothing(self, tmp_path):
-        h = Hub(tmp_path)
-        history(h)
-        h.seed("2026-09-08T19:15:52+00:00")
-        h.stub_issue_api("none")
-        r = h.run(max_wait=3, poll=1, issue_poll_every=1)
-        assert "UPSTREAM FAILED" not in r.stdout
-        assert "DEADLINE reached" in r.stdout
-
-    def test_the_probe_can_be_disabled_outright(self, tmp_path):
-        h = Hub(tmp_path)
-        history(h)
-        h.seed("2026-09-08T19:15:52+00:00")
-        h.stub_issue_api("tonight")
-        r = h.run(max_wait=3, poll=1, issue_poll_every=0)
-        assert "UPSTREAM FAILED" not in r.stdout
-        assert "DEADLINE reached" in r.stdout
-
-    def test_a_non_json_response_changes_nothing(self, tmp_path):
-        """A rate-limit body is a 200 that is not a list -- must not parse."""
-        h = Hub(tmp_path)
-        history(h)
-        h.seed("2026-09-08T19:15:52+00:00")
-        h.stub_issue_api("malformed")
-        r = h.run(max_wait=3, poll=1, issue_poll_every=1)
-        assert r.returncode == 0
-        assert "UPSTREAM FAILED" not in r.stdout
-        assert "DEADLINE reached" in r.stdout
-
-    def test_the_probe_needs_no_external_binary(self, tmp_path):
-        """Regression: the first cut shelled out to `gh`, which is not installed
-        on sadalsuud, so the probe silently no-opped in production."""
-        body = SCRIPT.read_text()
-        assert "gh issue list" not in body
-        assert "command -v gh" not in body
 
 
 class TestExpectationDoesNotDecay:
@@ -737,7 +586,7 @@ class TestFreshnessContract:
         env.update({
             "DATAHUB_DIR": str(h.hub), "AUGUR_DIR": str(h.augur),
             "EDH_MAX_WAIT_SEC": "20", "EDH_POLL_SEC": "1",
-            "EDH_ISSUE_POLL_EVERY": "0", "EDH_SAMPLE_N": "3",
+            "EDH_SAMPLE_N": "3",
             "PATH": f"{h.bin}:{os.environ['PATH']}",
             **self.FRESH,
         })

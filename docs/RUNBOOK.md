@@ -49,7 +49,7 @@ Thinned 2026-11-10. Each row's history and incident dates are in `docs/archive/r
 | Symptom | Likely cause | Fix |
 |---------|-------------|-----|
 | `[ALARM: t0 stale <date>]` | No usable EDH publish by the gate's 05:00 UTC deadline, so the run used yesterday's data (fail-open by design). | Nothing in Augur. Collection runs on sadalsuud: the checks are in `memory/upstream-edh.md`. |
-| `[ALARM: EDH publish FAILED upstream — repo#N]` | A GitHub run of EDH failed while the gate waited. Since 2026-12-11 only a manual run can cause it (augur#49). | Nothing in Augur; the issue number is the diagnosis. |
+| `[ALARM: EDH publish FAILED upstream — repo#N]` | Retired 2026-12-13 (augur#49): the gate's publish-failure probe is gone, so this marker is no longer emitted. It can still appear in commits before that date. | Nothing in Augur; the issue number is the diagnosis. |
 | `[ALARM: EDH gate timeout — <reason>]`, or the run ends near 05:00 UTC instead of ~05:02 Dutch time | No report newer than the last consumed, for this slot, at full size (a pre-auction publish carries 96 of 192). Since 2026-12-10 a short or stale publish ends here too: the holds outlast the window (augur#49). | `logs/daily_update.log` has the per-poll reason; `logs/.edh_gate_state` the last consumed report. |
 | `[ALARM: EDH entsoe short N/M accepted after Nh]` | The primary feed published short and nothing fuller came within the hold. Degraded, not lost. | Nothing in Augur (EDH #74). `EDH_SHORT_HOLD_HOURS` tunes the wait. |
 | `[NOTE: EDH <feed> short at publish N/M]` | A secondary feed (`load_forecast`) came in short. Not a fault. | Nothing. If it costs a feature row, `[ALARM: t0 held back Nh — <feeds> short]` says so on the same subject. |

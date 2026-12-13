@@ -19,10 +19,7 @@ Direction: judge forecasters on cheap-hour regret per horizon block (`docs/hypot
    - Reviewed a third time on 2026-12-12 (Codex, Fable, Vibe). EXP-046 now reads weather as known at `t0 − 24h`, production's information time, Its input is built: the 96-hour commit-availability table (`asof_commit_h96_2026-12-12.parquet`, flag added in `c474670`). Its Step 0 pre-check passes, at 0.98 / 0.97 / 0.96 coverage per block.
    - After the engineer's OK (or edits), move each section to the backlog with `scripts/move_backlog_section.py <id> --to backlog`, pin it in `PRECOMMIT_REV_BY_ID` in the next commit, write and commit each runner before its read, then run it on situla.
 2. **CQR live check** (augur#19): read at 28 fully realised vintages, about 2026-12-16 (25 on 12-13), with `.venv/bin/python scripts/cqr_live_check.py` (rebuilds from git snapshots; written 12-13). The first vintage is t0 2026-11-07 22:00 (run ddb5019), not 11-06: that one came from the pre-fix run. Disclose in the read: the interim pooled band, 0.763 at 25 vintages, was seen on 12-13 while testing the script.
-3. **augur#49 on a night of its own**:
-   - the dead `publish-failure` probe;
-   - the GitHub-era header of `wait_for_edh.sh`;
-   - the systemd unit's Description and `alert.conf` comment still name ARF.
+3. **augur#49 leftovers** (the probe, the header and the ARF unit text went on 2026-12-13): rerun after the gate consumed its report, heartbeat threshold (~12h), and the holds outlasting the 1-2h window. These change gate behaviour: one night each, with a review.
 4. **augur#48, then the FM read** at 28 vintages (about 12-21), on the [2026-10-28] criterion, with the bar unchanged. augur#48 first needs three things: the 28-vintage count (the counter stops at 14 until then), a committed script for the regret read, and the SE definition. A pass reopens EXP-028a. Once read, write EXP-047 (Chronos-2 with as-of covariates) and later EXP-048 (ensemble).
 5. **EDH**:
    - 14-slot read on 2026-12-25 (`docs/hypothesis-log.md` [2026-12-11]);

@@ -22,7 +22,7 @@
 
 <!-- verify: grep -q "t0_short_feeds" ml/shadow/update_shadow.py && grep -q "t0 held back" scripts/daily_update.sh && echo "hold-back alarm still the only span detector on this side" || exit 1 -->
 
-**The gate's `publish-failure` probe is now dead weight**: a failed collection on sadalsuud opens no GitHub issue, so `upstream_publish_failed` in `wait_for_edh.sh` can fire only on a manual GitHub run. Retire it: augur#49.
+**The gate's `publish-failure` probe was retired 2026-12-13 (augur#49)**: a failed collection on sadalsuud opens no GitHub issue, so `upstream_publish_failed` in `wait_for_edh.sh` could fire only on a manual GitHub run.
 
 ## Standing cautions
 
