@@ -12,7 +12,7 @@ pre-commitment record has none of its own.
 
 | Tier | File patterns | Depth |
 |------|-------------|-------|
-| **HIGH** | `.gitignore`, `/netlify.toml`, `/hugo.toml`, `/requirements.lock`, `/requirements.txt`, `/requirements-netlify.txt`, `/decrypt_data_cached.py`, `utils/secure_data_handler.py`, `scripts/*.sh`, `scripts/notify_email.py`, `scripts/systemd/**`, `scripts/audit_registry.py`, `scripts/render_results.py`, `ml/shadow/*.py`, `ml/data/consolidate.py`, `ml/update.py`, `static/js/**`, `layouts/**`, `experiments/registry.jsonl`, `docs/experiment-backlog.md`, `docs/archive/experiment-backlog-run.md`, `docs/archive/experiment-backlog-parked.md`, `docs/hypothesis-log.md`, `docs/experiment-results.md`, `docs/experiment-results-detail.md`, `.claude/review-profile.md` | Full battery (3-4 lenses) |
+| **HIGH** | `.gitignore`, `/netlify.toml`, `/hugo.toml`, `/requirements.lock`, `/requirements.txt`, `/requirements-netlify.txt`, `/decrypt_data_cached.py`, `utils/secure_data_handler.py`, `scripts/*.sh`, `scripts/notify_email.py`, `scripts/systemd/**`, `scripts/audit_registry.py`, `scripts/render_results.py`, `ml/shadow/*.py`, `ml/data/consolidate.py`, `static/js/**`, `layouts/**`, `experiments/registry.jsonl`, `docs/experiment-backlog.md`, `docs/archive/experiment-backlog-run.md`, `docs/archive/experiment-backlog-parked.md`, `docs/hypothesis-log.md`, `docs/experiment-results.md`, `docs/experiment-results-detail.md`, `.claude/review-profile.md` | Full battery (3-4 lenses) |
 | **MEDIUM** | `ml/**`, `scripts/**`, `tests/**`, `utils/**`, `static/**`, `content/**`, `config/**`, `experiments/**`, `.github/**`, `/requirements*.txt`, `/package*.json`, `docs/decisions/**`, `docs/RUNBOOK.md`, `/CLAUDE.md` | Two lenses (adversarial + doc-accuracy) |
 | **LOW** | `memory/**`, `docs/**`, `/README.md`, `/LICENSE` | One lens (adversarial) |
 
@@ -54,7 +54,7 @@ MEDIUM. A hand edit to them is a carve-out below.
 - `scripts/heartbeat_check.sh`, `scripts/alert_failure.sh`, `scripts/notify_email.py`,
   `scripts/systemd/**`: a dead unit, a missed commit (>20h), a disabled timer, an unpushed
   commit or an ALARM marker each produce an alert.
-- `ml/shadow/*.py`, `ml/data/consolidate.py`, `ml/update.py`: train/validation/test splits are
+- `ml/shadow/*.py`, `ml/data/consolidate.py`: train/validation/test splits are
   temporal, never random. `t0` comes from `latest_feasible_t0`. The forecast JSON keeps the
   fields `static/js/**` reads.
 - `static/js/**`, `layouts/**`: times are rendered with `Intl.DateTimeFormat` and

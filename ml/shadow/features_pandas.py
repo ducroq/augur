@@ -1,6 +1,6 @@
 """Vectorized feature builder for the EXP-009 shadow backtest.
 
-Pandas equivalent of `ml.features.online_features.OnlineFeatureBuilder`. Produces
+Pandas equivalent of ARF's `OnlineFeatureBuilder` (`ml/features/online_features.py`, deleted 2026-12-13; last at 79d9ace). Produces
 the same 24 columns from a UTC-indexed hourly DataFrame containing
 `price_eur_mwh` and the three exogenous columns. All lag/rolling features are
 shifted by one row before computation so feature[t] depends only on prices

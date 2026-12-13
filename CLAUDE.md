@@ -17,7 +17,7 @@ Energy price forecasting platform for the Netherlands. Combines data from 18+ AP
 | **Stuck or debugging something weird** | `memory/gotcha-log.md` (Promoted patterns + open entries; resolved ones in `memory/archive/`); log a fix when found. EDH publish late, short or missing → `memory/upstream-edh.md`. Already done? → `memory/archive/session-archive.md`. |
 | **Anything touching experiments or model work** | `docs/experiment-results.md` **Decision state**: closed / live / standing evidence, generated from the registry by `scripts/render_results.py` (never hand-edit; per-experiment detail is in `experiment-results-detail.md`, grep by id). Then `memory/model-class-findings.md`, which **opens with the EXP-036 correction that rescales every effect size here**. Log or cite → `experiments/registry.jsonl` (schema in `experiments/README.md`). Next experiment → `docs/experiment-backlog.md`. |
 | **⚠️ Before quoting any effect size** | augur#29: production `p50` doesn't reliably beat a seasonal-naive floor, and against EXP-036's profile floor it sits at **−12.4%** offline (verdict confirmed 2026-11-06). Every other metric here is *relative*. |
-| **ML features, training, forecast logic** | `ml/shadow/` (production). ARF-era code (`ml/features/`, `ml/training/`, `ml/update.py`) no longer runs; its history → `docs/river-arf-retrospective.md`, `memory/archive/ml-decisions.md`. Any pipeline/model change → a dated entry in `docs/model-progress-log.md`. |
+| **ML features, training, forecast logic** | `ml/shadow/` (production). ARF code was deleted 2026-12-13 (last at `79d9ace`); its history → `docs/river-arf-retrospective.md`, `memory/archive/ml-decisions.md`. Any pipeline/model change → a dated entry in `docs/model-progress-log.md`. |
 | **Dashboard or chart rendering** | `static/js/modules/` (ES6). Time axis: ADR-008. |
 | **Parsing or changing EDH data** | `memory/data-formats.md` (schema v2.2 envelope, units, timezones) |
 | **Deployment, build pipeline, alarms** | `docs/RUNBOOK.md`: Netlify build, `--force`, every `[ALARM:]`/`[NOTE:]` marker symptom by symptom |
@@ -86,11 +86,11 @@ augur_forecast_profile.json (prices); live Energy Zero every 10 min.
 | `ml/models/shadow/shadow_state.json` | `calibration_history` (rolling 30-day cap, `MAX_HISTORY_DAYS`: count recent vintages here, older ones from `eval_log` dates), CQR stats, t0 hold-back |
 | `ml/shadow/secure_pickle.py` | HMAC sidecar; verify before load |
 | `ml/data/consolidate.py` → `ml/data/training_history.parquet` | EDH history → training parquet (gitignored, rebuilt nightly on sadalsuud) |
-| `ml/update.py`, `ml/models/state.json`, `ml/forecasts/` | ARF pipeline, retired from the job 2026-12-12 (augur#32); state frozen, archives (gitignored) only on sadalsuud |
+| `ml/models/state.json`, `ml/forecasts/` | ARF artifacts, frozen (code deleted 2026-12-13, last at `79d9ace`); archives (gitignored) only on sadalsuud |
 | `static/js/dashboard.js`, `static/js/modules/` | Dashboard entry (swap point: `loadAugurForecast`) and modules |
 | `decrypt_data_cached.py`, `utils/secure_data_handler.py` | Decryption with `--force` (ADR-003); AES-CBC-256 + HMAC-SHA256 |
 | `scripts/daily_update.sh` | The sadalsuud job and every commit-subject marker |
-| `scripts/wait_for_edh.sh` | Readiness gate. **Read its header before changing any clause** (its GitHub-lag history predates the 2026-12-11 move) |
+| `scripts/wait_for_edh.sh` | Readiness gate. **Read its header before changing any clause** (pre-sadalsuud history: `docs/archive/wait_for_edh-header-2026-12-13.md`) |
 | `scripts/read_surface.sh` | Size of the live docs against the 100k-char ceiling; exits 1 over it |
 | `scripts/check_gate_lag.sh` | The only detector for gate lag (augur#34); run over ssh with `bash -s` |
 | `scripts/heartbeat_check.sh`, `alert_failure.sh`, `notify_email.py`, `daily_slot_done.sh`, `scripts/systemd/` | Alerting, the boot catch-up guard (augur#39) and the canonical units (install/rollback in its README) |
