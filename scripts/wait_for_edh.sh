@@ -1,147 +1,60 @@
 #!/bin/bash
-# Block until energyDataHub publishes a usable dataset, or hit a deadline.
+# Block until energyDataHub (EDH) has published a usable dataset, or hit a deadline.
 #
-# augur#12 / augur#25. The daily LGBM update must not start before EDH has
-# committed a data_quality_report.json that actually contains what Augur needs.
-#
-# WHY THIS WAS REWRITTEN (2026-09-01). The previous gate read one field of the
-# report -- `timestamp` -- and decided readiness from the CLOCK: date must be
-# today, publish hour must be >= 12 UTC. Two things were wrong with that.
-#
-#   1. The window was fixed (16:30 UTC + 4h). GitHub Actions defers this cron
-#      unpredictably: over 56 days the scheduled run STARTED anywhere from 00:18
-#      to 21:14 UTC, median 16:51. A real publish landing at 21:20 is invisible
-#      to a window that shut at 20:30. No such miss has been recorded yet only
-#      because the late-starting runs also happened to fail for other reasons.
-#
-#   2. The clock was a proxy for a question the report already answers. Compare
-#      what the sentinel actually said on the days that hurt:
-#
-#        2026-08-22 16:17   entsoe=192  load=384   normal
-#        2026-08-24 06:28   entsoe= 96  load=192   catch-up (correctly rejected)
-#        2026-08-24 16:32   entsoe=192  load=384   the real one, 90s later
-#        2026-08-26 16:44   entsoe= 96  load=384   short ENTSO-E at a NORMAL hour
-#        2026-08-28 00:44   entsoe= 96  load=192   catch-up
-#        2026-08-30 19:02   entsoe=192  load=192   halved load feed
-#
-#      Every catch-up is exactly half size. ⚠️ CORRECTED 2026-09-10 (augur#31):
-#      the converse does NOT hold, and this comment asserted it for nine days.
-#      Half-size does not imply catch-up -- the 08-26 row four lines above is a
-#      SCHEDULED 16:44 run that is short anyway, and 2026-09-08T19:15 is another.
-#      8 of the last 14 publishes are half-size and at least two are scheduled
-#      evening runs, so point count cannot separate "pre-auction" from
-#      "genuinely degraded" and EXPECTED_PTS keeps absorbing the latter. The
-#      table below refuted the sentence it was used to justify. Upstream is
-#      investigating the two scheduled shorts as energydatahub#74; the fix on
-#      this side is to assert the day-ahead SPAN, which is decidable without
-#      classifying the cause. And the two anomalies were both real incidents
-#      the hour rule waved through: 08-26 is the day 2 hours of the training target came
-#      from a fallback source, and 08-30 is the run whose halved load feed
-#      crashed update_shadow and forced latest_feasible_t0. Both were described
-#      in the report at publish time. Nothing was reading them.
+# augur#12 / augur#25. The daily update must not start before EDH has committed
+# a data_quality_report.json that contains what Augur needs. Since 2026-12-11 EDH
+# collects on this same host (edh-collect.timer, 19:30 Dutch time, retries all
+# night) and pushes to its GitHub main, which this gate fetches. The job starts
+# at 05:00 Dutch time (03:00 or 04:00 UTC). The long history of this gate (the
+# GitHub-Actions era, the 2026-09-01 rewrite, the incident tables) is archived in
+# docs/archive/wait_for_edh-header-2026-12-13.md.
 #
 # READINESS CONTRACT. Proceed when ALL THREE hold:
-#   (a) the report timestamp is strictly newer than the one we last consumed --
-#       monotonic, so a publish is never used twice. This is also what stops the
-#       "t0 did not advance, vintage overwritten" shape at its source: if EDH
-#       has published nothing new, we do not treat yesterday's data as ready.
-#   (b) the primary dataset carries a full publish, measured against the median
-#       of recent publishes rather than a hardcoded constant -- see EXPECTED_PTS.
-#   (c) the report arrived while we were WAITING, rather than already sitting
-#       there when we started -- see FRESHNESS, below. Added 2026-09-14.
+#   (a) the report timestamp is strictly newer than the one we last consumed:
+#       monotonic, so a publish is never used twice and "t0 did not advance,
+#       vintage overwritten" is stopped at its source.
+#   (b) the primary dataset carries a full publish, measured against the 75th
+#       percentile of recent publishes (see expected_points), not a constant:
+#       a resolution change upstream is absorbed in days, and half-size
+#       catch-ups do not drag the expectation down (augur#31).
+#   (c) the report is CURRENT: it arrived while we were waiting, or (preferred)
+#       its slot_date is the run's slot or later. Clause (a) is monotonicity, not
+#       freshness; without (c) a left-over publish makes the pipeline sit one day
+#       behind indefinitely (augur#34).
 #
-# FRESHNESS (augur#34, 2026-09-14). Clause (a) is MONOTONICITY, NOT FRESHNESS,
-# and for nine days nothing here knew the difference. It stops a publish being
-# used twice; it does not require the publish to be the one upstream made for
-# today. The unit fires at 16:30 UTC and EDH publishes ~18:00-18:56 UTC, so at
-# gate time there is ALWAYS a candidate that satisfies (a) and (b) if any
-# publish was left unconsumed -- and an EDH day carrying more than one publish
-# leaves exactly that. The run then releases on it within seconds and the whole
-# pipeline sits one day behind, indefinitely:
+# NOT A CLOCK FLOOR. A wall-clock "published after HH:MM" test shut the gate on
+# good publishes and was removed on 2026-09-01. (c) is relative to THIS RUN's
+# start. On sadalsuud EDH timing still varies with retries.
 #
-#   09-04  consumed 10:16  0    4 publishes that day; 18:46 left over  [SEEDED]
-#   09-05  consumed 09-04T18:46  1d
-#   ...
-#   09-08  consumed 09-08T19:15  0    EDH missed 09-07, gate had to wait
-#   09-10  consumed 07:41  0    2 publishes that day; 18:53 left over  [RE-SEEDED]
-#   09-11  consumed 09-10T18:53  1d
-#   09-12  consumed 09-11T18:56  1d
-#   09-13  consumed 09-13T18:29  0    short-hold ran past 18:29       [CLEARED]
+# HOLDS, NOT REFUSALS. Refusing a short or stale publish outright would fail
+# closed on the night nothing better comes. So each starts a bounded hold, then
+# is accepted with an alarm: a SHORT primary waits SHORT_HOLD_HOURS (4h, augur#31),
+# a STALE one STALE_HOLD_HOURS (8h, augur#34); both ride the commit subject as
+# `[ALARM: ...]`. Both are cut by the 05:00 UTC deadline, and at a 05:00 Dutch
+# start that leaves 1-2h, so the holds outlast the window and those cases end as
+# `gate timeout`. A stale-and-short candidate waits out the longer hold. The first
+# run (no state) skips the stale hold.
 #
-# Seeded twice in seven days. It never clears on its own -- both clearings were
-# accidents of something DELAYING a run past ~18:30 -- and clearing it costs a
-# vintage, because the publish it was still owed gets superseded. Invisible the
-# whole time: `classify_t0_advance` asserts t0 moves one day per run, which a
-# uniformly-lagged pipeline satisfies exactly. A guard on a DELTA cannot see a
-# constant OFFSET.
-#
-# ⚠️ NOT A CLOCK FLOOR. `MIN_PUBLISH_HOUR_UTC` was removed on 2026-09-01 for
-# good reason -- GitHub defers EDH's cron unpredictably (00:18-21:14 UTC
-# observed) and a wall-clock test shut the gate on good publishes. This test is
-# relative to THIS RUN's start, so cron deferral is irrelevant to it: the
-# question is only "did this arrive while I was waiting, or was it already
-# here?". STALE_GRACE_HOURS tolerates a publish that landed just before we
-# fired.
-#
-# ⚠️ AND IT HOLDS, IT DOES NOT REFUSE -- the augur#31 shape, one level over.
-# Refusing a stale publish outright would fail closed on the night EDH never
-# publishes at all. So a stale candidate starts a bounded hold of its own
-# (STALE_HOLD_HOURS, longer than the short hold since 2026-11-28); if nothing
-# fresher arrives it is accepted with an alarm, and the 03:00 deadline still
-# backstops everything. A candidate both stale and short waits out the longer
-# of the two holds. Cost of being wrong is a delay,
-# never a lost vintage.
-#
-# SLOT DATE FIRST (augur#46, 2026-12-08). Arrival time is a proxy, and it broke
-# once EDH's lag swung past our start: a publish for THIS run's slot that landed
-# at 11:56Z was held as yesterday's, and the 12-07 slot's 03:05Z publish would
-# have counted as tonight's had it landed during a wait. EDH is adding
-# `slot_date` D to the report (agreed 2026-12-08; entsoe covers delivery D and
-# D+1, Amsterdam; a scheduled run is dated by its cron slot, a manual dispatch
-# by its own date). When it is present and well-formed, clause (c) is
+# SLOT DATE FIRST (augur#46). Arrival time is a proxy, and it broke once EDH's lag
+# swung past our start. EDH writes `slot_date` D into the report (entsoe covers
+# delivery D and D+1, Amsterdam; a scheduled run is dated by its slot, a manual
+# dispatch by its own date). When present and well-formed, clause (c) is
 # "slot_date >= this run's slot", where the run's slot is the date of the most
-# recent 16:30 UTC at or before START_TS: a 05:00 run asks for the evening
-# before. (`daily_slot_done.sh` has its own slot, the 05:00 run itself.)
-# Absent or malformed (older publishes; EDH's backfill script writes no report):
-# the arrival-time test below, unchanged. Holds and fail-open behaviour are the
-# same on both paths; a stale marker names the slot instead of an age. A grace
-# of a year or more (STALE_GRACE_HOURS) still switches clause (c) off on both.
+# recent SLOT_TIME_UTC (16:30) at or before START_TS: a 05:00 run asks for the
+# evening before. Absent or malformed (older publishes; EDH's backfill writes no
+# report): the arrival-time test, unchanged. A STALE_GRACE_HOURS of a year or
+# more switches clause (c) off on both paths.
 #
-# A short SECONDARY feed (load_forecast) does NOT block. 08-26 proves blocking
-# would be wrong: that day's only publish was short, so refusing it would have
-# cost the vintage outright rather than costing two hours of provenance. We
-# proceed and name it, and latest_feasible_t0 handles the rest. Because it does
-# not block, it is emitted as `[NOTE: ...]` and not `[ALARM: ...]` -- see the
-# comment at the emission site.
-#
-# GIVING UP EARLY (2026-09-10). The contract above answers "has a good publish
-# landed?" but cannot distinguish "EDH is running late" from "EDH has FAILED and
-# nothing is coming tonight" -- so both spend the whole window polling to the
-# 03:00 deadline. EDH's alert job opens exactly one issue labelled
-# `publish-failure` on ducroq/energydatahub when a publish fails and closes it on
-# recovery (#69 opened 09-07 19:51 and closed 09-08 19:16, 27s after the
-# recovery publish). Reading that label turns an 8-hour blind wait into a
-# definite answer: on 2026-09-09 the issue opened at 19:13 UTC while this gate
-# sat polling until 03:00, then let the run retrain on an unchanged parquet and
-# republish a byte-identical vintage over a still-evaluable one.
-#
-# The reference point is this run's START, not the last consumed report, and the
-# difference matters: an issue from a PREVIOUS night can still be open when we
-# start (EDH only closes it on the next successful publish), and comparing
-# against the last consumed report would then make the gate give up at 16:30
-# before EDH's run -- deferred to 17:50-19:30 -- had even begun. Only a failure
-# reported WHILE we were waiting says anything about tonight.
-#
-# This never blocks and never adds a wait: it can only end one early, and every
-# way of not knowing (offline, rate limit, non-200, schema change) falls
-# through to the existing deadline path. Read with python3 stdlib, not `gh`,
-# which is not installed on sadalsuud.
+# A short SECONDARY feed (load_forecast) does NOT block, and is a `[NOTE: ...]`,
+# not an `[ALARM: ...]`: heartbeat_check.sh mails every ALARM as a failure, and
+# this run is allowed to proceed. latest_feasible_t0 decides what it costs.
 #
 # FAIL OPEN, ALWAYS. Unreadable report, missing dataset, schema change, deadline
-# reached -- every path exits 0 and lets the run proceed. A gate that fails
-# closed freezes the dashboard with no signal. Everything it notices is written
-# to the verdict file and ridden into the commit subject by daily_update.sh,
-# which is where every other alarm in this pipeline already lives.
+# reached: every path exits 0 and lets the run proceed. A gate that fails closed
+# freezes the dashboard with no signal. Everything it notices is written to the
+# verdict file and ridden into the commit subject by daily_update.sh. The
+# deadline is also capped to the unit's TimeoutStartSec, so systemd never kills
+# the gate and skips the run.
 
 set -u
 
@@ -152,7 +65,7 @@ VERDICT="${EDH_GATE_VERDICT:-$AUGUR_DIR/logs/.edh_gate_verdict}"
 
 # 05:00 UTC: the run starts at 05:00 Dutch time (03:00 or 04:00 UTC), so late
 # data gets 1-2h, and the fallback still commits before the 06:00 heartbeat.
-# It was 03:00 with a 16:30 start until 2026-12-10; history above says so.
+# It was 03:00 with a 16:30 start until 2026-12-10 (history: docs/archive/wait_for_edh-header-2026-12-13.md).
 DEADLINE_HOUR_UTC="${EDH_DEADLINE_HOUR_UTC:-5}"
 POLL_SEC="${EDH_POLL_SEC:-120}"
 SAMPLE_N="${EDH_SAMPLE_N:-10}"
@@ -168,38 +81,26 @@ SHORT_HOLD_HOURS="${EDH_SHORT_HOLD_HOURS:-4}"
 
 # How far before this run's start a report may be stamped and still count as
 # "arrived while we were waiting" (augur#34). 2h absorbs a publish that landed
-# just before the unit fired without admitting yesterday's, which is ~22h old
-# at gate time -- the two populations are nowhere near each other, so this is
-# not a finely-tuned number. A value of 8760 (a year) or more disables the
+# just before the unit fired without admitting yesterday's, which is ~9-10h old
+# at a 05:00 Dutch start (EDH collects from 19:30 the evening before) -- the two
+# populations are nowhere near each other, so this is not a finely-tuned number. A value of 8760 (a year) or more disables the
 # freshness clause on both paths, slot date included, and recovers the
 # pre-2026-09-14 behaviour exactly.
 STALE_GRACE_HOURS="${EDH_STALE_GRACE_HOURS:-2}"
-# The run's slot (SLOT DATE FIRST, above): the UTC time after EDH's last cron
-# (16:11) from which that day's data is the data to want. NOT the timer's time
-# since 2026-12-10.
+# The run's slot (SLOT DATE FIRST, above): the UTC time from which that
+# evening's data is the data to want. It predates the move to sadalsuud and
+# still sits before EDH's 19:30 Dutch collection. It is NOT this job's start
+# time: a 05:00 Dutch run asks for the slot of the evening before.
 SLOT_TIME_UTC="${EDH_SLOT_TIME_UTC:-16:30}"
-# Bound on the stale hold: 8h, cut short by the deadline since 2026-12-10. It was tied
-# to the 4h short hold until 2026-11-28, when GitHub's queue began starting
-# EDH's 13:23 cron ~9h late (publishes 22:09-22:39Z on 11-25..11-27) and a 20:30
-# cutoff accepted yesterday's report every night. The two holds wait for
-# different things: a short publish waits for a catch-up, which comes soon or
-# not at all; a stale one waits for tonight's scheduled run, however late
-# GitHub starts it. Bounded by the deadline and TimeoutStartSec cap above.
+# Bound on the stale hold: 8h, cut short by the deadline (05:00 UTC). At a 05:00
+# Dutch start the deadline is 1-2h away, so in practice the hold ends at the
+# deadline. It was tied to the 4h short hold until 2026-11-28, when GitHub's
+# queue began starting EDH's cron ~9h late and a 4h cutoff accepted yesterday's
+# report every night (GitHub-Actions era). The two holds wait for different
+# things: a short publish waits for a catch-up, which comes soon or not at all;
+# a stale one waits for tonight's collection, however late it lands. Bounded by
+# the deadline and the TimeoutStartSec cap below.
 STALE_HOLD_HOURS="${EDH_STALE_HOLD_HOURS:-8}"
-
-# Upstream publish-failure signal. Polled every Nth iteration rather than every
-# one: at the default 120s poll that is a GitHub API read every 10 minutes,
-# which stays well inside even the unauthenticated hourly budget. 0 disables.
-FAILURE_REPO="${EDH_FAILURE_REPO:-ducroq/energydatahub}"
-FAILURE_LABEL="${EDH_FAILURE_LABEL:-publish-failure}"
-ISSUE_POLL_EVERY="${EDH_ISSUE_POLL_EVERY:-5}"
-API_TIMEOUT_SEC="${EDH_API_TIMEOUT_SEC:-20}"
-# Read GitHub's public REST API directly with python3 stdlib rather than via
-# `gh`: gh is NOT installed on sadalsuud, so a gh-based probe silently no-ops
-# in the one place it needs to work. This needs no binary, no auth and no
-# secret -- energydatahub is public, and an unauthenticated read is 60/hr per
-# IP against our ~6/hr. Overridable as a whole so tests can point at file://.
-FAILURE_API_URL="${EDH_FAILURE_API_URL:-https://api.github.com/repos/${FAILURE_REPO}/issues?labels=${FAILURE_LABEL}&state=open&per_page=5}"
 
 case "$SHORT_HOLD_HOURS" in
     ''|*[!0-9]*)
@@ -254,7 +155,7 @@ mkdir -p "$(dirname "$VERDICT")" 2>/dev/null || true
 
 # EDH_MAX_WAIT_SEC overrides the wall-clock deadline with a relative one. Used
 # by the tests, and available as an operator escape hatch for a one-off run that
-# should not sit until 03:00.
+# should not sit until the 05:00 UTC deadline.
 if [ -n "${EDH_MAX_WAIT_SEC:-}" ]; then
     DEADLINE_TS=$(( START_TS + EDH_MAX_WAIT_SEC ))
 else
@@ -368,51 +269,6 @@ for x in r.get("dataset_reports", []):
     done | sort -n | awk '{a[NR]=$1} END {if (NR) print a[int((NR*3+3)/4)]}'
 }
 
-# Print the number of an OPEN publish-failure issue reported since this run
-# started, or nothing at all. Every failure mode -- offline, DNS, rate-limited,
-# non-200, changed schema, unparseable date -- prints nothing, which the caller
-# reads as "no information" and keeps waiting. It must never be able to
-# manufacture a give-up.
-upstream_publish_failed() {
-    python3 -c '
-import sys, json, datetime as dt, urllib.request
-url, since_epoch, timeout = sys.argv[1], sys.argv[2], sys.argv[3]
-try:
-    since = dt.datetime.fromtimestamp(int(since_epoch), dt.timezone.utc)
-    req = urllib.request.Request(url, headers={
-        "User-Agent": "augur-wait-for-edh",
-        "Accept": "application/vnd.github+json",
-    })
-    with urllib.request.urlopen(req, timeout=float(timeout)) as r:
-        rows = json.load(r)
-except Exception:
-    sys.exit(0)
-if not isinstance(rows, list):
-    sys.exit(0)
-newest = None
-for r in rows:
-    if not isinstance(r, dict):
-        continue
-    # REST spells it created_at; gh --json spells it createdAt. Accept either.
-    raw = r.get("created_at") or r.get("createdAt")
-    num = r.get("number")
-    if not isinstance(raw, str) or not isinstance(num, int):
-        continue
-    try:
-        created = dt.datetime.fromisoformat(raw.strip().replace("Z", "+00:00"))
-    except Exception:
-        continue
-    if created.tzinfo is None:
-        continue
-    # Strictly after this run began -- see the header note on why START_TS and
-    # not the last consumed report.
-    if created > since and (newest is None or created > newest[0]):
-        newest = (created, num)
-if newest:
-    print(newest[1])
-' "$FAILURE_API_URL" "$START_TS" "$API_TIMEOUT_SEC" 2>/dev/null || true
-}
-
 git -C "$DATAHUB_DIR" fetch --quiet origin main 2>/dev/null || true
 
 EXPECTED_PTS=$(expected_points "$PRIMARY_DATASET")
@@ -466,7 +322,6 @@ record_and_go() {
     exit 0
 }
 
-POLL_I=0
 while : ; do
     git -C "$DATAHUB_DIR" fetch --quiet origin main 2>/dev/null || true
     REPORT=$(git -C "$DATAHUB_DIR" show "origin/main:data/data_quality_report.json" 2>/dev/null || true)
@@ -531,14 +386,16 @@ while : ; do
     # accepts throws away the commoner save.
     #
     # So: hold, but bound it. A superseding publish gets its chance; a genuine
-    # short-delivery costs SHORT_HOLD_HOURS instead of burning to the 03:00
-    # deadline (~5h saved on the 09-08 shape). The bound runs from the first
+    # short-delivery costs SHORT_HOLD_HOURS instead of burning to the deadline
+    # (~5h saved on the 09-08 shape, in the 16:30-start era). At a 05:00 Dutch
+    # start the deadline is 1-2h away and ends the hold first. The bound runs from the first
     # short seen IN THIS RUN and is never reset by a later one -- upstream
     # republishing shorts hourly must not extend the hold indefinitely.
     #
     # A short that is ALSO stale (from before this run) waits out the longer
-    # stale hold as well: otherwise yesterday's short report is accepted at
-    # 20:30 UTC, before tonight's full one (2026-11-28 review).
+    # stale hold as well: otherwise yesterday's short report is accepted
+    # after the short hold, before tonight's full one (2026-11-28 review; the
+    # 20:30 UTC accept time was the 16:30-start era).
     SHORT_NEED_SEC="$SHORT_HOLD_SEC"; SHORT_NEED_H="$SHORT_HOLD_HOURS"
     if [ "$IS_CURRENT" = "0" ] && [ -n "$LAST_CONSUMED" ] \
        && [ "$STALE_HOLD_SEC" -gt "$SHORT_HOLD_SEC" ]; then
@@ -591,19 +448,6 @@ while : ; do
         [ -z "$LAST_CONSUMED" ] && echo "[wait_for_edh] NOTE: no prior state — bootstrapping from this publish. Subsequent runs require a strictly newer one."
         echo "[wait_for_edh] READY: ${UPSTREAM_TS}, ${PRIMARY_DATASET}=${PRIMARY_PTS} (>= ${EXPECTED_PTS}), ${SECONDARY_DATASET}=${SECONDARY_PTS:-?}. Proceeding."
         record_and_go "$UPSTREAM_TS" "$MARKER"
-    fi
-
-    POLL_I=$(( POLL_I + 1 ))
-    if [ "$ISSUE_POLL_EVERY" -gt 0 ] \
-       && [ $(( (POLL_I - 1) % ISSUE_POLL_EVERY )) -eq 0 ]; then
-        FAILED_ISSUE=$(upstream_publish_failed)
-        if printf '%s' "${FAILED_ISSUE:-}" | grep -qE '^[0-9]+$'; then
-            echo "[wait_for_edh] UPSTREAM FAILED: ${FAILURE_REPO}#${FAILED_ISSUE} (${FAILURE_LABEL}) was opened while we were waiting — nothing is coming tonight. Giving up after $(( ($(date -u +%s) - START_TS) / 60 ))min instead of holding to the deadline."
-            # Same as the deadline path: do NOT record this as consumed, so the
-            # recovery publish is still accepted by the next run.
-            printf '%s' " [ALARM: EDH publish FAILED upstream — ${FAILURE_REPO}#${FAILED_ISSUE}]" > "$VERDICT" 2>/dev/null || true
-            exit 0
-        fi
     fi
 
     NOW_TS=$(date -u +%s)

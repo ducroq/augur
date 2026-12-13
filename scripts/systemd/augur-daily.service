@@ -1,5 +1,5 @@
 [Unit]
-Description=Augur daily model update (LGBM shadow + ARF + dashboard push)
+Description=Augur daily update (LightGBM shadow + profile forecast + dashboard push)
 Documentation=https://github.com/ducroq/augur/issues/12
 After=network-online.target
 Wants=network-online.target
@@ -16,14 +16,12 @@ WorkingDirectory=/home/jeroen/local_dev/augur
 # clean skip, never a failure. Fails open. Header of the script has the rest.
 ExecCondition=/home/jeroen/local_dev/augur/scripts/daily_slot_done.sh
 
-# Wait for EDH to publish a USABLE dataset before running. Rewritten
-# 2026-09-01: readiness is now a content contract read from
-# data_quality_report.json (report strictly newer than the last consumed, and
-# the entsoe dataset at full size vs the median of recent publishes), not a
-# clock window. GitHub defers this cron unpredictably -- observed starts span
-# 00:18-21:14 UTC -- so the old fixed 16:30+4h window could shut before a
-# perfectly good publish landed. Polls to a 05:00 UTC deadline, then proceeds
-# anyway: this gate never fails closed.
+# Wait for EDH to publish a USABLE dataset before running. Readiness is a
+# content contract read from data_quality_report.json (report newer than the
+# last consumed, entsoe at full size vs recent publishes, and current for this
+# run's slot date), not a clock window. Polls to a 05:00 UTC deadline, then
+# proceeds anyway: this gate never fails closed. History is in the script header
+# and docs/archive/wait_for_edh-header-2026-12-13.md.
 ExecStartPre=/home/jeroen/local_dev/augur/scripts/wait_for_edh.sh
 
 # Main job: the existing script, untouched.
