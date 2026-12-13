@@ -202,7 +202,8 @@ export function processImbalance(files) {
     // endpoint fails, EDH fills the day with 0.0 and marks
     // metadata.balance_delta_status 'synthesised' (absent = 'unknown'); its
     // quality report says to treat that as MISSING, not as a balanced grid.
-    // TenneT has returned 404 since 2026-06-08. Decide on the raw values:
+    // TenneT returned 404 from 2026-06-08; by 2026-12-12 it was a 429, daily quota
+    // exhausted (energydatahub#105). Decide on the raw values:
     // simpleTimeSeries adds display noise, so zeros stop being zeros there.
     const deltaData = realBalanceDelta(
         imbalance.data['balance_delta'],

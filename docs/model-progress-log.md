@@ -4,7 +4,13 @@ Dated investigation log tracking Augur's ML forecasting model performance, diagn
 
 ---
 
-## 2026-12-12 (latest) — EXP-045/046 drafted and reviewed; EXP-046's input built at production's information time
+## 2026-12-13 (latest) — ARF-free run confirmed; EDH gate probe retired; CQR read rebuilt from git snapshots
+
+**What changed.** The first nightly run without ARF (c912bea) was clean, so augur#32 is closed. `wait_for_edh.sh` lost its `publish-failure` probe (augur#49): since EDH collects on sadalsuud, a failed collection opens no GitHub issue. Its GitHub-era header is archived in `docs/archive/wait_for_edh-header-2026-12-13.md`. The units on sadalsuud were reinstalled (Description and `alert.conf` no longer name ARF). `scripts/cqr_live_check.py` reads the [2026-11-06] check from git snapshots, and its population now starts at `t0` 2026-11-07 22:00: the 11-06 vintage was made before the fix.
+
+**Not changed.** Gate readiness logic, the forecaster, the dashboard and every pinned Method.
+
+## 2026-12-12 — EXP-045/046 drafted and reviewed; EXP-046's input built at production's information time
 
 **What changed.** Both drafts are in `docs/experiment-drafts.md`, unpinned, awaiting the engineer's read (augur#50). Codex, Fable and Vibe reviewed them. The finding that mattered: production labels `t0` about 18 hours after the run that makes the forecast, so weather read at `t0` is about a day fresher than deployment has (Fable, measured on the as-of table). EXP-046 now reads weather as known at `t0 − 24h`.
 

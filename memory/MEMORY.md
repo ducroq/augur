@@ -6,41 +6,22 @@ Last audit: 2026-12-12 (clean; 3 stale placeholder markers in the gotcha log fix
      Rewritten lean 2026-10-16 (was 46.6k chars); the previous text is verbatim in
      memory/archive/memory-index-2026-10-16.md. Do not grow narrative back here. -->
 
-## ON "CONTINUE" — the queue (rewritten 2026-12-12)
+## ON "CONTINUE" — the queue (rewritten 2026-12-13)
 
 Direction: judge forecasters on cheap-hour regret per horizon block (`docs/hypothesis-log.md` [2026-10-28]). The profile rule (ADR-009) drives the dashboard, so it is the bar. **On "continue": run `.venv/bin/python scripts/vintage_counts.py`; a read that is due goes first.** Counts come from that script, never by hand.
 
-**Never touch `/mnt/sadalmelik`** (the NAS holds PII; auto-memory `situla-nas-codex-sandbox`). Reviews run on Claude subagents if Codex fails (`.claude/review-profile.md`).
+**Never touch `/mnt/sadalmelik`** (NAS, PII; auto-memory `situla-nas-codex-sandbox`). Codex's sandbox fails on it by day: fall back to Claude subagents (`.claude/review-profile.md`). Vibe runs read-only and has no search tool, so inline what it reviews (auto-memory `vibe-headless-review`).
 
-0. **After 05:00 on 2026-12-14: the first run on the retired probe** (augur#49, deployed and units reinstalled 12-13). Subject `Daily update … — shadow rc=0/eval rc=0` with no `EDH gate timeout`; `logs/daily_update.log` on sadalsuud shows a READY line from the gate.
-1. **EXP-045 and EXP-046: the engineer reads the drafts, then pin and run** (augur#50). Both are in `docs/experiment-drafts.md`, which the audit does not read: a committed backlog section must be pinned, and a pin freezes it. They were reviewed over two rounds; the reasoning is in the R1 doc's "while drafting" note.
-   - EXP-045: does LightGBM's ordering add anything to the profile's? Its result decides LightGBM's place in EXP-048.
-   - EXP-046: an hour-by-hour wind and sun correction of the profile.
-   - **Regret depends only on hour order**, so a rescale or a level shift cannot move it.
-   - Reviewed a third time on 2026-12-12 (Codex, Fable, Vibe). EXP-046 now reads weather as known at `t0 − 24h`, production's information time, Its input is built: the 96-hour commit-availability table (`asof_commit_h96_2026-12-12.parquet`, flag added in `c474670`). Its Step 0 pre-check passes, at 0.98 / 0.97 / 0.96 coverage per block.
-   - After the engineer's OK (or edits), move each section to the backlog with `scripts/move_backlog_section.py <id> --to backlog`, pin it in `PRECOMMIT_REV_BY_ID` in the next commit, write and commit each runner before its read, then run it on situla.
-2. **CQR live check** (augur#19): read at 28 fully realised vintages, about 2026-12-16 (25 on 12-13), with `.venv/bin/python scripts/cqr_live_check.py` (rebuilds from git snapshots; written 12-13). The first vintage is t0 2026-11-07 22:00 (run ddb5019), not 11-06: that one came from the pre-fix run. Disclose in the read: the interim pooled band, 0.763 at 25 vintages, was seen on 12-13 while testing the script.
-3. **augur#49 leftovers** (the probe, the header and the ARF unit text went on 2026-12-13): rerun after the gate consumed its report, heartbeat threshold (~12h), and the holds outlasting the 1-2h window. These change gate behaviour: one night each, with a review.
-4. **augur#48, then the FM read** at 28 vintages (about 12-21), on the [2026-10-28] criterion, with the bar unchanged. augur#48 first needs three things: the 28-vintage count (the counter stops at 14 until then), a committed script for the regret read, and the SE definition. A pass reopens EXP-028a. Once read, write EXP-047 (Chronos-2 with as-of covariates) and later EXP-048 (ensemble).
-5. **EDH**:
-   - 14-slot read on 2026-12-25 (`docs/hypothesis-log.md` [2026-12-11]);
-   - from 12-18, if EDH collects cleanly, turn off its stale Pages site;
-   - TenneT `balance_delta` is empty upstream; the EDH session has it, and the Grid line is hidden.
-6. **PRUNE** (engineer, every session): `scripts/read_surface.sh`.
-7. **Standing decisions and owners**:
-   - EXP-018a stays parked (decided 2026-12-11).
-   - Infra owns the sadalsuud resets (augur#40), which now hit EDH too.
-   - Small items: augur#47 (smoke-gate skip), augur#33 (staleness indicator).
-   - augur#41: never bump NumPy without pandas 3.x.
-   - EXP-040: TabPFN-3 is non-commercial.
-   - Engineer decides: ovr.news duplicates; check that NexusMind#967 recovered.
+0. **After 05:00 on 2026-12-14: the first run on the retired probe** (augur#49, deployed 12-13, units reinstalled). Want: subject `Daily update … — shadow rc=0/eval rc=0`, no `EDH gate timeout`, a gate READY line in `logs/daily_update.log` on sadalsuud.
+1. **EXP-045 and EXP-046 wait on the engineer's read** of `docs/experiment-drafts.md` (augur#50). EXP-045: does LightGBM's ordering add to the profile's? (decides LightGBM's place in EXP-048) EXP-046: an hourly wind and sun correction, weather as known at `t0 − 24h`; input built, Step 0 passes. Regret depends only on hour order. The drafts file is outside the audit, and a pin freezes a backlog section, so: after the OK, `scripts/move_backlog_section.py <id> --to backlog`, pin in `PRECOMMIT_REV_BY_ID`, commit each runner before its read, run on situla.
+2. **CQR live check** (augur#19): at 28 vintages, about 12-16, run `scripts/cqr_live_check.py`. Status and disclosure: `docs/hypothesis-log.md` [2026-11-06].
+3. **augur#49 leftovers**, each a gate-behaviour change on a night of its own, with a review: rerun after the gate consumed its report; heartbeat threshold (~12h); holds outlasting the 1-2h window.
+4. **augur#48, then the FM read** at 28 vintages (about 12-21) on the [2026-10-28] criterion, bar unchanged. augur#48 needs the 28-vintage count, a committed regret-read script and the SE definition. A pass reopens EXP-028a; then EXP-047 (Chronos-2, as-of covariates), later EXP-048 (ensemble).
+5. **EDH** (requests go in as EDH issues; cross-session messages don't reach it): 14-slot read on 12-25 (`docs/hypothesis-log.md` [2026-12-11]); energydatahub#105 (TenneT `balance_delta`: 429, quota exhausted; Grid line hidden); energydatahub#106 (`publish-failure` unread since 12-13; Pages can go from 12-18 if EDH collects cleanly).
+6. **PRUNE** (engineer, every session): `scripts/read_surface.sh`. Proposals from 12-13 are in the curate report; none applied without approval.
+7. **Standing**: EXP-018a parked (12-11). Infra owns sadalsuud resets (augur#40), which now hit EDH too. Small: augur#47, augur#33. augur#41: no NumPy bump without pandas 3.x. EXP-040: TabPFN-3 non-commercial. Engineer decides: ovr.news duplicates; check NexusMind#967 recovered.
 
-**R1 so far** (`docs/research-programme-r1.md`, `docs/model-progress-log.md` 2026-12-12):
-- EXP-043 is parked (recommendation: do not adopt); the calendar axis is closed.
-- EXP-044 is rejected: weather-chosen days rank worse (k6 5.69 vs 4.47) with 11% lower MAE.
-- The as-of table is in `~/lab/augur/data/asof/`, built on sadalsuud in the clone `~/research/augur`.
-- ENTSO-E's load and wind forecasts stop at lead 23; weather reaches 72h.
-- The B3 metric audit found that Spearman tracks k6 best.
+**R1 so far**: `docs/research-programme-r1.md` and `docs/model-progress-log.md` (EXP-043 parked, calendar axis closed; EXP-044 rejected; as-of table in `~/lab/augur/data/asof/`).
 
 ## Topic files
 
@@ -67,7 +48,7 @@ Direction: judge forecasters on cheap-hour regret per horizon block (`docs/hypot
 - **Model-class record**: EXP-001..044 in the registry (gaps at 017 and 034; 040 is pre-committed, not run, and parked; 043 parked, 044 rejected on 2026-12-12). Per-experiment verdicts → `docs/experiment-results.md`. <!-- verify: [ -f scripts/exp021_foundation_zeroshot.py ] && .venv/bin/python -c "import json;g=json.load(open('ml/shadow/exp021_foundation_aligned/summary.json'))['gates']['primary'];print('primary verdict',g['verdict']);raise SystemExit(0 if g['verdict'].startswith('SUPERIORITY') else 1)" -->
   <!-- verify: n=$(wc -l < experiments/registry.jsonl); last=$(tail -1 experiments/registry.jsonl | .venv/bin/python -c "import json,sys; print(json.load(sys.stdin)['id'])"); echo "$n lines, last $last (floor 41)"; [ "$n" -ge 41 ] || exit 1 -->
 - **Experiment data** (gitignored dumps) lives in `/home/jeroen/lab/augur/shadow/`, linked back to its old paths; `scripts/link_lab.sh` recreates the links (2026-10-16). It isn't byte-reproducible, so treat it as data. <!-- verify: [ -L lab ] && [ -L ml/shadow/exp021_foundation_aligned/contexts.parquet ] && [ -f ml/shadow/exp028_chronos2/c2_predictions.parquet ] && echo "lab link + data links resolve" || { echo "links missing: run scripts/link_lab.sh"; exit 1; } -->
-- **Tests**: 580 collected on 2026-12-12 (24 as-of builder tests and 14 for `move_backlog_section.py` after ARF step 2 took the count to 542). The full suite took 30 min on situla on 2026-12-12. The probe is a floor: a drop means tests were lost. <!-- verify: n=$(.venv/bin/python -m pytest tests/ --collect-only -q 2>&1 | grep -oE "[0-9]+ tests" | grep -oE "[0-9]+"); echo "collected ${n:-none} (floor 580)"; [ "${n:-0}" -ge 580 ] || exit 1 -->
+- **Tests**: 584 collected on 2026-12-13, after the CQR live-check tests went in and the probe tests went out. The full suite took 67 s on situla on 2026-12-13. The probe is a floor: a drop means tests were lost. <!-- verify: n=$(.venv/bin/python -m pytest tests/ --collect-only -q 2>&1 | grep -oE "[0-9]+ tests" | grep -oE "[0-9]+"); echo "collected ${n:-none} (floor 584)"; [ "${n:-0}" -ge 584 ] || exit 1 -->
 - **Calibration (augur#19)**: the P80 band under-covers; numbers and the CQR feedback-loop fix → `docs/hypothesis-log.md` [2026-11-06]; live check is in the queue as **CQR live check** (augur#19). EXP-015/016's premise is stale.
 - **Branches**: `wip/drop-epex-target` (REVIEW-class, stale number) and two April feature branches stay parked, unmerged and undeleted on purpose. Reasons in `memory/archive/memory-index-2026-10-16.md`.
 - **Framework**: pinned by the `CLAUDE.md` stamp (drift-checked 2026-12-12 at v1.57.0: v1.56.1 and v1.57.0 already in force, the global skills byte-identical to v1.57.0's reference installs; audit 2026-12-12). Declines → `memory/archive/session-archive.md` (Closed 2026-12-12). <!-- verify: F=~/repos/agent-ready-projects; if [ -f "$F/scripts/stampcheck.sh" ]; then FRAMEWORK=$F bash "$F/scripts/stampcheck.sh"; else echo "CANNOT VERIFY: no stampcheck.sh in $F"; fi --> On DRIFT, `/update-drift`. History: `memory/archive/session-archive.md`.

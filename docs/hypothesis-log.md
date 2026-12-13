@@ -57,6 +57,8 @@ Provisional positions whose evidence lies in the future. Tasks go to GitHub issu
 
 **Review by:** 2026-12-17: at 28 fully realised vintages, about 12-16 if no night is lost. The history trims the first vintages before the last one fills, so rebuild from git snapshots; the counter sees only what is still in the history.
 
+**Status 2026-12-13:** 25 of 28. The read is `scripts/cqr_live_check.py` (rebuilds from git snapshots). The first vintage is `t0` 2026-11-07 22:00, set by the first run after deploy (ddb5019); the 11-06 22:00 vintage came from the pre-fix run of 11-05 (q 0.0), and the counter had wrongly included it. Disclosed: the interim pooled band, 0.763 at 25 vintages, was seen on 12-13 while testing the script.
+
 ---
 
 ### [2026-10-28] Product criterion: a forecaster earns the dashboard only by ranking cheap hours at least as well as the profile floor, in every horizon group
