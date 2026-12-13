@@ -12,6 +12,7 @@ Direction: judge forecasters on cheap-hour regret per horizon block (`docs/hypot
 
 **Never touch `/mnt/sadalmelik`** (the NAS holds PII; auto-memory `situla-nas-codex-sandbox`). Reviews run on Claude subagents if Codex fails (`.claude/review-profile.md`).
 
+0. **After 05:00 on 2026-12-14: the first run on the retired probe** (augur#49, deployed and units reinstalled 12-13). Subject `Daily update … — shadow rc=0/eval rc=0` with no `EDH gate timeout`; `logs/daily_update.log` on sadalsuud shows a READY line from the gate.
 1. **EXP-045 and EXP-046: the engineer reads the drafts, then pin and run** (augur#50). Both are in `docs/experiment-drafts.md`, which the audit does not read: a committed backlog section must be pinned, and a pin freezes it. They were reviewed over two rounds; the reasoning is in the R1 doc's "while drafting" note.
    - EXP-045: does LightGBM's ordering add anything to the profile's? Its result decides LightGBM's place in EXP-048.
    - EXP-046: an hour-by-hour wind and sun correction of the profile.
