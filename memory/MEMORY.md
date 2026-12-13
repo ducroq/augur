@@ -12,14 +12,13 @@ Direction: judge forecasters on cheap-hour regret per horizon block (`docs/hypot
 
 **Never touch `/mnt/sadalmelik`** (the NAS holds PII; auto-memory `situla-nas-codex-sandbox`). Reviews run on Claude subagents if Codex fails (`.claude/review-profile.md`).
 
-0. **First, after 05:00 on 2026-12-13: the ARF-free run** (augur#32). The subject must read `Daily update … — shadow rc=0`, with no ARF, no ALARM of any kind (`surcharge` included) and a fresh `static/data/augur_forecast_profile.json`. Then close augur#32.
 1. **EXP-045 and EXP-046: the engineer reads the drafts, then pin and run** (augur#50). Both are in `docs/experiment-drafts.md`, which the audit does not read: a committed backlog section must be pinned, and a pin freezes it. They were reviewed over two rounds; the reasoning is in the R1 doc's "while drafting" note.
    - EXP-045: does LightGBM's ordering add anything to the profile's? Its result decides LightGBM's place in EXP-048.
    - EXP-046: an hour-by-hour wind and sun correction of the profile.
    - **Regret depends only on hour order**, so a rescale or a level shift cannot move it.
    - Reviewed a third time on 2026-12-12 (Codex, Fable, Vibe). EXP-046 now reads weather as known at `t0 − 24h`, production's information time, Its input is built: the 96-hour commit-availability table (`asof_commit_h96_2026-12-12.parquet`, flag added in `c474670`). Its Step 0 pre-check passes, at 0.98 / 0.97 / 0.96 coverage per block.
    - After the engineer's OK (or edits), move each section to the backlog with `scripts/move_backlog_section.py <id> --to backlog`, pin it in `PRECOMMIT_REV_BY_ID` in the next commit, write and commit each runner before its read, then run it on situla.
-2. **CQR live check** (augur#19): read at 28 fully realised vintages, about 2026-12-16 (25 on 12-12), rebuilt from git snapshots.
+2. **CQR live check** (augur#19): read at 28 fully realised vintages, about 2026-12-16 (25 on 12-13), with `.venv/bin/python scripts/cqr_live_check.py` (rebuilds from git snapshots; written 12-13). The first vintage is t0 2026-11-07 22:00 (run ddb5019), not 11-06: that one came from the pre-fix run. Disclose in the read: the interim pooled band, 0.763 at 25 vintages, was seen on 12-13 while testing the script.
 3. **augur#49 on a night of its own**:
    - the dead `publish-failure` probe;
    - the GitHub-era header of `wait_for_edh.sh`;

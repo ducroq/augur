@@ -13,8 +13,10 @@ Definitions (each from its entry's Method):
 - fully realised: 72 unique `timestamp_utc` with a non-null `realized`, after
   keeping the last row per (`eval_day`, `timestamp_utc`). `eval_day` labels the
   vintage, one per `t0`.
-- [2026-11-06] CQR live check: fully realised, `t0` >= 2026-11-06 22:00 UTC, the
-  first run after the fix (4854b4e). Target 28.
+- [2026-11-06] CQR live check: fully realised, `t0` >= 2026-11-07 22:00 UTC, set
+  by the first run after the fix (4854b4e, run ddb5019). The 11-06 22:00 vintage
+  came from the pre-fix run of 11-05. Target 28. Once the history has trimmed
+  the first vintages, read with `scripts/cqr_live_check.py` (git snapshots).
 - EXP-041 (the FM gate since 2026-11-08; also the [2026-10-28] product
   criterion's trigger): `scripts/exp041_fm_vs_profile.py:population`, imported
   so the definition lives in one place. FM vintages with live CQR, fully
@@ -65,6 +67,22 @@ def count_t0_since(history: list[dict], t0_min: str) -> tuple[int, int | None]:
     return len(days), room(history, days[0] if days else None)
 
 
+def count_cqr(prod_history: list[dict]) -> tuple[int, int | str | None]:
+    """The CQR check from git snapshots (scripts/cqr_live_check.py), since the
+    history has trimmed its first vintages; falls back to the history alone."""
+    try:
+        import importlib.util
+        spec = importlib.util.spec_from_file_location(
+            "cqr_live_check", Path(__file__).resolve().parent / "cqr_live_check.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        commits = mod.snapshot_commits("HEAD")
+        rows, qs = mod.merge_snapshots(mod.read_snapshot(c) for c in commits)
+        return len(mod.select_vintages(rows, set(qs))), "git"
+    except Exception:
+        return count_t0_since(prod_history, "2026-11-07T22:00")
+
+
 def count_fm_paired(fm_history: list[dict], prod_history: list[dict]) -> tuple[int, int | None]:
     fm, prod = realised_vintages(fm_history), realised_vintages(prod_history)
     days = sorted(
@@ -100,7 +118,7 @@ def main() -> None:
                         if l.strip()})
 
     rows = [
-        ("[2026-11-06] CQR live check", *count_t0_since(prod, "2026-11-06T22:00"), 28),
+        ("[2026-11-06] CQR live check", *count_cqr(prod), 28),
         ("[2026-11-07] FM paired with LightGBM (reported only)", *count_fm_paired(fm, prod), 14),
     ]
     n41, room41, excluded41 = count_exp041(fm)
@@ -113,7 +131,10 @@ def main() -> None:
     print("|---|---|---|")
     for name, n, rm, target in rows:
         flag = " (read before the next run)" if rm == 0 else ""
-        print(f"| {name} | {n} of {target} | {'-' if rm is None else rm}{flag} |")
+        if name.startswith("[2026-11-06]") and rm == "git":
+            flag = "n/a: counted from git snapshots (scripts/cqr_live_check.py)"
+        cell = flag if rm == "git" else f"{'-' if rm is None else rm}{flag}"
+        print(f"| {name} | {n} of {target} | {cell} |")
     if excluded41:
         print(f"\nEXP-041 vintages excluded for no shipped profile forecast: {', '.join(excluded41)}")
 
