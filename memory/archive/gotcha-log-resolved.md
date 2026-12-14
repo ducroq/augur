@@ -2,6 +2,16 @@
 
 Moved out of `memory/gotcha-log.md` on 2026-10-16, unedited. The Promoted table stays in the live log; it is the running record of what these taught.
 
+### A scripted file move truncated the destination before reading it (2026-12-12) [RESOLVED]
+**Problem**: Moving EXP-044 to the run archive with `open(R, 'w').write(open(R).read() + ...)` emptied the archive first; the registry audit reported EXP-041 and EXP-043 as EDITED. Restored with `git checkout --`.
+**Root cause**: `open(..., 'w')` truncates before the inner `read()` runs.
+**Fix**: `scripts/move_backlog_section.py` reads all three backlog files before writing, and carries addenda with their entry, writes the destination first, and refuses unless the audit's normalised view of every other section, and the text outside sections, are unchanged (Mechanized row). It refuses layouts it cannot split safely: fenced `## ` lines, addendum ids, stray addenda. Never move a pinned section by hand.
+
+### Two planned arms could not move the metric they were scored on (2026-12-12) [RESOLVED]
+**Problem**: R1 planned EXP-045 (rescale LightGBM's flat p50) and an EXP-046 level-only weather term. Both are invisible to k6 regret, which depends only on the order of the 24 hours. Found while drafting, before any pin.
+**Root cause**: The arms were designed from the literature's framing (amplitude, level) without checking the criterion's invariances.
+**Fix**: Before designing an arm, list what the scoring function is invariant to (`score_block`: any order-preserving map within a block) and reject arms that are such a map.
+
 ### systemd timers: `Persistent=` won't replay a killed run, and a restart won't fire an elapsed `OnBootSec` (2026-11-15) [RESOLVED]
 **Problem**: sadalsuud reset 12 min into the 2026-11-13 run and the day was lost despite `Persistent=true`. The fix's deploy note, following `systemd.timer(5)`, said restarting the timer would fire the new `OnBootSec` at once; on the host nothing fired.
 **Root cause**: `Persistent=` tracks triggers, not completions: the trigger had fired, so nothing was missed. And systemd 255 left an elapsed `OnBootSec` unfired after a restart (`NextElapseUSecMonotonic=0`), whatever the man page says.

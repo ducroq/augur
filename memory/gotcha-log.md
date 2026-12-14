@@ -9,15 +9,15 @@ header.
 Promoted rows hold the rule and a pointer; the incident detail they carried until 2026-11-06 is in
 `memory/archive/gotcha-promoted-rows-2026-11-06.md`. Rows cut on 2026-12-10 are in `memory/archive/gotcha-rows-2026-12-10.md`. Keep new rows that short.
 
-### A scripted file move truncated the destination before reading it (2026-12-12)
-**Problem**: Moving EXP-044 to the run archive with `open(R, 'w').write(open(R).read() + ...)` emptied the archive first; the registry audit reported EXP-041 and EXP-043 as EDITED. Restored with `git checkout --`.
-**Root cause**: `open(..., 'w')` truncates before the inner `read()` runs.
-**Fix**: `scripts/move_backlog_section.py` reads all three backlog files before writing, and carries addenda with their entry, writes the destination first, and refuses unless the audit's normalised view of every other section, and the text outside sections, are unchanged (Mechanized row). It refuses layouts it cannot split safely: fenced `## ` lines, addendum ids, stray addenda. Never move a pinned section by hand.
+### A review subagent ran an interim read to prove a bypass (2026-12-14)
+**Problem**: Round 1 of `/review-changes` on `scripts/product_criterion_read.py` showed the `--n` flag bypassed the no-interim-read guard by running `--n 15` on the live FM regret log. That is an interim look at a pre-registered test. The author didn't read the printed numbers; it is disclosed in `docs/hypothesis-log.md` [2026-10-28], 12-14 note.
+**Root cause**: The brief said "find what breaks" without forbidding a scoring run on live data, and the bypass existed to be exercised.
+**Fix**: A reviewer brief for any read script forbids scoring the real data outside the already-read population; attacks use synthetic rows (the round-2 brief did, and held). The script makes scoring private: `read_criterion` and `replay_exp041` select the cohort themselves. Delete the reviewer's console log unread.
 
-### Two planned arms could not move the metric they were scored on (2026-12-12)
-**Problem**: R1 planned EXP-045 (rescale LightGBM's flat p50) and an EXP-046 level-only weather term. Both are invisible to k6 regret, which depends only on the order of the 24 hours. Found while drafting, before any pin.
-**Root cause**: The arms were designed from the literature's framing (amplitude, level) without checking the criterion's invariances.
-**Fix**: Before designing an arm, list what the scoring function is invariant to (`score_block`: any order-preserving map within a block) and reject arms that are such a map.
+### A scripted slice-replace deleted three tests between its markers (2026-12-14)
+**Problem**: Replacing one test with `s[:s.index(A)] + new + s[s.index(B):]` also dropped the three tests that sat between A and B; the suite still passed, at 14 tests instead of 17.
+**Root cause**: Earlier inserts had put other tests between the two markers; a slice replaces a range, not a function. Same class as the 12-12 truncating move (archive): a scripted edit loses text it never looked at.
+**Fix**: After a scripted edit to a test file, compare the collected count with the count before (`pytest --collect-only -q`), and replace one function by its own header and the next `def test_`. The MEMORY.md collect floor catches a loss only across sessions.
 
 ## Promoted
 

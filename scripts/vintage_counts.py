@@ -23,8 +23,15 @@ Definitions (each from its entry's Method):
   regret blocks complete in `ml/shadow/fm_regret_log.jsonl`. That log is
   durable, so this row has no room figure. (EXP-041's own 14-vintage count,
   read on 2026-12-07, is no longer printed.)
-- [2026-11-07] pairing with production, still printed: the population that
-  entry defined, now used only for EXP-041's reported LightGBM comparison.
+- [2026-11-07] pairing with production: retired 2026-12-14 (EXP-041 read it;
+  last at 2d9b45d).
+
+Dates (2026-12-14): "earliest" assumes one new vintage per nightly run (a
+backfill can clear several at once, so a read can come sooner); "likely"
+divides the vintages still needed by the observed rate, the share of the last 28
+days that produced a qualifying FM vintage, applied to every row (production
+loses the same nights in the cases seen so far). Both are estimates for the
+queue, never a gate; the count is what triggers a read.
 
 `calibration_history` keeps the 30 newest vintage days (`MAX_HISTORY_DAYS`).
 The "room" column is how many more vintage days the history can add before the
@@ -38,6 +45,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
+from datetime import date, timedelta
 from pathlib import Path
 
 MAX_HISTORY_DAYS = 30  # mirrors ml/shadow/update_shadow.py
@@ -85,23 +94,48 @@ def count_cqr(prod_history: list[dict]) -> tuple[int, int | str | None]:
         return count_t0_since(prod_history, "2026-11-07T22:00")
 
 
-def count_fm_paired(fm_history: list[dict], prod_history: list[dict]) -> tuple[int, int | None]:
-    fm, prod = realised_vintages(fm_history), realised_vintages(prod_history)
-    days = sorted(
-        d for d, rows in fm.items()
-        if d in prod and set(rows) == set(prod[d])
-        and all((r.get("cqr_n_calib_days") or 0) >= 3 for r in rows.values())
-    )
-    return len(days), room(fm_history, days[0] if days else None)
+def rate(dates: list[str], window: int = 28) -> float | None:
+    """Share of the last `window` days, ending at the latest date, with a vintage."""
+    if not dates:
+        return None
+    end = date.fromisoformat(max(dates))
+    start = end - timedelta(days=window - 1)
+    return sum(start <= date.fromisoformat(d) <= end for d in set(dates)) / window
 
 
-def count_product_criterion(log: str | None = None) -> int | str:
+def eta(n, target: int, run_day: date, r: float | None) -> str:
+    if not isinstance(n, int):
+        return "-"
+    if n >= target:
+        return "due now"
+    k = target - n
+    earliest = run_day + timedelta(days=k)
+    if not r:
+        return f"earliest {earliest:%m-%d}"
+    return f"earliest {earliest:%m-%d}, likely {run_day + timedelta(days=math.ceil(round(k / r, 9))):%m-%d}"
+
+
+def _pcr():
     import importlib.util
     spec = importlib.util.spec_from_file_location(
         "product_criterion_read", Path(__file__).resolve().parent / "product_criterion_read.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
+    return mod
+
+
+def fm_vintage_dates() -> list[str]:
     try:
+        mod = _pcr()
+        return [mod.utc(v[mod.BLOCKS[0]]["t0_utc"]).date().isoformat()
+                for v in mod.qualifying(mod.load(mod.LOG))]
+    except SystemExit:
+        return []
+
+
+def count_product_criterion(log: str | None = None) -> int | str:
+    try:
+        mod = _pcr()
         return mod.count(log) if log else mod.count()
     except SystemExit as e:  # a bad log row must not hide the other counts
         return f"error: {e}"
@@ -110,28 +144,26 @@ def count_product_criterion(log: str | None = None) -> int | str:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--shadow-state", default="ml/models/shadow/shadow_state.json")
-    ap.add_argument("--fm-state", default="ml/models/shadow/fm_state.json")
     ap.add_argument("--eval-log", default="ml/shadow/eval_log.jsonl")
     a = ap.parse_args()
 
     shadow = json.loads(Path(a.shadow_state).read_text())
     prod = shadow["calibration_history"]
-    fm_path = Path(a.fm_state)
-    fm = json.loads(fm_path.read_text())["calibration_history"] if fm_path.exists() else []
     eval_days = sorted({json.loads(l)["date"] for l in Path(a.eval_log).read_text().splitlines()
                         if l.strip()})
 
     rows = [
         ("[2026-11-06] CQR live check", *count_cqr(prod), 28),
-        ("[2026-11-07] FM paired with LightGBM (reported only)", *count_fm_paired(fm, prod), 14),
+        ("[2026-10-28] product criterion (augur#48)", count_product_criterion(), "log", 28),
     ]
-    rows.append(("[2026-10-28] product criterion (augur#48)", count_product_criterion(), "log", 28))
+    run_day = date.fromisoformat(str(shadow.get("last_run_utc") or date.today().isoformat())[:10])
+    r = rate(fm_vintage_dates())
     print(f"State as of shadow run {shadow.get('last_run_utc', '?')}, last t0 {shadow.get('last_t0', '?')}")
     print(f"eval_log: {len(eval_days)} days ({eval_days[0] if eval_days else '-'} .. "
           f"{eval_days[-1] if eval_days else '-'}), h1-24 only, not vintages")
     print()
-    print("| Entry | Fully realised vintages | Room in history |")
-    print("|---|---|---|")
+    print("| Entry | Fully realised vintages | Room in history | Read date (estimate) |")
+    print("|---|---|---|---|")
     for name, n, rm, target in rows:
         flag = " (read before the next run)" if rm == 0 else ""
         if name.startswith("[2026-11-06]") and rm == "git":
@@ -139,7 +171,9 @@ def main() -> None:
         if rm == "log":
             flag = "n/a: counted from the durable regret log (scripts/product_criterion_read.py)"
         cell = flag if rm in ("git", "log") else f"{'-' if rm is None else rm}{flag}"
-        print(f"| {name} | {n} of {target} | {cell} |")
+        print(f"| {name} | {n} of {target} | {cell} | {eta(n, target, run_day, r)} |")
+    if r:
+        print(f"\nObserved rate: {r:.2f} qualifying FM vintages per day over the last 28 days, used for every row.")
 
 
 if __name__ == "__main__":

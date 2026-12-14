@@ -34,14 +34,20 @@ def test_t0_cutoff_and_room():
     assert room == vc.MAX_HISTORY_DAYS - 2
 
 
-def test_fm_pairing_needs_live_cqr_and_production_coverage():
-    prod = vintage("2026-11-10") + vintage("2026-11-11") + vintage("2026-11-12", hours=24)
-    fm = (vintage("2026-11-09", cqr_n_calib_days=3)        # no production pair
-          + vintage("2026-11-10", cqr_n_calib_days=2)      # CQR not live
-          + vintage("2026-11-11", cqr_n_calib_days=3)      # counts
-          + vintage("2026-11-12", cqr_n_calib_days=3))     # production partial
-    n, _ = vc.count_fm_paired(fm, prod)
-    assert n == 1
+def test_read_date_estimates():
+    from datetime import date
+    d = date(2026, 12, 14)
+    assert vc.eta(22, 28, d, 0.5) == "earliest 12-20, likely 12-26"
+    assert vc.eta(28, 28, d, 0.5) == "due now"
+    assert vc.eta(26, 28, d, None) == "earliest 12-16"
+    assert vc.eta("error: x", 28, d, 0.5) == "-"
+    assert vc.eta(11, 28, d, 17 / 28).endswith("likely 01-11")  # float ceil must not add a day
+
+
+def test_rate_counts_distinct_days_in_window():
+    dates = ["2026-12-01", "2026-12-01", "2026-12-10", "2026-11-01"]  # 11-01 outside 28 days
+    assert vc.rate(dates) == 2 / 28
+    assert vc.rate([]) is None
 
 
 def test_empty_history_has_no_room_figure():

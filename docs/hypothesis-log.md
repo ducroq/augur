@@ -9,13 +9,13 @@ Provisional positions whose evidence lies in the future. Tasks go to GitHub issu
 
 ## Open
 
-**Counts: run `.venv/bin/python scripts/vintage_counts.py`**, never by hand. "Room" is the runs left before the oldest vintage leaves `calibration_history`.
+**Counts and read dates: run `.venv/bin/python scripts/vintage_counts.py`**, never by hand; it estimates each read date from the observed vintage rate.
 
 | Entry | Read it when |
 |---|---|
 | [2026-12-11] EDH on sadalsuud | 14 slots, 2026-12-25 |
-| [2026-11-06] CQR on unwidened scores | 28 fully realised vintages, about 12-16 (24 on 12-11), rebuilt from git snapshots. Room 0 does not force an early read |
-| [2026-10-28] Product criterion | 28 FM vintages (`scripts/vintage_counts.py`), about 12-21, 12-20 at the earliest; read with `scripts/product_criterion_read.py`. Read at 14: FAIL, extended (engineer). A pass reopens EXP-028a; FM `p50` with the rule's bands is deferred until then |
+| [2026-11-06] CQR on unwidened scores | 28 fully realised vintages, rebuilt from git snapshots; read with `scripts/cqr_live_check.py` |
+| [2026-10-28] Product criterion | 28 FM vintages; read with `scripts/product_criterion_read.py`. Read at 14: FAIL, extended (engineer). A pass reopens EXP-028a; FM `p50` with the rule's bands is deferred until then |
 
 ### [2026-12-11] Collecting EDH on sadalsuud ends the late and missing publishes
 
@@ -55,7 +55,7 @@ Provisional positions whose evidence lies in the future. Tasks go to GitHub issu
 - **The cost is larger recently** (`--rev acb1a5b`). Since the 2026-09-13 anchor shift: band 0.703 → 0.790, median width 144 → 178 (+24%), Winkler 273.1 → 273.5. November, 288 rows on 5 partly filled days: band 0.701 → 0.934, width 107 → 197 (+84%), Winkler 185.7 → 198.2, so the replay over-covers after the spike. That is the 7-day window lagging, which this fix does not touch.
 - **Reading the live check:** coverage is pooled over rows, all 72 horizons, as the replay script prints it; 0.701 elsewhere is the mean of daily values. Read `q` from `last_cqr_q`. Rebuild from git snapshots, because `MAX_HISTORY_DAYS` trims the first vintages before the last one fills. The first vintage is the first run after deploy. In Alternative 2, "`q` stable" means `q` below 1 on at most 2 of the days. A single outcome is noisy: 8.7% of overlapping 28-vintage replay windows fall outside 0.75–0.85.
 
-**Review by:** 2026-12-17: at 28 fully realised vintages, about 12-16 if no night is lost. The history trims the first vintages before the last one fills, so rebuild from git snapshots; the counter sees only what is still in the history.
+**Review by:** 2026-12-17: at 28 fully realised vintages, about 12-16 if no night is lost. The history trims the first vintages before the last one fills, so rebuild from git snapshots; `scripts/vintage_counts.py` counts from them too (since 2026-12-13).
 
 **Status 2026-12-13:** 25 of 28. The read is `scripts/cqr_live_check.py` (rebuilds from git snapshots). The first vintage is `t0` 2026-11-07 22:00, set by the first run after deploy (ddb5019); the 11-06 22:00 vintage came from the pre-fix run of 11-05 (q 0.0), and the counter had wrongly included it. Disclosed: the interim pooled band, 0.763 at 25 vintages, was seen on 12-13 while testing the script.
 
