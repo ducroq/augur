@@ -15,7 +15,7 @@ Provisional positions whose evidence lies in the future. Tasks go to GitHub issu
 |---|---|
 | [2026-12-11] EDH on sadalsuud | 14 slots, 2026-12-25 |
 | [2026-11-06] CQR on unwidened scores | 28 fully realised vintages, about 12-16 (24 on 12-11), rebuilt from git snapshots. Room 0 does not force an early read |
-| [2026-10-28] Product criterion | 28 FM vintages, about 12-21; **the counter stops at 14 until augur#48**. Read at 14: FAIL, extended (engineer). A pass reopens EXP-028a; FM `p50` with the rule's bands is deferred until then |
+| [2026-10-28] Product criterion | 28 FM vintages (`scripts/vintage_counts.py`), about 12-21, 12-20 at the earliest; read with `scripts/product_criterion_read.py`. Read at 14: FAIL, extended (engineer). A pass reopens EXP-028a; FM `p50` with the rule's bands is deferred until then |
 
 ### [2026-12-11] Collecting EDH on sadalsuud ends the late and missing publishes
 
@@ -79,6 +79,10 @@ Provisional positions whose evidence lies in the future. Tasks go to GitHub issu
 
 
 **Note added 2026-11-07; the Method above is unchanged.** The engineer reversed the 2026-11-06 "keep production until then": since ADR-009 the floor itself drives the dashboard. This criterion now reads as the bar for any challenger to replace it.
+
+**Note added 2026-12-14, before the 28-vintage read; the Method above is unchanged** (augur#48). The 28-vintage read is `scripts/product_criterion_read.py`. Population: FM vintages from EXP-041's first (2026-11-11) with all three blocks complete in `ml/shadow/fm_regret_log.jsonl`, one per UTC date, the first 28 by `t0`. Using the same vintages in every block is a reading stricter than the Method's per-block "partial blocks dropped"; it follows EXP-041's 14-vintage read. Alternative 1's "per-block regret standard error" is the SE of the paired per-vintage difference FM − profile, std(ddof=1)/√n, as at the 14-vintage read (confirmed by the engineer 2026-12-14). On EXP-041's 14 vintages the script reproduces that row's registry numbers to their stated precision (tested). Below 28 it prints the count only.
+
+**What was known when this note was written.** These definitions were fixed after two looks past EXP-041's 14 vintages. (1) The R1 programme's 21-vintage regret read of 2026-12-12 (`docs/research-programme-r1.md`): k6 profile 6.6/10.8/7.4, FM 5.3/9.4/7.0 since 11-12, so the FM led in all three blocks. (2) On 2026-12-14 a review subagent (Codex) ran a draft of the script on 15 vintages to show that a size flag bypassed the no-interim-read guard. Its report carries no numbers, and the author did not read the numbers it printed. The guard is now enforced in `read()`. The SE follows the 14-vintage precedent. The population rule selects EXP-041's 14 vintages on its window, although it drops two of EXP-041's conditions, live CQR and a shipped profile on the same `t0`; regret uses `p50` and the computed floor only, so neither affects it. Neither choice was made to fit those looks, but the 28-vintage read is part-blind.
 
 ### [2026-10-28] Park EXP-018a Stage 1 and EXP-023a Stage B: LightGBM tuning cannot move the decision that is open
 

@@ -7,7 +7,7 @@ existed. Host: situla, CPU, minutes; reads committed state and git history only.
 
 **No interim read.** Until the population holds 14 vintages, the script reports
 the count and exits without computing a gate, a loss or a coverage. Use
-`--count-only` for the count alone (`scripts/vintage_counts.py` does).
+`--count-only` for the count alone (`scripts/vintage_counts.py` did until 2026-12-14).
 
 Operational readings of the Method, fixed here before any data, not edits to it:
 - "The daily commit for that `eval_day`": the profile JSON is matched on its

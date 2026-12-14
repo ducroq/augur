@@ -17,10 +17,12 @@ Definitions (each from its entry's Method):
   by the first run after the fix (4854b4e, run ddb5019). The 11-06 22:00 vintage
   came from the pre-fix run of 11-05. Target 28. Once the history has trimmed
   the first vintages, read with `scripts/cqr_live_check.py` (git snapshots).
-- EXP-041 (the FM gate since 2026-11-08; also the [2026-10-28] product
-  criterion's trigger): `scripts/exp041_fm_vs_profile.py:population`, imported
-  so the definition lives in one place. FM vintages with live CQR, fully
-  realised, with a shipped profile forecast on the same t0. Target 14.
+- [2026-10-28] product criterion, re-read at 28 (augur#48):
+  `scripts/product_criterion_read.py:count`, imported so the definition lives in
+  one place. FM vintages from EXP-041's first (2026-11-11) with all three
+  regret blocks complete in `ml/shadow/fm_regret_log.jsonl`. That log is
+  durable, so this row has no room figure. (EXP-041's own 14-vintage count,
+  read on 2026-12-07, is no longer printed.)
 - [2026-11-07] pairing with production, still printed: the population that
   entry defined, now used only for EXP-041's reported LightGBM comparison.
 
@@ -93,14 +95,16 @@ def count_fm_paired(fm_history: list[dict], prod_history: list[dict]) -> tuple[i
     return len(days), room(fm_history, days[0] if days else None)
 
 
-def count_exp041(fm_history: list[dict]) -> tuple[int, int | None, list[str]]:
+def count_product_criterion(log: str | None = None) -> int | str:
     import importlib.util
     spec = importlib.util.spec_from_file_location(
-        "exp041", Path(__file__).resolve().parent / "exp041_fm_vs_profile.py")
-    exp = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(exp)
-    counted, excluded = exp.population(fm_history, exp.shipped_profiles())
-    return len(counted), room(fm_history, counted[0][0] if counted else None), excluded
+        "product_criterion_read", Path(__file__).resolve().parent / "product_criterion_read.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    try:
+        return mod.count(log) if log else mod.count()
+    except SystemExit as e:  # a bad log row must not hide the other counts
+        return f"error: {e}"
 
 
 def main() -> None:
@@ -121,8 +125,7 @@ def main() -> None:
         ("[2026-11-06] CQR live check", *count_cqr(prod), 28),
         ("[2026-11-07] FM paired with LightGBM (reported only)", *count_fm_paired(fm, prod), 14),
     ]
-    n41, room41, excluded41 = count_exp041(fm)
-    rows.insert(2, ("EXP-041 FM vs profile + [2026-10-28]", n41, room41, 14))
+    rows.append(("[2026-10-28] product criterion (augur#48)", count_product_criterion(), "log", 28))
     print(f"State as of shadow run {shadow.get('last_run_utc', '?')}, last t0 {shadow.get('last_t0', '?')}")
     print(f"eval_log: {len(eval_days)} days ({eval_days[0] if eval_days else '-'} .. "
           f"{eval_days[-1] if eval_days else '-'}), h1-24 only, not vintages")
@@ -133,10 +136,10 @@ def main() -> None:
         flag = " (read before the next run)" if rm == 0 else ""
         if name.startswith("[2026-11-06]") and rm == "git":
             flag = "n/a: counted from git snapshots (scripts/cqr_live_check.py)"
-        cell = flag if rm == "git" else f"{'-' if rm is None else rm}{flag}"
+        if rm == "log":
+            flag = "n/a: counted from the durable regret log (scripts/product_criterion_read.py)"
+        cell = flag if rm in ("git", "log") else f"{'-' if rm is None else rm}{flag}"
         print(f"| {name} | {n} of {target} | {cell} |")
-    if excluded41:
-        print(f"\nEXP-041 vintages excluded for no shipped profile forecast: {', '.join(excluded41)}")
 
 
 if __name__ == "__main__":
