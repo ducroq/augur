@@ -145,3 +145,6 @@ ml/shadow/exp021_stage1_incumbents/predictions.parquet
 ml/shadow/exp021_stage1/contexts.parquet
 ml/shadow/exp021_stage1/targets.parquet
 ml/shadow/exp021_stage1/fm_predictions.parquet
+
+# outside-run records and other local-only files (infra, 2026-12-16)
+/local/

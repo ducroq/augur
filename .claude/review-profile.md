@@ -139,13 +139,13 @@ is new.
 
 ## Reviewer model
 
-**Default depth, decided by the engineer 2026-11-07:** the deterministic checks plus **one adversarial pass on Codex**, read-only:
+**Default depth, decided by the engineer 2026-11-07:** the deterministic checks plus **one adversarial pass by the outside reader** (Codex until it lapses ~2026-12-26, then Vibe), read-only:
 
 ```bash
-codex exec -s read-only -C "$PWD" -o <scratchpad>/codex_review.md - < <scratchpad>/prompt.txt
+outside-run review --repo augur --tier MEDIUM --diff A..B --prompt-file <scratchpad>/prompt.txt
 ```
 
-**When Codex's sandbox fails** (decided by the engineer 2026-11-10): on situla, Codex's `bwrap` sandbox mounts the whole filesystem, so it trips on the sadalmelik NAS automounts while the NAS sleeps, which is all day. Every command then fails before it runs (`Can't bind mount … /mnt/sadalmelik/… No such device`). Codex has given **no verdict** if `codex exec` exits non-zero, its console output (not the `-o` file, which holds only the final message) shows a `bwrap` or `Can't bind mount` error, or `codex_review.md` is missing, empty or says "review blocked". Check the console log as well as the file. Any of these is never a pass, and triggers this fallback. Run the same lens prompts as fresh-context Claude subagents, on the session's model within the stated token ceiling. Pairing lenses in one agent is fine; folding them into the author's own context is not. **Every subagent brief forbids git commands that write** (`stash`, `checkout`, `reset`, `add`, `commit`): on 2026-11-16 a "read-only" doc-lens agent ran `git stash`/`pop` on the author's working tree mid-edit to get a baseline. Nothing was lost, by luck. Reviewers take textual baselines with `git show`; a baseline test run needs a worktree the author creates before the reviewers start. Don't try to wake the NAS. Since 2026-11-10 the NAS mounts belong to a `nas` account (`/etc/fstab`), so no agent running as `jeroen` can read them even when awake; the NAS holds PII, and no agent should touch `/mnt/sadalmelik`.
+**When Codex's sandbox fails** (decided by the engineer 2026-11-10): on situla, Codex's `bwrap` sandbox mounts the whole filesystem, so it trips on the sadalmelik NAS automounts while the NAS sleeps, which is all day. Every command then fails before it runs (`Can't bind mount … /mnt/sadalmelik/… No such device`). There is **no verdict** if the command exits with anything but 0 or 7 (7 = usable, with work left for a Claude reader), or the output shows a `bwrap` or `Can't bind mount` error. Any of these is never a pass, and triggers this fallback. Run the same lens prompts as fresh-context Claude subagents, on the session's model within the stated token ceiling. Pairing lenses in one agent is fine; folding them into the author's own context is not. **Every subagent brief forbids git commands that write** (`stash`, `checkout`, `reset`, `add`, `commit`): on 2026-11-16 a "read-only" doc-lens agent ran `git stash`/`pop` on the author's working tree mid-edit to get a baseline. Nothing was lost, by luck. Reviewers take textual baselines with `git show`; a baseline test run needs a worktree the author creates before the reviewers start. Don't try to wake the NAS. Since 2026-11-10 the NAS mounts belong to a `nas` account (`/etc/fstab`), so no agent running as `jeroen` can read them even when awake; the NAS holds PII, and no agent should touch `/mnt/sadalmelik`.
 
 The full battery runs only when the diff touches a guarantee surface (above), and its lens set and a token ceiling are stated before any lens starts. This narrows the skill's magnitude gate for this repo on purpose. The reason: on 2026-11-07 a five-lens Opus battery cost about 528k tokens on a 566-line change, while one Codex pass on the fixes cost 56k and found a real defect (`memory/gotcha-log.md`). The carve-outs and Step 1.5 still apply in full.
 
@@ -154,3 +154,10 @@ The full battery runs only when the diff touches a guarantee surface (above), an
 When `experiments/`, `docs/experiment-backlog.md`, `docs/archive/experiment-backlog-run.md`, `docs/archive/experiment-backlog-parked.md`, `docs/hypothesis-log.md` or
 `docs/experiment-results*.md` changed, run the two checks in **Test baseline** before the
 lenses. Both exit non-zero on drift, and a lens should not spend tokens on what they settle.
+
+## Outside reader
+
+For a reader outside Claude, run `outside-run review --repo augur --tier LOW|MEDIUM|HIGH --diff A..B`. It picks the
+engine for the tier, holds back what may not be sent, and lists what a fresh Claude reader still has to do (exit 7). The rules
+and the engine table are in infra's `ai-tooling/stack.md` §5, "Who reviews a change". A direct `codex`, `vibe` or `copilot`
+call is refused by a hook. (Added from the infra session with the engineer's ok, 2026-12-16.)
