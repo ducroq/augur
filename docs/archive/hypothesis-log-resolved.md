@@ -1253,3 +1253,17 @@ Items 1-5 are ~1 week. Items 6-8 are ~1 week. Item 9 is the polishing pass, ~3-5
 
 **Domain:** Augur publication strategy, methodology dissemination
 **Status:** open — backlog entry, no immediate action
+
+---
+
+Moved here 2026-12-19, unedited: parked by the engineer (2026-12-11), nothing to read. Tracked in augur#28.
+
+### [2026-10-28] Park EXP-018a Stage 1 and EXP-023a Stage B: LightGBM tuning cannot move the decision that is open
+
+**Position:** both entries tune the incumbent (feature set, window length) while every standing finding says the bottleneck is the model class (`memory/model-class-findings.md`: feature engineering closed at 56 days; the FM's context advantage is not recoverable inside LightGBM). Their Methods stand as written and are not edited; they are parked, not refuted. EXP-018a's only downstream role was choosing EXP-021a's incumbent arm, and EXP-021a's own Method already says that, with 018a unconcluded, *"the primary gate stays against `lean`, the harder bar"*.
+
+**Revisit trigger:** EXP-021a fails Stage 1 or Stage 2 (then LightGBM stays in production and tuning it matters again), or the engineer asks.
+
+**Review by:** trigger-only. Stage 1 passed 2026-11-15 (EXP-042); the Stage 2 read is EXP-041.
+
+**Note 2026-12-10: the trigger has arguably fired** (EXP-041, Stage 2: no swap), but its premise is gone: since ADR-009 LightGBM is a shadow, so tuning it changes nothing on the dashboard. Proposed: resolve as moot. **Engineer, 2026-12-11: keep it parked.**

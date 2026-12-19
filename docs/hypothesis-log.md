@@ -30,6 +30,8 @@ Provisional positions whose evidence lies in the future. Tasks go to GitHub issu
 
 **Review by:** 2026-12-25.
 
+**Note added 2026-12-19, not a read; the Method above is unchanged.** Slot 2026-12-18 first reached `main` with `entsoe` at 96 points, because ENTSO-E had no NL prices for delivery day 12-19 (confirmed by EDH with a direct query). That is Alternative 2's signal: host up, source short. The same gap will probably hit slot 12-19. Two misses end the Position (at least 13 of 14).
+
 ---
 
 ### [2026-11-06] Calibrating CQR on unwidened scores restores P80 coverage without costing either side
@@ -57,7 +59,7 @@ Provisional positions whose evidence lies in the future. Tasks go to GitHub issu
 
 **Review by:** 2026-12-17: at 28 fully realised vintages, about 12-16 if no night is lost. The history trims the first vintages before the last one fills, so rebuild from git snapshots; `scripts/vintage_counts.py` counts from them too (since 2026-12-13).
 
-**Status 2026-12-13:** 25 of 28. The read is `scripts/cqr_live_check.py` (rebuilds from git snapshots). The first vintage is `t0` 2026-11-07 22:00, set by the first run after deploy (ddb5019); the 11-06 22:00 vintage came from the pre-fix run of 11-05 (q 0.0), and the counter had wrongly included it. Disclosed: the interim pooled band, 0.763 at 25 vintages, was seen on 12-13 while testing the script.
+**Status 2026-12-19:** due, 30 of 28 (`scripts/vintage_counts.py`); not read yet. **Status 2026-12-13:** 25 of 28. The read is `scripts/cqr_live_check.py` (rebuilds from git snapshots). The first vintage is `t0` 2026-11-07 22:00, set by the first run after deploy (ddb5019); the 11-06 22:00 vintage came from the pre-fix run of 11-05 (q 0.0), and the counter had wrongly included it. Disclosed: the interim pooled band, 0.763 at 25 vintages, was seen on 12-13 while testing the script.
 
 ---
 
@@ -84,12 +86,4 @@ Provisional positions whose evidence lies in the future. Tasks go to GitHub issu
 
 **What was known when this note was written.** These definitions were fixed after two looks past EXP-041's 14 vintages. (1) The R1 programme's 21-vintage regret read of 2026-12-12 (`docs/research-programme-r1.md`): k6 profile 6.6/10.8/7.4, FM 5.3/9.4/7.0 since 11-12, so the FM led in all three blocks. (2) On 2026-12-14 a review subagent (Codex) ran a draft of the script on 15 vintages to show that a size flag bypassed the no-interim-read guard. Its report carries no numbers, and the author did not read the numbers it printed. The guard is now enforced in `read()`. The SE follows the 14-vintage precedent. The population rule selects EXP-041's 14 vintages on its window, although it drops two of EXP-041's conditions, live CQR and a shipped profile on the same `t0`; regret uses `p50` and the computed floor only, so neither affects it. Neither choice was made to fit those looks, but the 28-vintage read is part-blind.
 
-### [2026-10-28] Park EXP-018a Stage 1 and EXP-023a Stage B: LightGBM tuning cannot move the decision that is open
-
-**Position:** both entries tune the incumbent (feature set, window length) while every standing finding says the bottleneck is the model class (`memory/model-class-findings.md`: feature engineering closed at 56 days; the FM's context advantage is not recoverable inside LightGBM). Their Methods stand as written and are not edited; they are parked, not refuted. EXP-018a's only downstream role was choosing EXP-021a's incumbent arm, and EXP-021a's own Method already says that, with 018a unconcluded, *"the primary gate stays against `lean`, the harder bar"*.
-
-**Revisit trigger:** EXP-021a fails Stage 1 or Stage 2 (then LightGBM stays in production and tuning it matters again), or the engineer asks.
-
-**Review by:** trigger-only. Stage 1 passed 2026-11-15 (EXP-042); the Stage 2 read is EXP-041.
-
-**Note 2026-12-10: the trigger has arguably fired** (EXP-041, Stage 2: no swap), but its premise is gone: since ADR-009 LightGBM is a shadow, so tuning it changes nothing on the dashboard. Proposed: resolve as moot. **Engineer, 2026-12-11: keep it parked.**
+**Note added 2026-12-19, before the 28-vintage read; the Method above is unchanged.** The price fallback changed (`docs/model-progress-log.md` 2026-12-19). FM vintages from the 12-20 run on see `elspot` instead of the Austrian `epex` on fallback hours in their context (11-20/21 and 12-19); earlier vintages saw `epex`. Realised prices used for scoring are ENTSO-E only, as before. `vintage_counts.py` shows 26 of 28 on 12-19, so the last vintages of the read may mix the two inputs: report it with the verdict.

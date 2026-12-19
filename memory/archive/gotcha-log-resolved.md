@@ -584,3 +584,14 @@ Moved out of `memory/gotcha-log.md` on 2026-10-16, unedited. The Promoted table 
 **Fix**: Ask systemd or match a pattern the probe can't contain: `pgrep -f '^/bin/bash /home/jeroen/local_dev/augur/scripts/daily_update.sh'`, run in an ssh command that names nothing else.
 **Resolved 2026-11-10** (all three, archived from the live log): the re-exec ran clean on 11-08 and 11-09 (`Re-executing on the pulled script` then `Running profile forecast`, augur#37 closed); the review default holds, with a Claude-subagent fallback when Codex's sandbox fails (`.claude/review-profile.md`); the pgrep recipe stands as written.
 
+### A review subagent ran an interim read to prove a bypass (2026-12-14) [RESOLVED]
+**Problem**: Round 1 of `/review-changes` on `scripts/product_criterion_read.py` showed the `--n` flag bypassed the no-interim-read guard by running `--n 15` on the live FM regret log. That is an interim look at a pre-registered test. The author didn't read the printed numbers; it is disclosed in `docs/hypothesis-log.md` [2026-10-28], 12-14 note.
+**Root cause**: The brief said "find what breaks" without forbidding a scoring run on live data, and the bypass existed to be exercised.
+**Fix**: A reviewer brief for any read script forbids scoring the real data outside the already-read population; attacks use synthetic rows (the round-2 brief did, and held). The script makes scoring private: `read_criterion` and `replay_exp041` select the cohort themselves. Delete the reviewer's console log unread.
+
+### A scripted slice-replace deleted three tests between its markers (2026-12-14) [RESOLVED]
+**Problem**: Replacing one test with `s[:s.index(A)] + new + s[s.index(B):]` also dropped the three tests that sat between A and B; the suite still passed, at 14 tests instead of 17.
+**Root cause**: Earlier inserts had put other tests between the two markers; a slice replaces a range, not a function. Same class as the 12-12 truncating move (archive): a scripted edit loses text it never looked at.
+**Fix**: After a scripted edit to a test file, compare the collected count with the count before (`pytest --collect-only -q`), and replace one function by its own header and the next `def test_`. The MEMORY.md collect floor catches a loss only across sessions.
+
+**Archived 2026-12-19** (both): the reviewer-brief rule is in the memory index; the collected-count check held on 12-19 (576 → 588).

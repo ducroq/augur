@@ -8,7 +8,7 @@
 ## A publish is late, short or missing
 
 1. `ssh sadalsuud 'cat ~/.local/state/edh-collector/last_status; systemctl list-timers edh-collect.timer; journalctl -u edh-collect -n 20 --no-pager'`. **Never paste `collect.log`**: it holds API keys.
-2. ENTSO-E short: held until after 04:00 Dutch time, then published with an alarm.
+2. ENTSO-E short: held until after 04:00 Dutch time, then published with an alarm. First ask whether ENTSO-E has the day at all: `curl "https://api.energy-charts.info/price?bzn=NL&start=D&end=D"` answers 404 when it does not (2026-12-19). Then nothing is broken on either side; Augur fills the day from `elspot`, or from the Austrian `epex` if the slot has no `elspot` for it (#34).
 3. Drift gate blocked the slot: no retry until `~/.local/state/edh-collector/blocked` is deleted.
 
 ## Who detects what
