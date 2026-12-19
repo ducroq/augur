@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """EXP-046 Step 0: driver coverage at production's information time.
 
-Draft: docs/experiment-drafts.md EXP-046, "Step 0, feasibility, before any price
+Draft: docs/experiment-backlog.md EXP-046, "Step 0, feasibility, before any price
 is scored". Run 2026-12-12 as a feasibility pre-check while the entry was still
 a draft (not pinned): it reads no outcome, only weather and whether each source
 price exists. The pinned Step 0 reruns this script unchanged.

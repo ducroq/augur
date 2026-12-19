@@ -32,18 +32,13 @@ export const DATA_SOURCES = {
     // Historical data sources from energy_price_forecast.json (wholesale only)
     // Note: energy_zero is excluded — it's ALL_IN consumer pricing (incl. energy tax,
     // ODE, transport) which is ~100 EUR/MWh above wholesale. Still used for ML surcharge derivation.
+    // Note: epex is excluded — it is the AUSTRIAN day-ahead price (aWATTar AT, augur#51).
     forecast: [
         {
             key: 'entsoe',
             name: 'ENTSO-E',
             color: '#60a5fa',
             description: 'European Network of Transmission System Operators for Electricity'
-        },
-        {
-            key: 'epex',
-            name: 'EPEX',
-            color: '#f59e0b',
-            description: 'European Power Exchange'
         },
         {
             key: 'elspot',

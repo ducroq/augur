@@ -14,7 +14,9 @@ Dated investigation log tracking Augur's ML forecasting model performance, diagn
 
 **Still open.** EDH fetches `elspot` for the run day only (energydatahub#34), so `epex` can still fill the second day of a slot published before midnight.
 
-**Not changed.** The forecasters, the dashboard, the gate and every pinned Method.
+**Not changed.** The forecasters, the dashboard's forecast, the gate and every pinned Method.
+
+**Same day, two decisions by the engineer.** The dashboard no longer draws the `epex` trace (augur#23). EXP-045 and EXP-046 are approved and pinned (c932260); neither has run.
 
 ## 2026-12-13 — ARF-free run confirmed; EDH gate probe retired; CQR read rebuilt from git snapshots
 
