@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
-"""How good are the price fallbacks, and which source filled a given day?
+"""How good are the price fallbacks, and what did the nightly job store for a day?
 
 Regenerates the fallback numbers in docs/model-progress-log.md 2026-12-19 and in
 ml/data/consolidate.py (MAE and bias of elspot and epex against ENTSO-E's hourly
-mean; files with sub-hourly stamps). Read-only. Needs the EDH archive and its
+mean; files with sub-hourly stamps). For --day it reads the stored parquet, not a
+rebuild, and prints each source's own mean beside it. Read-only. Needs the EDH archive and its
 keys, so run it on sadalsuud, from ~/local_dev/augur, with .env sourced:
 
     set -a; . ./.env; set +a
-    PYTHONPATH=. .venv/bin/python scripts/price_source_check.py \\
-        --data-dir ~/local_dev/energydatahub/data --day 2026-12-19
+    PYTHONPATH=. .venv/bin/python scripts/price_source_check.py --data-dir ~/local_dev/energydatahub/data --day 2026-12-19
 """
 import argparse
+from datetime import date
 from pathlib import Path
 
 import pandas as pd
@@ -40,7 +41,9 @@ def hourly(prices):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--data-dir", type=Path, required=True)
-    ap.add_argument("--day", action="append", default=[], help="Dutch delivery day, repeatable")
+    ap.add_argument("--day", action="append", default=[], type=date.fromisoformat,
+                    help="Dutch delivery day (YYYY-MM-DD), repeatable")
+    ap.add_argument("--parquet", type=Path, default=c.OUTPUT_DEFAULT)
     args = ap.parse_args()
 
     files = c.glob_sorted(args.data_dir, "*_energy_price_forecast.json")
@@ -54,14 +57,16 @@ def main():
         print(f"{k}: n={len(x)} bias {d.mean():+.2f} MAE {d.abs().mean():.2f} EUR/MWh against ENTSO-E")
 
     if args.day:
-        prices, flag = c._combine_prices(files)
-        stored, flag = hourly(prices), hourly(flag)
+        df = pd.read_parquet(args.parquet)
+
+        def mean(s, day):
+            hit = s[s.index.tz_convert("Europe/Amsterdam").date == day].dropna()
+            return f"{hit.mean():.2f} ({len(hit)}h)" if len(hit) else "none"
+
         for day in args.day:
-            def mean(s):
-                hit = s[s.index.tz_convert("Europe/Amsterdam").strftime("%Y-%m-%d") == day].dropna()
-                return f"{hit.mean():.2f} ({len(hit)}h)" if len(hit) else "none"
-            print(f"{day}: stored {mean(stored)}, ENTSO-E share {mean(flag)} | "
-                  + ", ".join(f"{k} {mean(src[k])}" for k in src))
+            print(f"{day}: stored {mean(df['price_eur_mwh'], day)}, "
+                  f"ENTSO-E share {mean(df['price_is_entsoe'], day)} | sources: "
+                  + ", ".join(f"{k} {mean(src[k], day)}" for k in src))
 
 
 if __name__ == "__main__":

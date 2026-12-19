@@ -16,7 +16,7 @@ Moved out of `memory/gotcha-log.md` ## Mechanized on 2026-11-16, unedited, to cu
 
 ## Moved 2026-12-19
 
-Rows unedited. The three marked `proposed` with a test in `tests/` have that test (found 2026-12-19; no seeded failure recorded). The blockquote rule was never built: it belongs to the framework repo.
+Older rows unedited. Three rows marked `proposed` with a test in `tests/` do have it (found 2026-12-19; no seeded failure recorded). The fourth `proposed` row, the blockquote rule, was never built and is dropped here: it belongs to the framework repo (agent-ready-projects). The 2026-12-19 row is new and went straight here.
 
 | Date | Finding shape | Check | Status | Occurrences |
 |------|---------------|-------|--------|-------------|
