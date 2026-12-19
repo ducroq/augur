@@ -205,6 +205,53 @@ class TestEpexIsMarkedNotDropped:
         assert [prices[pd.Timestamp(t)] for t in h] == [50.0, 30.0, 60.0]
         assert [source[pd.Timestamp(t)] for t in h] == [1.0, 0.0, 1.0]
 
+    def _write(self, d, name, **src):
+        (d / f"{name}_energy_price_forecast.json").write_text(json.dumps({"metadata": {}, "data": {
+            k: {"metadata": {"units": "EUR/MWh"}, "data": v} if isinstance(v, dict) else v
+            for k, v in src.items()}}))
+
+    def test_a_later_better_source_upgrades_an_earlier_fallback(self, tmp_path):
+        a, b = "2026-12-18T12:00:00+00:00", "2026-12-18T13:00:00+00:00"
+        self._write(tmp_path, "261217_1", epex={a: 88.0, b: 88.0})
+        self._write(tmp_path, "261218_1", elspot={a: 30.0}, entsoe={b: 50.0})
+        prices, source = consolidate._combine_prices(sorted(tmp_path.glob("*.json")))
+        assert (prices[pd.Timestamp(a)], prices[pd.Timestamp(b)]) == (30.0, 50.0)
+        assert (source[pd.Timestamp(a)], source[pd.Timestamp(b)]) == (0.0, 1.0)
+
+    @pytest.mark.parametrize("bad", ["err", [{"error": "x"}], 3, True, None])
+    def test_a_malformed_entsoe_block_keeps_the_fallbacks(self, tmp_path, bad):
+        ts = "2026-12-18T12:00:00+00:00"
+        self._write(tmp_path, "261217_1", entsoe=bad, elspot={ts: 30.0}, epex={ts: 88.0})
+        prices, _ = consolidate._combine_prices(sorted(tmp_path.glob("*.json")))
+        assert prices == {pd.Timestamp(ts): 30.0}
+
+    def test_a_raising_source_costs_only_itself(self, tmp_path):
+        ts = "2026-12-18T12:00:00+00:00"
+        (tmp_path / "261217_1_energy_price_forecast.json").write_text(json.dumps({"data": {
+            "elspot": {"metadata": None, "data": {ts: 30.0}},  # None.get raises
+            "epex": {"data": {ts: 88.0}}, "entsoe": {"data": {ts: 50.0}}}}))
+        prices, _ = consolidate._combine_prices(sorted(tmp_path.glob("*.json")))
+        assert prices == {pd.Timestamp(ts): 50.0}
+
+    def test_a_nan_price_never_blocks_a_fallback(self, tmp_path):
+        ts = "2026-12-18T12:00:00+00:00"
+        self._write(tmp_path, "261217_1", entsoe={ts: float("nan")})
+        self._write(tmp_path, "261218_1", elspot={ts: 30.0})
+        prices, _ = consolidate._combine_prices(sorted(tmp_path.glob("*.json")))
+        assert prices == {pd.Timestamp(ts): 30.0}
+
+    def test_consolidate_itself_merges_by_rank(self, tmp_path):
+        """The nightly path, not just the helper: epex in a later file loses."""
+        data = tmp_path / "data"
+        data.mkdir()
+        a, b = "2026-12-18T12:00:00+00:00", "2026-12-18T13:00:00+00:00"
+        self._write(data, "261217_1", elspot={a: 30.0}, entsoe={b: 50.0})
+        self._write(data, "261218_1", epex={a: 99.0, b: 99.0})
+        consolidate.consolidate(data, tmp_path / "out.parquet")
+        df = pd.read_parquet(tmp_path / "out.parquet")
+        assert df["price_eur_mwh"].tolist() == [30.0, 50.0]
+        assert df["price_is_entsoe"].tolist() == [0.0, 1.0]
+
     def test_a_later_file_still_corrects_the_same_source(self, tmp_path):
         ts = "2026-12-18T12:00:00+00:00"
         for name, price in (("261217_1", 50.0), ("261218_1", 55.0)):

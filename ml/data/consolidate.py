@@ -98,8 +98,8 @@ def _unwrap_v22_envelope(data: dict) -> dict:
 # elspot over 7079 matched hours is +0.86 mean / 0.00 median, corr 0.954,
 # agreeing within 1 EUR on 39.5%. The offset is flat across lags -4h..+4h, so it
 # is a level bias, not a misalignment. The cause (augur#51): it is aWATTar
-# AUSTRIA, the AT day-ahead price, mislabelled country_code='NL' by
-# energyDataHub. So it ranks LAST, within a file and across files
+# AUSTRIA, the AT day-ahead price, labelled country_code='NL' by
+# energyDataHub until 2026-12-13. So it ranks LAST, within a file and across files
 # (`_combine_prices`). Until 2026-12-19 it outranked elspot, and on that day, when
 # ENTSO-E had no NL prices, the AT price (mean 180 against elspot's 124) went
 # into LightGBM's target and lags and the FM context. The profile rule (the
@@ -110,16 +110,14 @@ def _unwrap_v22_envelope(data: dict) -> dict:
 # elspot carries only the FIRST QUARTER of each hour, equal to entsoe's at the
 # same timestamp, so a filled hour only approximates entsoe's hourly mean: MAE
 # 10.0 EUR/MWh over 9710 shared hours, against 26.5 over 10281 for epex. epex was
-# hourly in all 510 price files (both measured 2026-12-19); if it ever turns
+# hourly in all 509 dated price files (both measured 2026-12-19); if it ever turns
 # quarter-hourly, its :15-:45 prices would mix into an hour elspot fills.
 #
 # Why it has not simply been deleted. entsoe has hourly holes even inside files
 # that contain it, so 141 of 8013 parquet hours (1.76%) resolve to a fallback --
-# including 21 of the 24 hours of 2026-08-27. (An earlier pass said 93/1.16%; it
-# asked whether ANY file ever carried entsoe for an hour, but the combine loop
-# lets the LAST file to write a timestamp win, so the question is whether the
-# winning write was entsoe. 141 is that number, and it is what price_is_entsoe
-# reports.) The affected days come in a telling shape -- 1-2 hours on one day
+# including 21 of the 24 hours of 2026-08-27. (Measured 2026-09-01, when the
+# LAST file to write a timestamp won. Since 2026-12-19 the best source wins; the
+# nightly log prints the current count.) The affected days come in a telling shape -- 1-2 hours on one day
 # then 21-23 on the next: 10-20/21, 02-15/16, 03-01/02, 06-29/30 + 07-01,
 # 08-26/27. That is an EDH missed-publish signature (energyDataHub#50), the same
 # root cause as the lost vintages, not a separate ENTSO-E fault.
@@ -163,8 +161,8 @@ def _merge_wholesale(data: dict) -> tuple[dict, dict]:
         units = block.get("metadata", {}).get("units", "EUR/MWh")
         multiplier = 1000 if "kwh" in units.lower() else 1
         for ts_str, price in ts_data.items():
-            if not isinstance(price, (int, float)):
-                continue
+            if not isinstance(price, (int, float)) or not np.isfinite(price):
+                continue  # a NaN must not outrank a real fallback price
             ts_str = ts_str.replace("+00:18", "+01:00").replace("+00:09", "+01:00")
             try:
                 ts = pd.Timestamp(ts_str).tz_convert("UTC")
@@ -189,15 +187,22 @@ def _combine_prices(files: list[Path]) -> tuple[dict, dict]:
     for f in files:
         try:
             data = _unwrap_v22_envelope(load_json_file(f))
-            if not (data.get(PRIMARY_SOURCE) or {}).get("data"):
-                logger.warning("ENTSO-E data missing in %s — fallback sources only", f.name)
-            for i, key in enumerate(WHOLESALE_SOURCES):
-                merged, flags = _merge_wholesale({key: data.get(key)})
-                for ts, price in merged.items():
-                    if i >= rank.get(ts, -1):
-                        prices[ts], source[ts], rank[ts] = price, flags[ts], i
+            primary = data.get(PRIMARY_SOURCE)
         except Exception as e:
             logger.warning(f"  Failed to parse {f.name}: {e}")
+            continue
+        if not (isinstance(primary, dict) and primary.get("data")):
+            logger.warning("ENTSO-E data missing in %s — fallback sources only", f.name)
+        for i, key in enumerate(WHOLESALE_SOURCES):
+            # Per source, so one malformed block can't cost the file its others.
+            try:
+                merged, flags = _merge_wholesale({key: data.get(key)})
+            except Exception as e:
+                logger.warning(f"  Failed to parse {key} in {f.name}: {e}")
+                continue
+            for ts, price in merged.items():
+                if i >= rank.get(ts, -1):
+                    prices[ts], source[ts], rank[ts] = price, flags[ts], i
     return prices, source
 
 
