@@ -4,7 +4,19 @@ Dated investigation log tracking Augur's ML forecasting model performance, diagn
 
 ---
 
-## 2026-12-13 (latest) — ARF-free run confirmed; EDH gate probe retired; CQR read rebuilt from git snapshots
+## 2026-12-19 (latest) — Price fallback: the best source wins, not the last file (augur#51 item 1)
+
+**What happened.** ENTSO-E published no NL day-ahead prices for delivery day 2026-12-19 (EDH confirmed it with a direct query). Augur filled the day from `epex`, which is the Austrian price: mean 180 EUR/MWh against `elspot`'s 124. It went into LightGBM's target and lags and the FM context. The dashboard's profile rule and all scoring skip fallback hours, so neither was affected.
+
+**What changed.** `ml/data/consolidate.py` ranks `epex` < `elspot` < `entsoe`, within a file and across files (`_combine_prices`). A later file replaces a price only if its source ranks at least as high. Reordering alone was not enough: with a simulated 12-20 file, 12-19 went back to the Austrian price.
+
+**Effect on a full rebuild** (archive plus that simulated file, old code against new): 187 of 10,580 hours change price, none of which had a full ENTSO-E price before. 48 hours (2026-02-15/16 and 03-01/02) move from a fallback to ENTSO-E and become scoreable. Against ENTSO-E's hourly mean, `elspot` has MAE 10.0 and `epex` 26.5 EUR/MWh; `elspot` carries only the first quarter of each hour. LightGBM and FM inputs shift from the 12-20 run on (11-20/21 and 12-19 are in their windows).
+
+**Still open.** EDH fetches `elspot` for the run day only (energydatahub#34), so `epex` can still fill the second day of a slot published before midnight.
+
+**Not changed.** The forecasters, the dashboard, the gate and every pinned Method.
+
+## 2026-12-13 — ARF-free run confirmed; EDH gate probe retired; CQR read rebuilt from git snapshots
 
 **What changed.** The first nightly run without ARF (c912bea) was clean, so augur#32 is closed. `wait_for_edh.sh` lost its `publish-failure` probe (augur#49): since EDH collects on sadalsuud, a failed collection opens no GitHub issue. Its GitHub-era header is archived in `docs/archive/wait_for_edh-header-2026-12-13.md`. The units on sadalsuud were reinstalled (Description and `alert.conf` no longer name ARF). `scripts/cqr_live_check.py` reads the [2026-11-06] check from git snapshots, and its population now starts at `t0` 2026-11-07 22:00: the 11-06 vintage was made before the fix.
 

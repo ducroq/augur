@@ -10,6 +10,8 @@ bypass that by monkeypatching `load_json_file` to return a plain dict
 directly — no encryption keys needed.
 """
 import logging
+import json
+
 import pandas as pd
 import pytest
 
@@ -129,7 +131,7 @@ class TestParsePriceFile:
         }
         monkeypatch.setattr(consolidate, "load_json_file", lambda _: {"data": inner})
         out = parse_price_file(tmp_path / "fake.json")
-        # WHOLESALE_SOURCES is ordered elspot -> epex -> entsoe; entsoe
+        # WHOLESALE_SOURCES is ordered epex -> elspot -> entsoe; entsoe
         # writes last and wins on shared timestamps.
         assert out.iloc[0] == 50.0
 
@@ -139,9 +141,9 @@ class TestEpexIsMarkedNotDropped:
 
     Measured against entsoe over 7886 matched hours it runs +16.13 mean /
     +10.72 median EUR/MWh (corr 0.859) versus elspot at +0.86 / 0.00 (corr
-    0.954), a level bias flat across lags -4h..+4h. It also OUTRANKS elspot, so
-    on the 1.76% of hours (141 of 8013) that resolve to a fallback it supplies
-    the target and discards the better one.
+    0.954), a level bias flat across lags -4h..+4h: it is the Austrian price
+    (augur#51). Since 2026-12-19 it ranks below elspot, so it supplies a
+    timestamp only when neither entsoe nor elspot has that timestamp.
 
     Removing it is not safe yet: it would send those hours to NaN and the row-drop
     below would punch a 21h hole into 2026-08-27, which features_pandas'
@@ -163,15 +165,100 @@ class TestEpexIsMarkedNotDropped:
         monkeypatch.setattr(consolidate, "load_json_file", lambda _: {"data": inner})
         assert parse_price_source_file(tmp_path / "fake.json").iloc[0] == 0.0
 
-    def test_epex_still_outranks_elspot_documenting_the_known_defect(
-            self, monkeypatch, tmp_path):
+    def test_elspot_outranks_epex(self, monkeypatch, tmp_path):
+        """2026-12-19: entsoe had no NL prices and the AT price won."""
         ts = "2026-06-09T00:00:00+00:00"
         inner = {
             "elspot": {"metadata": {"units": "EUR/MWh"}, "data": {ts: 30.0}},
             "epex": {"metadata": {"units": "EUR/MWh"}, "data": {ts: 88.0}},
         }
         monkeypatch.setattr(consolidate, "load_json_file", lambda _: {"data": inner})
-        assert parse_price_file(tmp_path / "fake.json").iloc[0] == 88.0
+        assert parse_price_file(tmp_path / "fake.json").iloc[0] == 30.0
+        assert parse_price_source_file(tmp_path / "fake.json").iloc[0] == 0.0
+
+    def test_elspot_fills_the_hours_a_partial_entsoe_misses(self, monkeypatch, tmp_path):
+        """The 2026-12-19 shape: entsoe is in the file but lacks the second day."""
+        day1, day2 = "2026-12-18T12:00:00+00:00", "2026-12-19T12:00:00+00:00"
+        eur = {"units": "EUR/MWh"}
+        inner = {
+            "elspot": {"metadata": eur, "data": {day2: 30.0}},
+            "epex": {"metadata": eur, "data": {day1: 88.0, day2: 88.0}},
+            "entsoe": {"metadata": eur, "data": {day1: 50.0}},
+        }
+        monkeypatch.setattr(consolidate, "load_json_file", lambda _: {"data": inner})
+        assert parse_price_file(tmp_path / "fake.json").to_dict() == {
+            pd.Timestamp(day1): 50.0, pd.Timestamp(day2): 30.0}
+        assert parse_price_source_file(tmp_path / "fake.json").to_dict() == {
+            pd.Timestamp(day1): 1.0, pd.Timestamp(day2): 0.0}
+
+    def test_a_later_epex_never_replaces_a_better_earlier_price(self, tmp_path):
+        """Slot 2026-12-19 as expected: epex for both days, no elspot or entsoe
+        for the first, after a file whose elspot had that day right."""
+        eur = {"units": "EUR/MWh"}
+        h = [f"2026-12-{d}T12:00:00+00:00" for d in (17, 18, 19)]
+        def write(name, **src):
+            (tmp_path / f"{name}_energy_price_forecast.json").write_text(json.dumps(
+                {"metadata": {}, "data": {k: {"metadata": eur, "data": v} for k, v in src.items()}}))
+        write("261219_033431", entsoe={h[0]: 50.0}, elspot={h[1]: 30.0}, epex={h[0]: 88.0, h[1]: 88.0})
+        write("261220_033431", entsoe={h[2]: 60.0}, epex={h[0]: 99.0, h[1]: 99.0, h[2]: 99.0})
+        prices, source = consolidate._combine_prices(sorted(tmp_path.glob("*.json")))
+        assert [prices[pd.Timestamp(t)] for t in h] == [50.0, 30.0, 60.0]
+        assert [source[pd.Timestamp(t)] for t in h] == [1.0, 0.0, 1.0]
+
+    def _write(self, d, name, **src):
+        (d / f"{name}_energy_price_forecast.json").write_text(json.dumps({"metadata": {}, "data": {
+            k: {"metadata": {"units": "EUR/MWh"}, "data": v} if isinstance(v, dict) else v
+            for k, v in src.items()}}))
+
+    def test_a_later_better_source_upgrades_an_earlier_fallback(self, tmp_path):
+        a, b = "2026-12-18T12:00:00+00:00", "2026-12-18T13:00:00+00:00"
+        self._write(tmp_path, "261217_1", epex={a: 88.0, b: 88.0})
+        self._write(tmp_path, "261218_1", elspot={a: 30.0}, entsoe={b: 50.0})
+        prices, source = consolidate._combine_prices(sorted(tmp_path.glob("*.json")))
+        assert (prices[pd.Timestamp(a)], prices[pd.Timestamp(b)]) == (30.0, 50.0)
+        assert (source[pd.Timestamp(a)], source[pd.Timestamp(b)]) == (0.0, 1.0)
+
+    @pytest.mark.parametrize("bad", ["err", [{"error": "x"}], 3, True, None])
+    def test_a_malformed_entsoe_block_keeps_the_fallbacks(self, tmp_path, bad):
+        ts = "2026-12-18T12:00:00+00:00"
+        self._write(tmp_path, "261217_1", entsoe=bad, elspot={ts: 30.0}, epex={ts: 88.0})
+        prices, _ = consolidate._combine_prices(sorted(tmp_path.glob("*.json")))
+        assert prices == {pd.Timestamp(ts): 30.0}
+
+    def test_a_raising_source_costs_only_itself(self, tmp_path):
+        ts = "2026-12-18T12:00:00+00:00"
+        (tmp_path / "261217_1_energy_price_forecast.json").write_text(json.dumps({"data": {
+            "elspot": {"metadata": None, "data": {ts: 30.0}},  # None.get raises
+            "epex": {"data": {ts: 88.0}}, "entsoe": {"data": {ts: 50.0}}}}))
+        prices, _ = consolidate._combine_prices(sorted(tmp_path.glob("*.json")))
+        assert prices == {pd.Timestamp(ts): 50.0}
+
+    def test_a_nan_price_never_blocks_a_fallback(self, tmp_path):
+        ts = "2026-12-18T12:00:00+00:00"
+        self._write(tmp_path, "261217_1", entsoe={ts: float("nan")})
+        self._write(tmp_path, "261218_1", elspot={ts: 30.0})
+        prices, _ = consolidate._combine_prices(sorted(tmp_path.glob("*.json")))
+        assert prices == {pd.Timestamp(ts): 30.0}
+
+    def test_consolidate_itself_merges_by_rank(self, tmp_path):
+        """The nightly path, not just the helper: epex in a later file loses."""
+        data = tmp_path / "data"
+        data.mkdir()
+        a, b = "2026-12-18T12:00:00+00:00", "2026-12-18T13:00:00+00:00"
+        self._write(data, "261217_1", elspot={a: 30.0}, entsoe={b: 50.0})
+        self._write(data, "261218_1", epex={a: 99.0, b: 99.0})
+        consolidate.consolidate(data, tmp_path / "out.parquet")
+        df = pd.read_parquet(tmp_path / "out.parquet")
+        assert df["price_eur_mwh"].tolist() == [30.0, 50.0]
+        assert df["price_is_entsoe"].tolist() == [0.0, 1.0]
+
+    def test_a_later_file_still_corrects_the_same_source(self, tmp_path):
+        ts = "2026-12-18T12:00:00+00:00"
+        for name, price in (("261217_1", 50.0), ("261218_1", 55.0)):
+            (tmp_path / f"{name}_energy_price_forecast.json").write_text(json.dumps(
+                {"data": {"entsoe": {"metadata": {"units": "EUR/MWh"}, "data": {ts: price}}}}))
+        prices, _ = consolidate._combine_prices(sorted(tmp_path.glob("*.json")))
+        assert prices[pd.Timestamp(ts)] == 55.0
 
     def test_entsoe_still_outranks_both_fallbacks(self, monkeypatch, tmp_path):
         ts = "2026-06-09T00:00:00+00:00"
