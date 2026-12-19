@@ -142,8 +142,8 @@ class TestEpexIsMarkedNotDropped:
     Measured against entsoe over 7886 matched hours it runs +16.13 mean /
     +10.72 median EUR/MWh (corr 0.859) versus elspot at +0.86 / 0.00 (corr
     0.954), a level bias flat across lags -4h..+4h: it is the Austrian price
-    (augur#51). Since 2026-12-19 it ranks below elspot, so it supplies an hour
-    only when neither entsoe nor elspot has it.
+    (augur#51). Since 2026-12-19 it ranks below elspot, so it supplies a
+    timestamp only when neither entsoe nor elspot has that timestamp.
 
     Removing it is not safe yet: it would send those hours to NaN and the row-drop
     below would punch a 21h hole into 2026-08-27, which features_pandas'
