@@ -97,10 +97,21 @@ def _unwrap_v22_envelope(data: dict) -> dict:
 # EUR/MWh, corr 0.859, MAE 21.16, agreeing within 1 EUR on only 13.0% of hours.
 # elspot over 7079 matched hours is +0.86 mean / 0.00 median, corr 0.954,
 # agreeing within 1 EUR on 39.5%. The offset is flat across lags -4h..+4h, so it
-# is a level bias, not a misalignment. energyDataHub labels it country_code='NL'
-# "EPEX SPOT day-ahead" via Awattar; whatever it prices, it is not the NL
-# day-ahead series this model trains on. And it OUTRANKS elspot here, so on the
-# hours entsoe misses it supplies the target and discards the accurate fallback.
+# is a level bias, not a misalignment. The cause (augur#51): it is aWATTar
+# AUSTRIA, the AT day-ahead price, mislabelled country_code='NL' by
+# energyDataHub. So it ranks LAST, within a file and across files
+# (`_combine_prices`). Until 2026-12-19 it outranked elspot, and on that day, when
+# ENTSO-E had no NL prices, the AT price (mean 180 against elspot's 124) went
+# into LightGBM's target and lags and the FM context. The profile rule (the
+# dashboard) and all scoring skip fallback hours, so they were not affected.
+# STILL OPEN: EDH fetches elspot for the run day only, epex for two days. A slot
+# published before midnight has no elspot for its second day, so epex still
+# fills that day until a later file brings a Dutch price.
+# elspot carries only the FIRST QUARTER of each hour, equal to entsoe's at the
+# same timestamp, so a filled hour only approximates entsoe's hourly mean: MAE
+# 10.0 EUR/MWh over 9710 shared hours, against 26.5 over 10281 for epex. epex was
+# hourly in all 510 price files (both measured 2026-12-19); if it ever turns
+# quarter-hourly, its :15-:45 prices would mix into an hour elspot fills.
 #
 # Why it has not simply been deleted. entsoe has hourly holes even inside files
 # that contain it, so 141 of 8013 parquet hours (1.76%) resolve to a fallback --
@@ -130,7 +141,7 @@ def _unwrap_v22_envelope(data: dict) -> dict:
 #
 # Energy Zero stays excluded for an unrelated and permanent reason: it is a
 # CONSUMER price including VAT and surcharges, so it would corrupt the target.
-WHOLESALE_SOURCES: tuple[str, ...] = ("elspot", "epex", "entsoe")
+WHOLESALE_SOURCES: tuple[str, ...] = ("epex", "elspot", "entsoe")
 PRIMARY_SOURCE = "entsoe"
 
 
@@ -164,10 +175,36 @@ def _merge_wholesale(data: dict) -> tuple[dict, dict]:
     return merged, source
 
 
+def _combine_prices(files: list[Path]) -> tuple[dict, dict]:
+    """Merge all price files; on a shared timestamp the better source wins.
+
+    Files are in time order, and a later file replaces an earlier one only when
+    its source ranks at least as high. Plain last-file-wins let a later epex
+    (Austrian) price replace an earlier entsoe or elspot one.
+    Returns ``({ts: price}, {ts: 1.0 if entsoe else 0.0})`` like _merge_wholesale.
+    """
+    prices: dict = {}
+    source: dict = {}
+    rank: dict = {}
+    for f in files:
+        try:
+            data = _unwrap_v22_envelope(load_json_file(f))
+            if not (data.get(PRIMARY_SOURCE) or {}).get("data"):
+                logger.warning("ENTSO-E data missing in %s — fallback sources only", f.name)
+            for i, key in enumerate(WHOLESALE_SOURCES):
+                merged, flags = _merge_wholesale({key: data.get(key)})
+                for ts, price in merged.items():
+                    if i >= rank.get(ts, -1):
+                        prices[ts], source[ts], rank[ts] = price, flags[ts], i
+        except Exception as e:
+            logger.warning(f"  Failed to parse {f.name}: {e}")
+    return prices, source
+
+
 def parse_price_file(path: Path) -> pd.Series:
     """Extract NL wholesale hourly prices from an energy_price_forecast file.
 
-    entsoe preferred, then elspot/epex filling hours entsoe does not cover.
+    entsoe preferred, then elspot, then epex, for hours entsoe does not cover.
     Returns wholesale prices only -- Energy Zero is excluded because it is a
     consumer price. See WHOLESALE_SOURCES for why epex is known bad, still
     present, and to be read via `price_is_entsoe` rather than trusted.
@@ -183,7 +220,7 @@ def parse_price_file(path: Path) -> pd.Series:
     )
     if not has_entsoe:
         logger.warning(
-            "ENTSO-E data missing in %s — target falls back to epex/elspot; "
+            "ENTSO-E data missing in %s — target falls back to elspot/epex; "
             "those hours are flagged price_is_entsoe=0.0", path.name
         )
 
@@ -457,10 +494,6 @@ def consolidate(data_dir: Path, output: Path):
         raise FileNotFoundError(f"Data directory not found: {data_dir}")
 
     parsers = {
-        "price_eur_mwh": ("*_energy_price_forecast.json", parse_price_file),
-        # Provenance for the target (additive; never a feature). Lets the
-        # experiment harness exclude non-ENTSO-E hours instead of inferring them.
-        "price_is_entsoe": ("*_energy_price_forecast.json", parse_price_source_file),
         "wind_speed_80m": ("*_wind_forecast.json", parse_wind_file),
         "solar_ghi": ("*_solar_forecast.json", parse_solar_file),
         "temperature": ("*_weather_forecast_multi_location.json", parse_weather_file),
@@ -472,7 +505,15 @@ def consolidate(data_dir: Path, output: Path):
         "is_holiday_nl": ("*_calendar_features.json", parse_calendar_file),
     }
 
-    all_series = {}
+    price_files = glob_sorted(data_dir, "*_energy_price_forecast.json")
+    prices, source = _combine_prices(price_files)
+    logger.info(f"price_eur_mwh: {len(prices)} data points from {len(price_files)} files")
+    all_series = {
+        "price_eur_mwh": pd.Series(prices, name="price_eur_mwh", dtype=float),
+        # Provenance for the target (additive; never a feature). Lets the
+        # experiment harness exclude non-ENTSO-E hours instead of inferring them.
+        "price_is_entsoe": pd.Series(source, name="price_is_entsoe", dtype=float),
+    }
     for col_name, (pattern, parser) in parsers.items():
         files = glob_sorted(data_dir, pattern)
         logger.info(f"{col_name}: found {len(files)} files")
@@ -536,7 +577,7 @@ def consolidate(data_dir: Path, output: Path):
             days = sorted({ts.date().isoformat() for ts in flag.index[flag < 1.0]})
             logger.warning(
                 "price provenance: %d of %d hours (%.2f%%) are NOT fully ENTSO-E "
-                "(elspot fallback) on %d day(s): %s",
+                "(elspot/epex fallback) on %d day(s): %s",
                 n_fallback, len(flag), 100 * n_fallback / len(flag),
                 len(days), ", ".join(days[:10]) + ("..." if len(days) > 10 else ""),
             )
