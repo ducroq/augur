@@ -13,3 +13,16 @@ Moved out of `memory/gotcha-log.md` ## Mechanized on 2026-11-16, unedited, to cu
 | 2026-10-29 | Run before committing, check 5 hashed HEAD only, so an uncommitted edit to a pinned Method passed | `scripts/audit_registry.py` check 5: the working-tree backlog is hashed too | live (seeded G2 30 → 25) | 0 |
 | 2026-10-29 | A dated addendum that supersedes a pinned Method sat in a section check 5 never hashed, so it could be edited after results landed | `scripts/audit_registry.py` `method_sections`: `## Addendum YYYY-MM-DD to EXP-NNN` is keyed `EXP-NNN/addendum-DATE` and must be pinned | live (seeded 28 → 14 days) | 0 |
 | 2026-11-06 | A pinned entry added after `PRECOMMIT_REV`, lost from the backlog, was in no key set and passed unchecked | `scripts/audit_registry.py` check 5: `PRECOMMIT_REV_BY_ID` joins the key set; `tests/test_audit_registry.py` seeds the loss | live | 0 |
+
+## Moved 2026-12-19
+
+Rows unedited. The three marked `proposed` with a test in `tests/` have that test (found 2026-12-19; no seeded failure recorded). The blockquote rule was never built: it belongs to the framework repo.
+
+| Date | Finding shape | Check | Status | Occurrences |
+|------|---------------|-------|--------|-------------|
+| 2026-12-19 | A later file put a worse source back over a good price | `tests/test_consolidate.py::TestEpexIsMarkedNotDropped::test_consolidate_itself_merges_by_rank` | live (seeded: last-file-wins turns it red) | 0 |
+| 2026-12-12 | A hand-scripted move of a pinned backlog section corrupted the destination file | `scripts/move_backlog_section.py` + `tests/test_move_backlog_section.py::test_a_corrupting_cut_writes_nothing` | live (seeded: disabling the section check turns the test red) | 0 |
+| 2026-11-06 | A scripted row edit left a table with broken `> ` prefixes, invisible in the diff | Blockquote-continuity rule in `~/repos/agent-ready-projects/scripts/md-structure-check.sh` | proposed | 1 |
+| 2026-11-15 | A "slot done" check that reads local HEAD counts a commit that never pushed (reboot between commit and push) | `tests/test_daily_slot_done.py::test_unpushed_slot_commit_reruns` | proposed | 1 |
+| 2026-11-07 | Heavy Python deps added to `requirements.txt` could reach the Netlify build (augur#35) | `tests/test_update_fm.py`: `test_torch_stays_out_of_what_netlify_may_install` | proposed | 1 |
+| 2026-11-07 | A shadow step's `rc=N` marker read as production down in the heartbeat mail | `tests/test_heartbeat_check.py`: `test_fm_failure_is_not_reported_as_production_down` | proposed | 1 |

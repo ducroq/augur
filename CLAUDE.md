@@ -75,31 +75,28 @@ augur_forecast_profile.json (prices); live Energy Zero every 10 min.
 
 ## Key Paths
 
+Nightly steps, their order and what they write: Architecture above and `scripts/daily_update.sh`. Each module's and script's docstring states its contract.
+
 | Path | What it is |
 |------|-----------|
-| `ml/shadow/update_shadow.py` | Nightly LightGBM retrain + predict + CQR + consumer fields; t0 selection and hold-back alarm state |
-| `ml/shadow/lightgbm_quantile.py`, `features_pandas.py`, `conformal.py`, `metrics.py` | Forecaster, 24-feature builder, CQR, metric library (pinball, DM with HAC, Winkler…) |
-| `ml/shadow/regret.py` → `ml/shadow/regret_log.jsonl` | Nightly k3/k6 cost regret per horizon block for p50, carry and profile; `incomplete` rows mark blocks that can never fill |
-| `ml/shadow/update_profile.py` → `static/data/augur_forecast_profile.json` | The dashboard's forecast (ADR-009): EXP-036's profile rule on production's `t0`, own-error bands, built-in NL holiday calendar |
-| `ml/shadow/update_fm.py` → `ml/models/shadow/fm_state.json`, `static/data/augur_forecast_fm.json` | Chronos-Bolt live shadow; dashboard reads neither. Regret in `ml/shadow/fm_regret_log.jsonl` |
-| `ml/shadow/evaluate_shadow.py` → `ml/shadow/eval_log.jsonl` | Daily eval rows. `naive_*` fields from 2026-09-06; `naive_profile_*` (EXP-036 floor) from 2026-09-11. Absent = age, not failure |
-| `ml/models/shadow/shadow_state.json` | `calibration_history` (rolling 30-day cap, `MAX_HISTORY_DAYS`: count recent vintages here, older ones from `eval_log` dates), CQR stats, t0 hold-back |
+| `ml/data/consolidate.py` → `ml/data/training_history.parquet` | EDH history → training parquet (gitignored, rebuilt nightly on sadalsuud). Price sources rank `epex` (Austrian) < `elspot` < `entsoe`; check with `scripts/price_source_check.py` |
+| `ml/shadow/update_shadow.py` | LightGBM retrain + predict + CQR + consumer fields; t0 selection and hold-back alarm state. Helpers: `lightgbm_quantile.py`, `features_pandas.py`, `conformal.py`, `metrics.py` |
+| `ml/shadow/update_profile.py` → `static/data/augur_forecast_profile.json` | The dashboard's forecast (ADR-009), on production's `t0` |
+| `ml/shadow/update_fm.py` → `ml/models/shadow/fm_state.json`, `static/data/augur_forecast_fm.json` | Chronos-Bolt shadow; the dashboard reads neither. Regret in `ml/shadow/fm_regret_log.jsonl` |
+| `ml/shadow/regret.py` → `regret_log.jsonl`; `evaluate_shadow.py` → `eval_log.jsonl` | Cheap-hour regret; daily eval rows. A missing `naive_*` (from 2026-09-06) or `naive_profile_*` (from 2026-09-11) field means age, not failure; `incomplete` regret rows can never fill |
+| `ml/models/shadow/shadow_state.json` | `calibration_history` (30-day cap, `MAX_HISTORY_DAYS`), CQR stats, t0 hold-back. Count vintages with `scripts/vintage_counts.py` |
 | `ml/shadow/secure_pickle.py` | HMAC sidecar; verify before load |
-| `ml/data/consolidate.py` → `ml/data/training_history.parquet` | EDH history → training parquet (gitignored, rebuilt nightly on sadalsuud) |
-| `ml/models/state.json`, `ml/forecasts/` | ARF artifacts, frozen (code deleted 2026-12-13, last at `79d9ace`); archives (gitignored) only on sadalsuud |
+| `ml/models/state.json`, `ml/forecasts/` | ARF artifacts, frozen (code last at `79d9ace`); archives only on sadalsuud |
 | `static/js/dashboard.js`, `static/js/modules/` | Dashboard entry (swap point: `loadAugurForecast`) and modules |
 | `decrypt_data_cached.py`, `utils/secure_data_handler.py` | Decryption with `--force` (ADR-003); AES-CBC-256 + HMAC-SHA256 |
-| `scripts/daily_update.sh` | The sadalsuud job and every commit-subject marker |
-| `scripts/wait_for_edh.sh` | Readiness gate. **Read its header before changing any clause** (pre-sadalsuud history: `docs/archive/wait_for_edh-header-2026-12-13.md`) |
-| `scripts/read_surface.sh` | Size of the live docs against the 100k-char ceiling; exits 1 over it |
+| `scripts/daily_update.sh`, `scripts/wait_for_edh.sh` | The sadalsuud job with every commit-subject marker; the readiness gate. **Read the gate's header before changing any clause** |
 | `scripts/check_gate_lag.sh` | The only detector for gate lag (augur#34); run over ssh with `bash -s` |
 | `scripts/heartbeat_check.sh`, `alert_failure.sh`, `notify_email.py`, `daily_slot_done.sh`, `scripts/systemd/` | Alerting, the boot catch-up guard (augur#39) and the canonical units (install/rollback in its README) |
-| `experiments/registry.jsonl`, `scripts/audit_registry.py`, `scripts/render_results.py` | Experiment record (EXP-001..044; EXP-040 is pre-committed, not yet run, parked in `docs/archive/experiment-backlog-parked.md`; move sections only with `scripts/move_backlog_section.py`), its auditor (check 6 also pins hypothesis-log Methods), the generated digest |
-| `scripts/exp0NN_*.py` | One runner per experiment; each docstring states its pre-commitment and host |
-| `ml/shadow/expNNN_*/summary.json` | Committed experiment records. Gitignored dumps next to them are **links into `/home/jeroen/lab/augur/shadow/`**. They aren't byte-reproducible, so treat them as data |
-| `scripts/link_lab.sh` | Recreates the lab links after `git clean -xfd` or in a new worktree. To adopt a new experiment's dumps, move them into the lab tree at the same relative path, then rerun |
+| `scripts/read_surface.sh` | Size of the live docs against the 100k-char ceiling; exits 1 over it |
+| `experiments/registry.jsonl`, `scripts/audit_registry.py`, `scripts/render_results.py` | Experiment record, its auditor, the generated digest. Move backlog sections only with `scripts/move_backlog_section.py` |
+| `scripts/exp0NN_*.py`, `ml/shadow/expNNN_*/summary.json` | One runner per experiment (its docstring states pre-commitment and host) and its committed record. Gitignored dumps beside them are **links into `/home/jeroen/lab/augur/shadow/`**, not byte-reproducible: treat them as data |
+| `scripts/link_lab.sh` | Recreates those links after `git clean -xfd` or in a new worktree. New dumps: move them into the lab tree at the same relative path, then rerun |
 | `docs/decisions/` | ADR-001..009 (no 005 on main; ADR-001 superseded by 008; ADR-004 by 006; ADR-006's forecaster by 009) |
-| `tests/` | pytest suite (count is probed in `memory/MEMORY.md`) |
 
 ## Compute
 
