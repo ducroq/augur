@@ -1,6 +1,6 @@
 # ADR-009: The dashboard shows the day-type profile forecast
 
-**Status**: Accepted (pending engineer review of the commit)
+**Status**: Superseded by ADR-010 (2026-12-27) for the forecaster; the rule stays as the fallback
 **Date**: 2026-11-07
 **Context**: augur#37. Since 2026-10-28 forecasters are judged on cheap-hour regret per horizon block against the EXP-036 profile floor (`docs/hypothesis-log.md` [2026-10-28]). Live, the production LightGBM loses to that floor in every block.
 **Supersedes**: the forecaster choice in ADR-006. ADR-006's pipeline (LightGBM retrain, CQR, consumer transform) keeps running unchanged as a shadow.

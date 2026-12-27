@@ -73,6 +73,8 @@ PRECOMMIT_REV_BY_ID = {
     # Approved by the engineer 2026-12-19, moved unedited from the drafts file.
     "EXP-045": "c932260",
     "EXP-046": "c932260",
+    # Approved by the engineer 2026-12-27, moved unedited from the drafts file.
+    "EXP-049": "7a0afd6",
 }
 BACKLOG = "docs/experiment-backlog.md"
 # Executed entries retire here, bytes unchanged. It is a location for HEAD and
@@ -115,6 +117,7 @@ NUMBER_SOURCES = {
     "EXP-037": ["ml/shadow/exp037_rank_metric/summary.json",
                 "ml/shadow/exp037_rank_metric/diagnostics.json"],
     "EXP-042": ["ml/shadow/exp021_stage1/summary.json"],
+    "EXP-049": ["ml/shadow/exp049_fading_shift/summary.json"],
 }
 # Values that are arithmetic on artifact-backed numbers rather than stored ones.
 # Each must state HOW it is derived, so the claim is checkable by a reader.

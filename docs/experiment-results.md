@@ -2,7 +2,7 @@
 
 **Generated file — do not edit.** Rendered from `experiments/registry.jsonl` and the `summary.json` artifacts it references, by `scripts/render_results.py`. Regenerate after appending to the registry; `--check` fails if this file is stale. The summary table and per-experiment sections (every metric, caveat, artifact, commit) are in `experiment-results-detail.md`: grep it by id rather than reading it whole.
 
-Registry state: **41 entries**, rendered at `23d8210`. Integrity of the underlying record is verified separately by `scripts/audit_registry.py` (schema, id order, artifact existence, number traceability, and sha256 proof that no pre-committed Method was edited after its result landed).
+Registry state: **42 entries**, rendered at `1cb920b`. Integrity of the underlying record is verified separately by `scripts/audit_registry.py` (schema, id order, artifact existence, number traceability, and sha256 proof that no pre-committed Method was edited after its result landed).
 
 Decision values: `kept` (evidence stands / in production) · `parked` (works, not adopted, revisit) · `rejected` (does not work) · `rolled_back` · `superseded`.
 
@@ -45,6 +45,7 @@ The registry records *what was found*; the **revisit trigger and review-by date 
 | EXP-032 | EXP-023a Stage A | The advantage does NOT reproduce |
 | EXP-035 | Every stored arm re-scored against a seasonal-naive floor | PARKED, matching EXP-022's treatment of a mechanism diagnostic: this changes no production path and authorises no swap |
 | EXP-043 | Seven day-type matches instead of five (N7_dt) passes all three pre-committed gates against the shipped profile rule, but only on the 122 blocks the four-arm population leaves; on the 270 blocks where R and N7_dt alone are defined its edge is 0.09 EUR/MWh (p 0.42) | The pre-committed verdict is a pass: N7_dt beats R in every block on Stage B (pooled k6 8.73 vs 10.17, DM p 0.046, MAE ratio 0.95), so under the Method it is a candidate and adoption is the… |
+| EXP-049 | Shifting the profile rule to the last known price, fading over a day, cuts first-day MAE by 22% (54.7 to 42.9) but ranks its cheap hours slightly worse (k6 6.32 vs 6.12), so it is parked | G1 and G2 pass, G3 fails on h1_24 only, so Alternative 4 fires (better line, worse choice) |
 
 ### Standing evidence — `kept`
 

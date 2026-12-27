@@ -6,6 +6,8 @@ dated note; a pre-committed Method is never changed through it.
 
 ## Context
 
+**Update 2026-12-27:** the criterion is now price accuracy and the dashboard shows Chronos-Bolt (ADR-010); the bar below is the one R1 was written with.
+
 The dashboard shows the day-type profile rule (ADR-009): the mean of the same hour over the last 5 matching
 day types. It ranks cheap hours about twice as well as LightGBM, and it is the bar. The literature passes of 2026-12-12
 (`docs/epf-sota-review-2026-12.md`) give the input:

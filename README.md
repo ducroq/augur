@@ -1,6 +1,6 @@
 # Augur
 
-Energy price forecasting platform for the Netherlands. Combines data from 18+ APIs to forecast day-ahead electricity prices 72 hours ahead, judged on how well it ranks the cheap hours.
+Energy price forecasting platform for the Netherlands. Combines data from 18+ APIs to forecast day-ahead electricity prices 72 hours ahead, judged on price error.
 
 **Live dashboard**: https://energy.jeroenveen.nl/
 
@@ -8,17 +8,17 @@ Energy price forecasting platform for the Netherlands. Combines data from 18+ AP
 energyDataHub (18+ APIs)          Augur ML Pipeline              Dashboard
 ┌──────────────────────┐    ┌─────────────────────────┐    ┌──────────────────┐
 │ ENTSO-E, EnergyZero  │    │ EDH → training parquet   │    │ Hugo + Plotly.js │
-│ EPEX, TenneT, NED    │───>│ Day-type profile rule    │───>│ 4-tab dashboard  │
-│ Weather, Grid, Gas   │    │ + LightGBM, FM shadows   │    │ Netlify CDN      │
+│ EPEX, TenneT, NED    │───>│ Chronos-Bolt forecast    │───>│ 4-tab dashboard  │
+│ Weather, Grid, Gas   │    │ + profile rule, LightGBM │    │ Netlify CDN      │
 └──────────────────────┘    └─────────────────────────┘    └──────────────────┘
 ```
 
 ## Features
 
-- **72-hour price forecast** (day-type profile rule, ADR-009) with bands from its own recent errors, updated daily
+- **72-hour price forecast** (Chronos-Bolt, ADR-010; a day-type profile rule as fallback) with an 80% band, updated daily
 - **Wholesale + consumer pricing**: auto-derived surcharge from EZ/ENTSO-E overlap
 - **Live data**: Energy Zero real-time prices refresh every 10 minutes
-- **Shadow models**: LightGBM-Quantile + CQR and Chronos-Bolt run nightly and are scored on cheap-hour regret; River ARF left the job 2026-12-12
+- **Shadow model**: LightGBM-Quantile + CQR runs nightly; River ARF left the job 2026-12-12
 - **4 dashboard tabs**: Prices, Weather, Grid, Market
 - **Secure pipeline**: AES-CBC-256 encryption with HMAC-SHA256 verification
 
