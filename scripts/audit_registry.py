@@ -74,6 +74,8 @@ PRECOMMIT_REV_BY_ID = {
     "EXP-045": "c932260",
     "EXP-046": "c932260",
     # Approved by the engineer 2026-12-27, moved unedited from the drafts file.
+    "EXP-047": "edeb8f8",
+    # Approved by the engineer 2026-12-27, moved unedited from the drafts file.
     "EXP-049": "7a0afd6",
 }
 BACKLOG = "docs/experiment-backlog.md"
