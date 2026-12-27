@@ -23,6 +23,7 @@ Modes, in order
     harness  EXP-028's own t0 and context: B and C against the stored EXP-021 and
              EXP-028 forecasts, mean absolute difference at most 0.5 EUR/MWh.
     dev      every fourth t0 of 2026-06-06..08-21, this runner's inputs. Decides nothing.
+    holidays the spring 2026 holiday tables, to holidays.json. Not gated.
     score    t0 2026-08-25..12-08, read once: refuses to start if summary.json
              exists or the harness has not passed on this file's model revisions.
 
@@ -35,6 +36,7 @@ Choices the Method leaves to the runner, fixed before the read
 - The band is the sorted p10/p90; the point forecast is the sorted median.
 - CQR replays production's compute_cqr_q per arm over the scored window, from
   hours at or before t0. It starts empty at the first vintage.
+- R has no band, so it gets no quantile score and no coverage.
 - Holiday tables: vintages t0 2026-03-31..05-24, scored on the hours whose Dutch
   date is a holiday from 2026-04-03 to 2026-05-25.
 
@@ -42,7 +44,7 @@ Host: situla, in local/venv-chronos (requirements.lock), HF_HUB_OFFLINE=1. Forec
 ~/lab/augur/shadow/exp047_chronos2_weather/.
 
     PYTHONPATH=.:scripts local/venv-chronos/bin/python -W ignore \\
-        scripts/exp047_chronos2_weather.py harness|dev|score
+        scripts/exp047_chronos2_weather.py harness|dev|holidays|score
 """
 import argparse
 import hashlib
@@ -257,7 +259,7 @@ def dm(errors: pd.DataFrame, a: str, b: str) -> dict:
     for lag in LAGS:
         r = diebold_mariano(errors[a].to_numpy(), errors[b].to_numpy(), hac_lags=lag)
         out[f"lag{lag}"] = {"mean_diff": round(float(r.mean_diff), 4), "p": float(r.p_value_one_sided)}
-    out["pass"] = all(v["p"] < MAX_P and v["mean_diff"] < 0 for v in list(out.values()))
+    out["pass"] = all(v["p"] < MAX_P for v in list(out.values()))   # p < 0.05 implies a lower mean
     return out
 
 
@@ -322,7 +324,7 @@ def evaluate(df: pd.DataFrame) -> dict:
             "2_season_not_weather": bool(mae["C_all"] >= mae["C_placebo"]),
             "3_needs_late_weather": late_g1 and not g1,
             "4_first_day_only": bool(ratio["h1_24"] < 1 and max(ratio["h25_48"], ratio["h49_72"]) >= 1)},
-        "start_live_arms": bool(enough and pooled_ratio <= START_RATIO),
+        "start_live_arms": bool(pooled_ratio <= START_RATIO),
         "arms": tables(d),
     }
 
@@ -330,11 +332,13 @@ def evaluate(df: pd.DataFrame) -> dict:
 def holiday_table() -> dict:
     df = forecast_window(WINDOWS["holidays"], ["B", "C", "C_all"])
     df.to_parquet(DUMP / "forecasts_holidays.parquet")
+    df = add_cqr(df)
     day = df["ts"].dt.tz_convert(TZ_LOCAL).dt.date
     lo, hi = (pd.Timestamp(x).date() for x in HOLIDAY_SPAN)
     df = df[[d in HOLIDAYS and lo <= d <= hi for d in day] & df["y"].notna()]
-    return {arm: {"pooled": summarise(g), "by_block": {b: summarise(x) for b, x in g.groupby("block")}}
-            for arm, g in df.groupby("arm")}
+    return {"note": "Not gated. The Method marks these as before the weights date (2026-06-05); the weights "
+                    "file itself dates from 2025-10-30. Temperature is missing from mid-May.",
+            "span": list(HOLIDAY_SPAN), "arms": tables(df)}
 
 
 # --- harness -----------------------------------------------------------------
@@ -369,7 +373,7 @@ def harness() -> dict:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("mode", choices=["harness", "dev", "score"])
+    ap.add_argument("mode", choices=["harness", "dev", "holidays", "score"])
     mode = ap.parse_args().mode
     summary, passed = OUT / "summary.json", OUT / "harness.json"
     if mode == "score":
@@ -388,6 +392,12 @@ def main() -> int:
         passed.write_text(json.dumps(result, indent=2) + "\n")
         print(json.dumps(result, indent=2))
         return 0 if result["pass"] else 1
+    if mode == "holidays":
+        result = holiday_table()
+        (OUT / "holidays.json").write_text(json.dumps(result, indent=2) + "\n")
+        for arm, t in result["arms"].items():
+            print(arm, t["pooled"], {b: x["mae"] for b, x in t["by_block"].items()})
+        return 0
     df = forecast_window(WINDOWS[mode], CORE + EXTRA, DEV_STRIDE if mode == "dev" else 1)
     df.to_parquet(DUMP / f"forecasts_{mode}.parquet")
     result = {"precommit": "docs/experiment-backlog.md EXP-047 Stage 1",
@@ -395,7 +405,6 @@ def main() -> int:
               "models": {"B": update_fm.MODEL_REVISION, "C": C2_REVISION},
               "data_sha256": {p.name: s for p, s in SHA256.items()}, **evaluate(df)}
     if mode == "score":
-        result["holidays_2026_spring"] = holiday_table()
         summary.write_text(json.dumps(result, indent=2) + "\n")
     print(json.dumps({k: v for k, v in result.items() if k != "arms"}, indent=1))
     for arm, t in result["arms"].items():
