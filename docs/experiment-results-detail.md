@@ -2,7 +2,7 @@
 
 **Generated file — do not edit.** Rendered from `experiments/registry.jsonl` by `scripts/render_results.py`. Decision state is in `experiment-results.md`. Grep this file by id.
 
-Registry state: **43 entries**, rendered at `af4e931`.
+Registry state: **43 entries**, rendered at `70fa806`.
 
 ## Summary
 
@@ -49,8 +49,8 @@ Registry state: **43 entries**, rendered at `af4e931`.
 | EXP-042 | 2026-11-15 | **kept** | — | EXP-021a Stage 1 passes on 14 clean vintages: Chronos-Bolt zero-shot scores 19.7% better than lean LightGBM on quantile score, with better coverage on both sides |
 | EXP-043 | 2026-12-12 | parked | — | Seven day-type matches instead of five (N7_dt) passes all three pre-committed gates against the shipped profile rule, but only on the 122 blocks the four-arm population leaves; on the 270 blocks where R and N7_dt alone are defined its edge is 0.09 EUR/MWh (p 0.42) |
 | EXP-044 | 2026-12-12 | rejected | — | Weather-chosen neighbour days rank cheap hours 27% worse than the shipped rule's five most recent (k6 5.69 vs 4.47, every block, DM p 0.96), on honest known-at-t0 forecasts and on overwritten ones alike |
-| EXP-049 | 2026-12-27 | parked | — | Shifting the profile rule to the last known price, fading over a day, cuts first-day MAE by 22% (54.7 to 42.9) but ranks its cheap hours slightly worse (k6 6.32 vs 6.12), so it is parked |
 | EXP-047 | 2026-12-27 | **kept** | — | Stage 1: Chronos-2 with as-of weather and the calendar cuts three-day MAE by 24% against Chronos-Bolt (38.9 vs 51.2), most on day 3 (31%), and the gain comes from the weather |
+| EXP-049 | 2026-12-27 | parked | — | Shifting the profile rule to the last known price, fading over a day, cuts first-day MAE by 22% (54.7 to 42.9) but ranks its cheap hours slightly worse (k6 6.32 vs 6.12), so it is parked |
 
 ## EXP-001 — Initial ARF warmup baseline (pre-backfill)
 
@@ -1711,47 +1711,6 @@ Registry state: **43 entries**, rendered at `af4e931`.
 
 ---
 
-## EXP-049 — Shifting the profile rule to the last known price, fading over a day, cuts first-day MAE by 22% (54.7 to 42.9) but ranks its cheap hours slightly worse (k6 6.32 vs 6.12), so it is parked
-
-**parked** · 2026-12-27 · model: Day-type profile rule plus a fading level shift (no fitted parameters)
-
-**Hypothesis.** Pre-committed 2026-12-27 (pin 7a0afd6), after a discovery read on t0 2025-12-08..2026-08-21: S24 = R(t0+h) + d*exp(-h/24), d = the rule's miss on the last known hour, lowers h1_24 MAE without ranking cheap hours worse. G1 h1_24 MAE at least 3% lower and DM p < 0.05 at HAC 5 and 14; G2 h25_48 and h49_72 MAE at most 1.02x R; G3 mean k6 regret at or below R on h1_24 and pooled.
-
-**Outcome.** G1 and G2 pass, G3 fails on h1_24 only, so Alternative 4 fires (better line, worse choice). The pre-committed outcome is parked. h1_24 MAE is lower in every month and in every hour band. The regret loss is 0.20 EUR/MWh, below EXP-037's 1.0 materiality bar and not tested for significance; pooled regret is equal. The ungated arm C50 (half the miss, constant over 72 hours) keeps R's order by construction and has h1_24 MAE 44.4, 19% below R's. It was reported, not gated: adopting it needs a new entry or an explicit call by the engineer.
-
-<details><summary>All recorded metrics (18)</summary>
-
-| metric | value |
-|---|---|
-| `n_blocks` | [96, 96, 97] |
-| `mae_by_block_C50` | [44.3648, 55.4415, 60.0436] |
-| `k6_by_block_C50` | [6.1193, 6.4803, 7.3463] |
-| `k6_pooled_C50` | 6.651 |
-| `mae_by_block_R` | [54.7069, 59.3101, 60.5239] |
-| `k6_by_block_R` | [6.1193, 6.4803, 7.3463] |
-| `k6_pooled_R` | 6.651 |
-| `mae_by_block_S12` | [45.4724, 58.3092, 60.4437] |
-| `k6_by_block_S12` | [6.7838, 6.382, 7.3525] |
-| `k6_pooled_S12` | 6.8412 |
-| `mae_by_block_S24` | [42.9153, 56.3472, 59.8223] |
-| `k6_by_block_S24` | [6.3169, 6.4622, 7.1661] |
-| `k6_pooled_S24` | 6.6502 |
-| `mae_ratio_S24_by_block` | [0.7845, 0.95, 0.9884] |
-| `G1_dm_mean_diff` | -11.7916 |
-| `G1_dm_p_lag5` | 3.66405e-06 |
-| `G1_dm_p_lag14` | 5.1548e-05 |
-| `all_gates_pass` | no |
-
-</details>
-
-**Caveats.** Data: training_history_2026-12-12.parquet sha256 45e7292d91cd923ce4a61ca1457c5f7b6950d7b17f2058de61a23d0d7d3fb4de. The window is spent for level-shift arms; a new entry needs t0 after 2026-12-08.
-
-**Artifacts.** `ml/shadow/exp049_fading_shift/summary.json` · `ml/shadow/exp049_fading_shift/blocks.csv` · `scripts/exp049_fading_shift.py` · `scripts/exp049_discovery.py`
-
-**Commits.** `1cb920b`
-
----
-
 ## EXP-047 — Stage 1: Chronos-2 with as-of weather and the calendar cuts three-day MAE by 24% against Chronos-Bolt (38.9 vs 51.2), most on day 3 (31%), and the gain comes from the weather
 
 ****kept**** · 2026-12-27 · model: amazon/chronos-2 revision 29ec3766, zero-shot
@@ -1802,5 +1761,46 @@ Registry state: **43 entries**, rendered at `af4e931`.
 **Artifacts.** `ml/shadow/exp047_chronos2_weather/summary.json` · `ml/shadow/exp047_chronos2_weather/holidays.json` · `ml/shadow/exp047_chronos2_weather/harness.json` · `scripts/exp047_chronos2_weather.py`
 
 **Commits.** `af4e931`
+
+---
+
+## EXP-049 — Shifting the profile rule to the last known price, fading over a day, cuts first-day MAE by 22% (54.7 to 42.9) but ranks its cheap hours slightly worse (k6 6.32 vs 6.12), so it is parked
+
+**parked** · 2026-12-27 · model: Day-type profile rule plus a fading level shift (no fitted parameters)
+
+**Hypothesis.** Pre-committed 2026-12-27 (pin 7a0afd6), after a discovery read on t0 2025-12-08..2026-08-21: S24 = R(t0+h) + d*exp(-h/24), d = the rule's miss on the last known hour, lowers h1_24 MAE without ranking cheap hours worse. G1 h1_24 MAE at least 3% lower and DM p < 0.05 at HAC 5 and 14; G2 h25_48 and h49_72 MAE at most 1.02x R; G3 mean k6 regret at or below R on h1_24 and pooled.
+
+**Outcome.** G1 and G2 pass, G3 fails on h1_24 only, so Alternative 4 fires (better line, worse choice). The pre-committed outcome is parked. h1_24 MAE is lower in every month and in every hour band. The regret loss is 0.20 EUR/MWh, below EXP-037's 1.0 materiality bar and not tested for significance; pooled regret is equal. The ungated arm C50 (half the miss, constant over 72 hours) keeps R's order by construction and has h1_24 MAE 44.4, 19% below R's. It was reported, not gated: adopting it needs a new entry or an explicit call by the engineer.
+
+<details><summary>All recorded metrics (18)</summary>
+
+| metric | value |
+|---|---|
+| `n_blocks` | [96, 96, 97] |
+| `mae_by_block_C50` | [44.3648, 55.4415, 60.0436] |
+| `k6_by_block_C50` | [6.1193, 6.4803, 7.3463] |
+| `k6_pooled_C50` | 6.651 |
+| `mae_by_block_R` | [54.7069, 59.3101, 60.5239] |
+| `k6_by_block_R` | [6.1193, 6.4803, 7.3463] |
+| `k6_pooled_R` | 6.651 |
+| `mae_by_block_S12` | [45.4724, 58.3092, 60.4437] |
+| `k6_by_block_S12` | [6.7838, 6.382, 7.3525] |
+| `k6_pooled_S12` | 6.8412 |
+| `mae_by_block_S24` | [42.9153, 56.3472, 59.8223] |
+| `k6_by_block_S24` | [6.3169, 6.4622, 7.1661] |
+| `k6_pooled_S24` | 6.6502 |
+| `mae_ratio_S24_by_block` | [0.7845, 0.95, 0.9884] |
+| `G1_dm_mean_diff` | -11.7916 |
+| `G1_dm_p_lag5` | 3.66405e-06 |
+| `G1_dm_p_lag14` | 5.1548e-05 |
+| `all_gates_pass` | no |
+
+</details>
+
+**Caveats.** Data: training_history_2026-12-12.parquet sha256 45e7292d91cd923ce4a61ca1457c5f7b6950d7b17f2058de61a23d0d7d3fb4de. The window is spent for level-shift arms; a new entry needs t0 after 2026-12-08.
+
+**Artifacts.** `ml/shadow/exp049_fading_shift/summary.json` · `ml/shadow/exp049_fading_shift/blocks.csv` · `scripts/exp049_fading_shift.py` · `scripts/exp049_discovery.py`
+
+**Commits.** `1cb920b`
 
 ---
