@@ -4,7 +4,15 @@ Dated investigation log tracking Augur's ML forecasting model performance, diagn
 
 ---
 
-## 2026-12-19 (latest) — Price fallback: the best source wins, not the last file (augur#51 item 1)
+## 2026-12-27 (latest) — EXP-049: a fading shift to the last known price improves the price line, not the cheap hours
+
+**Result.** `S24` adds the profile rule's miss on the last known hour, fading over 24 hours. On t0 2026-08-25..12-08 its MAE is 42.9 / 56.3 / 59.8 EUR/MWh (h1_24 / h25_48 / h49_72) against the rule's 54.7 / 59.3 / 60.5. The first-day gain is 22% (DM p < 0.001 at both lags) and holds in every month. Cheap-hour regret (k6) on h1_24 is 6.32 against 6.12, and equal pooled. G1 and G2 pass, G3 fails: parked, as pre-committed.
+
+**What it leaves open.** `C50`, half the miss as a constant over all 72 hours, was reported and not gated. It cannot change the order of the hours, and its MAE is 44.4 / 55.4 / 60.0. On the discovery window it cost 3-4% on the later days; here it gained there too. The size of the miss follows the price regime, so a new entry should judge it on t0 after 2026-12-08.
+
+**Not changed.** The dashboard, the nightly job and every pinned Method.
+
+## 2026-12-19 — Price fallback: the best source wins, not the last file (augur#51 item 1)
 
 **What happened.** ENTSO-E published no NL day-ahead prices for delivery day 2026-12-19 (EDH confirmed it with a direct query). Augur filled the day from `epex`, which is the Austrian price: mean 180 EUR/MWh against `elspot`'s 124. It went into LightGBM's target and lags and the FM context. The dashboard's profile rule and all scoring skip fallback hours, so neither was affected.
 
