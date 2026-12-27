@@ -1,0 +1,270 @@
+{
+  "note": "Not gated. The Method marks these as before the weights date (2026-06-05); the weights file itself dates from 2025-10-30. Temperature is missing from mid-May.",
+  "span": [
+    "2026-04-03",
+    "2026-05-25"
+  ],
+  "arms": {
+    "B": {
+      "pooled": {
+        "n_hours": 504,
+        "mae": 32.9655,
+        "bias": 20.7967,
+        "rel_mae_week_ago": 0.7426,
+        "quantile_score": 10.4277,
+        "cov_lower": 0.7698,
+        "cov_upper": 0.9742,
+        "cqr_cov_lower": 0.8039,
+        "cqr_cov_upper": 0.973,
+        "cqr_n_hours": 408.0
+      },
+      "by_block": {
+        "h1_24": {
+          "n_hours": 168,
+          "mae": 31.2284,
+          "bias": 18.9017,
+          "rel_mae_week_ago": 0.7035,
+          "quantile_score": 9.939,
+          "cov_lower": 0.7083,
+          "cov_upper": 0.9643,
+          "cqr_cov_lower": 0.7292,
+          "cqr_cov_upper": 0.9722,
+          "cqr_n_hours": 144.0
+        },
+        "h25_48": {
+          "n_hours": 168,
+          "mae": 31.4782,
+          "bias": 20.8859,
+          "rel_mae_week_ago": 0.7091,
+          "quantile_score": 9.723,
+          "cov_lower": 0.8095,
+          "cov_upper": 0.9881,
+          "cqr_cov_lower": 0.8056,
+          "cqr_cov_upper": 0.9861,
+          "cqr_n_hours": 144.0
+        },
+        "h49_72": {
+          "n_hours": 168,
+          "mae": 36.19,
+          "bias": 22.6025,
+          "rel_mae_week_ago": 0.8153,
+          "quantile_score": 11.621,
+          "cov_lower": 0.7917,
+          "cov_upper": 0.9702,
+          "cqr_cov_lower": 0.8917,
+          "cqr_cov_upper": 0.9583,
+          "cqr_n_hours": 120.0
+        }
+      },
+      "by_month": {
+        "2026-03": {
+          "n_hours": 24,
+          "mae": 25.8562,
+          "bias": 21.2225,
+          "rel_mae_week_ago": 0.8567,
+          "quantile_score": 7.6509,
+          "cov_lower": 0.9167,
+          "cov_upper": 1.0
+        },
+        "2026-04": {
+          "n_hours": 264,
+          "mae": 42.242,
+          "bias": 21.6525,
+          "rel_mae_week_ago": 0.8953,
+          "quantile_score": 13.4781,
+          "cov_lower": 0.6742,
+          "cov_upper": 0.9508,
+          "cqr_cov_lower": 0.7292,
+          "cqr_cov_upper": 0.9427,
+          "cqr_n_hours": 192.0
+        },
+        "2026-05": {
+          "n_hours": 216,
+          "mae": 22.4176,
+          "bias": 19.7034,
+          "rel_mae_week_ago": 0.5268,
+          "quantile_score": 7.008,
+          "cov_lower": 0.8704,
+          "cov_upper": 1.0,
+          "cqr_cov_lower": 0.8704,
+          "cqr_cov_upper": 1.0,
+          "cqr_n_hours": 216.0
+        }
+      }
+    },
+    "C": {
+      "pooled": {
+        "n_hours": 504,
+        "mae": 32.9991,
+        "bias": 19.7972,
+        "rel_mae_week_ago": 0.7434,
+        "quantile_score": 10.5878,
+        "cov_lower": 0.75,
+        "cov_upper": 0.9425,
+        "cqr_cov_lower": 0.7868,
+        "cqr_cov_upper": 0.9363,
+        "cqr_n_hours": 408.0
+      },
+      "by_block": {
+        "h1_24": {
+          "n_hours": 168,
+          "mae": 33.2031,
+          "bias": 14.9051,
+          "rel_mae_week_ago": 0.748,
+          "quantile_score": 10.2989,
+          "cov_lower": 0.6905,
+          "cov_upper": 0.875,
+          "cqr_cov_lower": 0.7153,
+          "cqr_cov_upper": 0.875,
+          "cqr_n_hours": 144.0
+        },
+        "h25_48": {
+          "n_hours": 168,
+          "mae": 32.8084,
+          "bias": 21.8046,
+          "rel_mae_week_ago": 0.7391,
+          "quantile_score": 10.5386,
+          "cov_lower": 0.7679,
+          "cov_upper": 0.9762,
+          "cqr_cov_lower": 0.7639,
+          "cqr_cov_upper": 0.9722,
+          "cqr_n_hours": 144.0
+        },
+        "h49_72": {
+          "n_hours": 168,
+          "mae": 32.9858,
+          "bias": 22.6817,
+          "rel_mae_week_ago": 0.7431,
+          "quantile_score": 10.9259,
+          "cov_lower": 0.7917,
+          "cov_upper": 0.9762,
+          "cqr_cov_lower": 0.9,
+          "cqr_cov_upper": 0.9667,
+          "cqr_n_hours": 120.0
+        }
+      },
+      "by_month": {
+        "2026-03": {
+          "n_hours": 24,
+          "mae": 26.8701,
+          "bias": 19.6607,
+          "rel_mae_week_ago": 0.8903,
+          "quantile_score": 7.2936,
+          "cov_lower": 0.9167,
+          "cov_upper": 1.0
+        },
+        "2026-04": {
+          "n_hours": 264,
+          "mae": 42.1377,
+          "bias": 22.7427,
+          "rel_mae_week_ago": 0.893,
+          "quantile_score": 13.6871,
+          "cov_lower": 0.6591,
+          "cov_upper": 0.9205,
+          "cqr_cov_lower": 0.7188,
+          "cqr_cov_upper": 0.901,
+          "cqr_n_hours": 192.0
+        },
+        "2026-05": {
+          "n_hours": 216,
+          "mae": 22.5107,
+          "bias": 16.2123,
+          "rel_mae_week_ago": 0.529,
+          "quantile_score": 7.1658,
+          "cov_lower": 0.8426,
+          "cov_upper": 0.963,
+          "cqr_cov_lower": 0.8472,
+          "cqr_cov_upper": 0.9676,
+          "cqr_n_hours": 216.0
+        }
+      }
+    },
+    "C_all": {
+      "pooled": {
+        "n_hours": 504,
+        "mae": 24.9286,
+        "bias": 8.0306,
+        "rel_mae_week_ago": 0.5616,
+        "quantile_score": 8.3655,
+        "cov_lower": 0.8552,
+        "cov_upper": 0.9167,
+        "cqr_cov_lower": 0.8725,
+        "cqr_cov_upper": 0.9387,
+        "cqr_n_hours": 408.0
+      },
+      "by_block": {
+        "h1_24": {
+          "n_hours": 168,
+          "mae": 28.0444,
+          "bias": 5.6297,
+          "rel_mae_week_ago": 0.6318,
+          "quantile_score": 9.0921,
+          "cov_lower": 0.8393,
+          "cov_upper": 0.881,
+          "cqr_cov_lower": 0.8542,
+          "cqr_cov_upper": 0.9167,
+          "cqr_n_hours": 144.0
+        },
+        "h25_48": {
+          "n_hours": 168,
+          "mae": 22.9944,
+          "bias": 7.1358,
+          "rel_mae_week_ago": 0.518,
+          "quantile_score": 7.8599,
+          "cov_lower": 0.8512,
+          "cov_upper": 0.9226,
+          "cqr_cov_lower": 0.875,
+          "cqr_cov_upper": 0.9583,
+          "cqr_n_hours": 144.0
+        },
+        "h49_72": {
+          "n_hours": 168,
+          "mae": 23.7472,
+          "bias": 11.3263,
+          "rel_mae_week_ago": 0.535,
+          "quantile_score": 8.1446,
+          "cov_lower": 0.875,
+          "cov_upper": 0.9464,
+          "cqr_cov_lower": 0.8917,
+          "cqr_cov_upper": 0.9417,
+          "cqr_n_hours": 120.0
+        }
+      },
+      "by_month": {
+        "2026-03": {
+          "n_hours": 24,
+          "mae": 12.9849,
+          "bias": -12.1517,
+          "rel_mae_week_ago": 0.4302,
+          "quantile_score": 4.5273,
+          "cov_lower": 1.0,
+          "cov_upper": 0.9167
+        },
+        "2026-04": {
+          "n_hours": 264,
+          "mae": 33.2936,
+          "bias": 8.7079,
+          "rel_mae_week_ago": 0.7056,
+          "quantile_score": 10.8758,
+          "cov_lower": 0.7765,
+          "cov_upper": 0.8788,
+          "cqr_cov_lower": 0.7708,
+          "cqr_cov_upper": 0.8802,
+          "cqr_n_hours": 192.0
+        },
+        "2026-05": {
+          "n_hours": 216,
+          "mae": 16.0319,
+          "bias": 9.4454,
+          "rel_mae_week_ago": 0.3767,
+          "quantile_score": 5.7238,
+          "cov_lower": 0.9352,
+          "cov_upper": 0.963,
+          "cqr_cov_lower": 0.963,
+          "cqr_cov_upper": 0.9907,
+          "cqr_n_hours": 216.0
+        }
+      }
+    }
+  }
+}

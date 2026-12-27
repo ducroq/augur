@@ -20,7 +20,7 @@ Every move is the whole section, bytes unchanged, made with `scripts/move_backlo
 | EXP-040 TabPFN-2/3 (with its 2026-10-29 addendum) | GPU min–h (unverified) | b650-gpu | Parked file. Not run; license and feasibility checks first |
 | EXP-045 LightGBM ordering blended with the profile | minutes | CPU, situla | Below. Approved by the engineer 2026-12-19 and pinned. Next: runner, then one read |
 | EXP-046 hourly wind and sun correction of the profile | minutes | CPU, situla | Below. Approved by the engineer 2026-12-19 and pinned. Next: runner, then one read |
-| EXP-047 Chronos-2 with weather and calendar | minutes to an hour, then nightly | CPU, situla; then sadalsuud | Below. Approved by the engineer 2026-12-27 and pinned. Next: Stage 1 runner, then one read |
+| EXP-047 Chronos-2 with weather and calendar | minutes to an hour, then nightly | CPU, situla; then sadalsuud | Below. Approved by the engineer 2026-12-27 and pinned. Stage 1 read 2026-12-27, passes. Next: Stage 2, the live arms |
 | Candidates: gas-parity threshold; fixed clock-window regret floor | minutes | CPU, situla | **Not pre-committed.** Ideas only, in augur#43 |
 
 ---

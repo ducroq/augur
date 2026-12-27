@@ -2,7 +2,7 @@
 
 **Generated file — do not edit.** Rendered from `experiments/registry.jsonl` by `scripts/render_results.py`. Decision state is in `experiment-results.md`. Grep this file by id.
 
-Registry state: **42 entries**, rendered at `1cb920b`.
+Registry state: **43 entries**, rendered at `af4e931`.
 
 ## Summary
 
@@ -50,6 +50,7 @@ Registry state: **42 entries**, rendered at `1cb920b`.
 | EXP-043 | 2026-12-12 | parked | — | Seven day-type matches instead of five (N7_dt) passes all three pre-committed gates against the shipped profile rule, but only on the 122 blocks the four-arm population leaves; on the 270 blocks where R and N7_dt alone are defined its edge is 0.09 EUR/MWh (p 0.42) |
 | EXP-044 | 2026-12-12 | rejected | — | Weather-chosen neighbour days rank cheap hours 27% worse than the shipped rule's five most recent (k6 5.69 vs 4.47, every block, DM p 0.96), on honest known-at-t0 forecasts and on overwritten ones alike |
 | EXP-049 | 2026-12-27 | parked | — | Shifting the profile rule to the last known price, fading over a day, cuts first-day MAE by 22% (54.7 to 42.9) but ranks its cheap hours slightly worse (k6 6.32 vs 6.12), so it is parked |
+| EXP-047 | 2026-12-27 | **kept** | — | Stage 1: Chronos-2 with as-of weather and the calendar cuts three-day MAE by 24% against Chronos-Bolt (38.9 vs 51.2), most on day 3 (31%), and the gain comes from the weather |
 
 ## EXP-001 — Initial ARF warmup baseline (pre-backfill)
 
@@ -1748,5 +1749,58 @@ Registry state: **42 entries**, rendered at `1cb920b`.
 **Artifacts.** `ml/shadow/exp049_fading_shift/summary.json` · `ml/shadow/exp049_fading_shift/blocks.csv` · `scripts/exp049_fading_shift.py` · `scripts/exp049_discovery.py`
 
 **Commits.** `1cb920b`
+
+---
+
+## EXP-047 — Stage 1: Chronos-2 with as-of weather and the calendar cuts three-day MAE by 24% against Chronos-Bolt (38.9 vs 51.2), most on day 3 (31%), and the gain comes from the weather
+
+****kept**** · 2026-12-27 · model: amazon/chronos-2 revision 29ec3766, zero-shot
+
+**Hypothesis.** Pre-committed 2026-12-27: Chronos-2 with wind, sun and temperature as known the evening before the run, plus the calendar (C_all), predicts prices better than Chronos-Bolt (B), and because of the inputs. G1 pooled MAE at least 5% below B and per-vintage DM p < 0.05 at HAC 5 and 14; G2 per block at most 1.02x B; G3 below Chronos-2 without inputs (C), same test. Exploratory; the live read of Stage 2 is the confirmatory test.
+
+**Outcome.** G1, G2 and G3 pass and no alternative fires. The weather carries the gain: weather alone (C_wx) has MAE 38.6 against 38.9 with the calendar added, the calendar alone (C_cal) 48.3 against 48.1 without inputs. Weather from a week earlier (C_placebo) is worse than no weather, 55.4. Overwritten weather (C_late) gains little more, 38.4, so the result does not rest on forecasts issued later. The scored window holds no public holiday; on the 2026 spring holidays, not gated, MAE is 24.9 against 33.0. Stage 2, the live arms, starts on the engineer's go for the nightly job. The section stays in docs/experiment-backlog.md until that read, which gets its own registry row.
+
+<details><summary>All recorded metrics (30)</summary>
+
+| metric | value |
+|---|---|
+| `n_vintages` | 83 |
+| `ratio_vs_B` | 0.761 |
+| `ratio_vs_B_by_block` | [0.8758, 0.7628, 0.6916] |
+| `ratio_vs_C` | 0.8093 |
+| `mae_B` | 51.1809 |
+| `mae_by_block_B` | [36.9966, 53.8557, 62.6905] |
+| `mae_C` | 48.1222 |
+| `mae_by_block_C` | [34.607, 52.1754, 57.5842] |
+| `mae_C_all` | 38.9474 |
+| `mae_by_block_C_all` | [32.4005, 41.0824, 43.3594] |
+| `mae_C_cal` | 48.29 |
+| `mae_by_block_C_cal` | [36.5743, 52.3035, 55.9923] |
+| `mae_C_late` | 38.3691 |
+| `mae_by_block_C_late` | [31.6366, 41.0337, 42.437] |
+| `mae_C_placebo` | 55.4496 |
+| `mae_by_block_C_placebo` | [45.2855, 58.6191, 62.4443] |
+| `mae_C_wx` | 38.559 |
+| `mae_by_block_C_wx` | [32.6058, 40.4145, 42.6566] |
+| `mae_R` | 60.8058 |
+| `mae_by_block_R` | [55.7323, 61.9676, 64.7174] |
+| `dm_C_all_vs_B_p_lag5_lag14` | [0.006291214413977192, 0.007558603326703634] |
+| `dm_C_all_vs_C_p_lag5_lag14` | [1.3450771689120552e-05, 3.962774193614321e-09] |
+| `dm_C_all_vs_C_placebo_p_lag5_lag14` | [9.697960360334578e-05, 0.0002977197927421489] |
+| `dm_C_vs_B_p_lag5_lag14` | [0.20795932535752665, 0.229694079901967] |
+| `dm_C_late_vs_B_p_lag5_lag14` | [0.004863024375429728, 0.008860561033716387] |
+| `cqr_coverage_lower_upper_B` | [0.866, 0.9045] |
+| `holidays_spring_mae_B` | 32.9655 |
+| `cqr_coverage_lower_upper_C_all` | [0.897, 0.8874] |
+| `holidays_spring_mae_C_all` | 24.9286 |
+| `all_gates_pass` | yes |
+
+</details>
+
+**Caveats.** Corrects EXP-028's contamination caveat: model.safetensors has had one sha256 (ddcda3c7) since 2025-10-30; the 2026-06-05 change was a README edit. Forecasts: ~/lab/augur/shadow/exp047_chronos2_weather/. A development run on 19 summer vintages had C_all 2.5% below B and above C; it decided nothing. December's 8 days have far larger errors than other months (C_all 84.0, B 142.3), and C_all's MAE is lower than B's in every month.
+
+**Artifacts.** `ml/shadow/exp047_chronos2_weather/summary.json` · `ml/shadow/exp047_chronos2_weather/holidays.json` · `ml/shadow/exp047_chronos2_weather/harness.json` · `scripts/exp047_chronos2_weather.py`
+
+**Commits.** `af4e931`
 
 ---

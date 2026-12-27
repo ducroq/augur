@@ -4,7 +4,19 @@ Dated investigation log tracking Augur's ML forecasting model performance, diagn
 
 ---
 
-## 2026-12-27 (latest) — EXP-049: a fading shift to the last known price improves the price line, not the cheap hours
+## 2026-12-27 (latest) — EXP-047 Stage 1: weather forecasts make Chronos-2 a much better predictor
+
+**Result.** On 83 vintages (t0 2026-08-25..12-08), with weather as known the evening before the run, Chronos-2 with weather and calendar has MAE 32.4 / 41.1 / 43.4 EUR/MWh on days 1 / 2 / 3. Chronos-Bolt has 37.0 / 53.9 / 62.7, the profile rule 55.7 / 62.0 / 64.7. All three gates pass (DM p 0.006 and 0.008 against Chronos-Bolt).
+
+**Where it comes from.** The weather. Chronos-2 without inputs has pooled MAE 48.1, with the calendar alone 48.3, with weather alone 38.6, with both 38.9. Last week's weather makes it worse (55.4). This is the first weather gain here on forecasts as they were known at the time.
+
+**Holidays.** None in the window. On the spring 2026 holidays (not gated) MAE is 24.9 against 33.0.
+
+**Correction.** Chronos-2's weights date from 2025-10-30, not 2026-06-05: that change was a README edit. EXP-028's contamination caveat was stricter than needed.
+
+**Next.** Stage 2 runs `C` and `C_all` nightly, on the engineer's go. Amazon released Chronos-3 on 2026-12-06; it would be a new arm with its own entry.
+
+## 2026-12-27 — EXP-049: a fading shift to the last known price improves the price line, not the cheap hours
 
 **Result.** `S24` adds the profile rule's miss on the last known hour, fading over 24 hours. On t0 2026-08-25..12-08 its MAE is 42.9 / 56.3 / 59.8 EUR/MWh (h1_24 / h25_48 / h49_72) against the rule's 54.7 / 59.3 / 60.5. The first-day gain is 22% (DM p < 0.001 at both lags) and holds in every month. Cheap-hour regret (k6) on h1_24 is 6.32 against 6.12, and equal pooled. G1 and G2 pass, G3 fails: parked, as pre-committed.
 
