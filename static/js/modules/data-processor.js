@@ -252,7 +252,7 @@ export function processEnergyDataForChart(energyData, energyZeroData, cutoffTime
     }
 
     // Add Augur ML forecast with confidence band if available
-    // ADR-009: the file names its own forecaster; LightGBM's has no name.
+    // forecast-source.js or the file itself names the forecaster (ADR-010).
     const fcName = augurForecast?.metadata?.display_name;
     if (augurForecast && augurForecast.forecast) {
         const tsFilter = (ts) => new Date(ts) >= cutoffTime;
@@ -306,7 +306,7 @@ export function processEnergyDataForChart(energyData, energyZeroData, cutoffTime
                 y: forecastData.map(d => d.price),
                 type: 'scatter',
                 mode: 'lines',
-                name: fcName ? `Forecast: ${fcName.toLowerCase()}` : 'Augur ML Forecast',
+                name: fcName ? `Forecast: ${fcName}` : 'Augur ML Forecast',
                 line: { width: 3, color: '#a78bfa', dash: 'dash' },
                 hovertemplate: `<b>${fcName ? 'Forecast' : 'Augur ML'}</b><br>%{x}<br>Price: €%{y:.2f}/MWh<extra></extra>`,
             });

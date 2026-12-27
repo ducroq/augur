@@ -12,7 +12,9 @@ Dated investigation log tracking Augur's ML forecasting model performance, diagn
 
 **Same day: the engineer made price accuracy the criterion**, in place of cheap-hour regret. `scripts/live_accuracy_compare.py` (descriptive, no gate) scores the live arms on the same 38-39 vintages per block, t0 2026-11-08..12-25. MAE h1_24 / h25_48 / h49_72: profile rule 66.4 / 74.4 / 72.0, `S24` 53.3 / 71.0 / 71.1, LightGBM 51.3 / 66.5 / 70.4, Chronos-Bolt 39.4 / 64.9 / 72.7. Chronos-Bolt against the rule on h1_24: DM p < 0.001, lower on 87% of vintages; on h25_48 p 0.09; on h49_72 no difference.
 
-**Not changed.** The dashboard, the nightly job and every pinned Method.
+**The dashboard switched to Chronos-Bolt** (ADR-010), with the profile rule as fallback, chosen in `static/js/modules/forecast-source.js`.
+
+**Not changed.** The nightly job and every pinned Method.
 
 ## 2026-12-19 — Price fallback: the best source wins, not the last file (augur#51 item 1)
 

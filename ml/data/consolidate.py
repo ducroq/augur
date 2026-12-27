@@ -102,8 +102,9 @@ def _unwrap_v22_envelope(data: dict) -> dict:
 # energyDataHub until 2026-12-13. So it ranks LAST, within a file and across files
 # (`_combine_prices`). Until 2026-12-19 it outranked elspot, and on that day, when
 # ENTSO-E had no NL prices, the AT price (mean 180 against elspot's 124) went
-# into LightGBM's target and lags and the FM context. The profile rule (the
-# dashboard) and all scoring skip fallback hours, so they were not affected.
+# into LightGBM's target and lags and the FM context. The profile rule
+# and all scoring skip fallback hours, so they were not affected. Since ADR-010
+# (2026-12-27) the dashboard shows the FM, so a fallback price now reaches it.
 # STILL OPEN: EDH fetches elspot for the run day only, epex for two days. A slot
 # published before midnight has no elspot for its second day, so epex still
 # fills that day until a later file brings a Dutch price.

@@ -1,11 +1,11 @@
-"""Nightly day-type profile forecast: the dashboard's forecaster (ADR-009).
+"""Nightly day-type profile forecast: the dashboard's fallback (ADR-009, ADR-010).
 
 CLI:
     python -m ml.shadow.update_profile
 
 Writes ``static/data/augur_forecast_profile.json`` in the same schema as
-``augur_forecast_shadow.json``, so ``dashboard.js:loadAugurForecast`` swaps
-between them by path alone. LightGBM keeps running as a shadow.
+``augur_forecast_shadow.json``. ``modules/forecast-source.js`` shows it when
+Chronos-Bolt's file is missing, incomplete or older. LightGBM is a shadow.
 
 Why each choice is what it is:
 

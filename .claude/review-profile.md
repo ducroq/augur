@@ -59,7 +59,7 @@ MEDIUM. A hand edit to them is a carve-out below.
   fields `static/js/**` reads.
 - `static/js/**`, `layouts/**`: times are rendered with `Intl.DateTimeFormat` and
   `timeZone: 'Europe/Amsterdam'`, never a fixed offset. The swap point stays
-  `dashboard.js:loadAugurForecast`.
+  `static/js/modules/forecast-source.js`.
 - `docs/experiment-backlog.md`, `docs/archive/experiment-backlog-run.md`, `docs/archive/experiment-backlog-parked.md`, `docs/hypothesis-log.md`: **a pre-committed Method body is
   never edited once committed.** A changed method is a new, dated entry. In the hypothesis
   log, dated notes and addenda may follow a Method. In the backlog, check 5 hashes the

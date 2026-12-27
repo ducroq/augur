@@ -7,6 +7,7 @@ import { CONSTANTS, DATA_SOURCES } from './modules/constants.js';
 import { debounce } from './modules/utils.js';
 import { classifyError, showErrorNotification } from './modules/error-handler.js';
 import { ApiClient } from './modules/api-client.js';
+import { loadForecast } from './modules/forecast-source.js';
 import { processEnergyDataForChart } from './modules/data-processor.js';
 import { renderChart, getChartLayout, getChartConfig } from './modules/chart-renderer.js';
 import { UIController } from './modules/ui-controller.js';
@@ -92,32 +93,17 @@ class EnergyDashboard {
     /**
      * Load the Augur price forecast (may not exist yet).
      *
-     * ADR-009 (2026-11-07): the dashboard shows the day-type profile rule
-     * (augur_forecast_profile.json); LightGBM keeps running as a shadow.
-     * To revert, change the path below to '/data/augur_forecast_shadow.json':
-     * its file has no metadata.display_name, so the old labels come back.
-     *
-     * EXP-014 promotion (2026-05-29): production model swapped from
-     * ARF (augur_forecast.json) to LightGBM-Quantile shadow
-     * (augur_forecast_shadow.json). ARF left the nightly job on
-     * 2026-12-12 (augur#32), so augur_forecast.json is frozen: it is no
-     * revert target, and the Model tab that read it is hidden.
+     * ADR-010 (2026-12-27): Chronos-Bolt, with the day-type profile rule
+     * (ADR-009) as the fallback; `pickForecast` decides. To revert to the rule,
+     * make `loadForecast` in modules/forecast-source.js pass null for chronos.
      */
     async loadAugurForecast() {
-        try {
-            const resp = await fetch('/data/augur_forecast_profile.json');
-            if (resp.ok) {
-                this.augurForecast = await resp.json();
-                const note = document.getElementById('forecastNote');
-                const name = this.augurForecast?.metadata?.display_name;
-                if (note && name) {
-                    note.textContent = `Forecast beyond the published prices: ${name.toLowerCase()} (same hour, same kind of day). The band holds 80% of its misses over the last 4 weeks.`;
-                    note.hidden = false;
-                }
-            }
-        } catch {
-            // Forecast not available yet — that's fine
-            this.augurForecast = null;
+        const { forecast, note: text } = await loadForecast();
+        this.augurForecast = forecast;
+        const note = document.getElementById('forecastNote');
+        if (note) {
+            note.textContent = text ?? '';
+            note.hidden = !text;
         }
     }
 

@@ -1,12 +1,11 @@
-"""Nightly live shadow of Chronos-Bolt: EXP-021a Stage 3.
+"""Nightly Chronos-Bolt forecast: the dashboard's forecaster since ADR-010.
 
 CLI:
     python -m ml.shadow.update_fm
 
 Pre-commitment: `docs/hypothesis-log.md` [2026-08-29] Stage 3 and [2026-10-28]
-(product criterion). The shadow runs for 14 evaluable vintages, written to its
-own files, and the dashboard doesn't read them. The forecast JSON is committed,
-so Hugo serves it at /data/ like its siblings.
+(product criterion). It began as a shadow (EXP-021a Stage 3). Since 2026-12-27
+the dashboard shows its forecast JSON, chosen in `modules/forecast-source.js`.
 
 Why each choice is what it is:
 
