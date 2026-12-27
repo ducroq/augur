@@ -7,14 +7,16 @@
 
 export const FORECAST_HOURS = 72;
 
+const COMPARE = 'Where the real prices are already published, both lines are shown, so you can see how well it did.';
+
 const CHRONOS = {
     path: '/data/augur_forecast_fm.json',
     displayName: 'Chronos-Bolt model',
-    note: 'Forecast beyond the published prices: made each night by Chronos-Bolt, a general forecasting model, from the prices of the last 8 weeks. It does not see the weather. The band is meant to hold 80% of the prices.',
+    note: `Forecast made each night by Chronos-Bolt, a general forecasting model, from the prices of the last 8 weeks. It does not see the weather. ${COMPARE} The band is meant to hold 80% of the prices.`,
 };
 const PROFILE = {
     path: '/data/augur_forecast_profile.json',
-    note: 'Forecast beyond the published prices: average of the last 5 similar days (same hour, same kind of day). The band holds 80% of its misses over the last 4 weeks.',
+    note: `Forecast made each night: average of the last 5 similar days (same hour, same kind of day). ${COMPARE} The band holds 80% of its misses over the last 4 weeks.`,
 };
 
 /** t0 in ms, or NaN when the file has no readable one. */
