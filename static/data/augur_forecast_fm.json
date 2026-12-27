@@ -2,7 +2,7 @@
   "metadata": {
     "model": "amazon/chronos-bolt-base",
     "model_revision": "5d9f166d69f47aef3401367a7b842e78fe97b121",
-    "last_updated": "2026-12-26T04:01:05.706213+00:00",
+    "last_updated": "2026-12-27T05:01:50.709753+00:00",
     "t0": "2026-12-26T22:00:00+00:00",
     "window_days": 56,
     "context_end_offset_h": 1,
