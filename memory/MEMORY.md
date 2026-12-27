@@ -8,7 +8,7 @@ Last audit: 2026-12-12 (clean; 3 stale placeholder markers in the gotcha log fix
 
 ## ON "CONTINUE" — the queue (rewritten 2026-12-19)
 
-Direction: judge forecasters on cheap-hour regret per horizon block (`docs/hypothesis-log.md` [2026-10-28]). The profile rule (ADR-009) drives the dashboard, so it is the bar. Start with `git pull`, `.venv/bin/python scripts/vintage_counts.py` (a read it shows as "due now" goes before items 3-8; never count by hand) and `gh issue list` (EDH files requests as augur issues, "From energyDataHub"; a new one goes in this queue).
+Direction (engineer, 2026-12-27): **price accuracy is the criterion**, not cheap-hour regret. It replaces the [2026-10-28] product criterion for new decisions; pinned Methods stay as written. `scripts/live_accuracy_compare.py` compares the live arms: Chronos-Bolt has the lowest first-day MAE; its swap to the dashboard awaits the engineer. The profile rule (ADR-009) drives the dashboard, so it is the bar. Start with `git pull`, `.venv/bin/python scripts/vintage_counts.py` (a read it shows as "due now" goes before items 3-8; never count by hand) and `gh issue list` (EDH files requests as augur issues, "From energyDataHub"; a new one goes in this queue).
 
 **Never touch `/mnt/sadalmelik`** (NAS, PII). Outside reviews go through `outside-run review` (`.claude/review-profile.md`); its prompt file holds about 600 bytes, and Vibe needs a budget claim that Augur doesn't have (ask infra) and has no search tool, so inline what it reviews. **Reviewers never run a read script on live data**: brief them so (gotcha 2026-12-14).
 
