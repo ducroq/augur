@@ -18,6 +18,9 @@ own file under `docs/` and are linked here.
 
 ## Topic deep-dives
 
+- [State of the art, December 2026](sota-2026-12.md) (2026-12-28)
+  — Chronos-3, last year's prices, drivers, ensembles; proposed order of experiments. Claims with
+    their check status, and the three full reports: `archive/sota-2026-12/`.
 - [Multi-day EPF state of the art: fundamentals, decisions, FMs with covariates](epf-sota-review-2026-12.md) (2026-12-12)
   — three passes, mostly abstracts; inputs must be as at the cut-off; keep the shape, adjust the level;
     Chronos-2 is the licensable covariate FM; TabPFN-3 and TimesFM 3.0 non-commercial. Candidate experiments 0a-4.
@@ -49,6 +52,10 @@ own file under `docs/` and are linked here.
   evaluation methodology for negative-price markets.
 - Uniejewski & Weron (2021). "Regularized quantile regression averaging."
   *Energy Economics*. — LQRA; quantile averaging for EPF.
+
+- Uniejewski (2025), arXiv:2511.13603 — transforms and training length. Serafin & Nitka (2025),
+  arXiv:2510.15011 — window averaging, similar training days. Chomon & Ziel (2026), arXiv:2606.07014 —
+  neighbours' residual load. All: `archive/sota-2026-12/claims.md`.
 
 ### Similar-day and analog methods
 

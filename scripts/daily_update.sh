@@ -232,7 +232,7 @@ if [ $SHADOW_CONSOLIDATE_RC -eq 0 ] && [ $DEP_PROBE_OK -eq 1 ]; then
         if [ $REGRET_RC -ne 0 ]; then
             echo "WARN: regret pass failed (rc=$REGRET_RC) — continuing"
         fi
-        # EXP-021a Stage 3: the FM shadow. Last in this block and under a
+        # EXP-021a Stage 3: the FM shadow. Under a
         # timeout, because it runs before the commit: a normal run takes
         # seconds, and a hang costs the dashboard at most these minutes. A
         # failure is an ALARM because each missed
@@ -249,6 +249,18 @@ if [ $SHADOW_CONSOLIDATE_RC -eq 0 ] && [ $DEP_PROBE_OK -eq 1 ]; then
             FM_REGRET_RC=$?
         else
             echo "WARN: FM shadow failed (rc=$FM_UPDATE_RC) — continuing"
+        fi
+        # EXP-047 Stage 2 (augur#53): the Chronos-2 arms, archived per t0 in
+        # ml/shadow/exp047_live. The dashboard reads nothing from them. After
+        # the FM step, whose forecast they archive too. Normal run: under a
+        # minute. Exit 3 = archived, but a weather feed
+        # missed forecast hours.
+        echo "Running Chronos-2 arms (EXP-047 Stage 2)..."
+        HF_HUB_OFFLINE=1 timeout -k 30 900 python -m ml.shadow.update_c2 \
+            --data-dir $DATAHUB_DIR/data
+        C2_RC=$?
+        if [ $C2_RC -ne 0 ]; then
+            echo "WARN: Chronos-2 arms exit $C2_RC — continuing"
         fi
     else
         echo "WARN: shadow update failed (rc=$SHADOW_UPDATE_RC) — dashboard forecast will be stale"
@@ -536,6 +548,11 @@ cd $AUGUR_DIR
 [ -f static/data/augur_forecast_fm.json ] && git add static/data/augur_forecast_fm.json
 [ -f ml/models/shadow/fm_state.json ] && git add ml/models/shadow/fm_state.json
 [ -f ml/shadow/fm_regret_log.jsonl ] && git add ml/shadow/fm_regret_log.jsonl
+# EXP-047 Stage 2 archive. A half-written file ends in .tmp, which is ignored.
+[ -f ml/shadow/exp047_live/realised.csv ] && git add ml/shadow/exp047_live/realised.csv
+for C2_FILE in ml/shadow/exp047_live/*Z.parquet; do
+    [ -f "$C2_FILE" ] && git add "$C2_FILE"
+done
 
 # Compose status string from per-step return codes — replaces the
 # hardcoded status message that hid the May 1-7 silent failures. "skip" indicates the step was gated off by an earlier failure.
@@ -546,8 +563,6 @@ DEP_MARKER=""
 [ "$DEP_PROBE_OK" = "0" ] && DEP_MARKER=" [ALARM: dep probe failed — shadow skipped]"
 REGRET_MARKER=""
 [ "${REGRET_RC:-0}" -ne 0 ] && REGRET_MARKER=" [ALARM: regret pass failed rc=${REGRET_RC}]"
-# `exit N`, not `rc=N`: heartbeat_check.sh reads any rc=N as a production step
-# that produced nothing, and an FM failure leaves production untouched.
 PROFILE_MARKER=""
 [ "${PROFILE_RC:-0}" -ne 0 ] && PROFILE_MARKER=" [ALARM: profile forecast failed rc=${PROFILE_RC}]"
 # rc=0 with holes: update_profile writes as long as it fills 24 of 72 hours, so
@@ -578,9 +593,36 @@ except Exception:
 " 2>/dev/null || echo 0)
     [ "$PROFILE_T0_MATCH" = "1" ] || PROFILE_MARKER=" [ALARM: profile forecast t0 behind shadow]"
 fi
+# Chronos-Bolt drives the dashboard (ADR-010). `exit N`, not `rc=N`: on a
+# failure the page falls back to the profile rule, and heartbeat_check.sh has
+# its own sentence for that.
 FM_MARKER=""
 [ "${FM_UPDATE_RC:-0}" -ne 0 ] && FM_MARKER=" [ALARM: FM shadow failed exit ${FM_UPDATE_RC}]"
+# A step that never ran leaves FM_UPDATE_RC unset, which reads as OK above. As
+# for the profile: after a good shadow run, the FM file must share its t0.
+if [ "${SHADOW_UPDATE_RC:-1}" -eq 0 ] && [ -z "$FM_MARKER" ]; then
+    FM_T0_MATCH=$(python3 -c "
+import json
+try:
+    t = [json.load(open('$AUGUR_DIR/static/data/' + n))['metadata']['t0']
+         for n in ('augur_forecast_fm.json', 'augur_forecast_shadow.json')]
+    print(1 if t[0] == t[1] else 0)
+except Exception:
+    print(0)
+" 2>/dev/null || echo 0)
+    [ "$FM_T0_MATCH" = "1" ] || FM_MARKER=" [ALARM: FM forecast t0 behind shadow]"
+fi
 [ "${FM_REGRET_RC:-0}" -ne 0 ] && FM_MARKER="${FM_MARKER} [ALARM: FM regret failed exit ${FM_REGRET_RC}]"
+# EXP-047 Stage 2. A skipped step is an alarm too: C2_RC unset after a good
+# shadow run.
+C2_MARKER=""
+if [ "${SHADOW_UPDATE_RC:-1}" -eq 0 ]; then
+    case "${C2_RC:-skipped}" in
+        0) : ;;
+        3) C2_MARKER=" [ALARM: Chronos-2 weather incomplete]" ;;
+        *) C2_MARKER=" [ALARM: Chronos-2 arms failed exit ${C2_RC:-skipped}]" ;;
+    esac
+fi
 SMOKE_MARKER=""
 [ "${SMOKE_OK:-1}" = "0" ] && SMOKE_MARKER=" [ALARM: smoke tests failed]"
 
@@ -603,7 +645,7 @@ fi
 if git diff --cached --quiet; then
     echo "No artifact changes; committing the run's status anyway"
 fi
-git commit --allow-empty -m "Daily update $(date -u '+%Y-%m-%d') — ${SHADOW_STATUS}${STALE_MARKER}${DEP_MARKER}${SMOKE_MARKER}${REGRET_MARKER}${PROFILE_MARKER}${FM_MARKER}${SURCHARGE_MARKER}${EVAL_STALE_MARKER}${NAIVE_MARKER}${T0_MARKER}${EDH_MARKER}"
+git commit --allow-empty -m "Daily update $(date -u '+%Y-%m-%d') — ${SHADOW_STATUS}${STALE_MARKER}${DEP_MARKER}${SMOKE_MARKER}${REGRET_MARKER}${PROFILE_MARKER}${FM_MARKER}${C2_MARKER}${SURCHARGE_MARKER}${EVAL_STALE_MARKER}${NAIVE_MARKER}${T0_MARKER}${EDH_MARKER}"
 git push
 
 echo "Done!"

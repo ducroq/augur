@@ -11,6 +11,6 @@ Provisional positions whose evidence lies in the future. Tasks go to GitHub issu
 
 | Entry | Read it when |
 |---|---|
-| EXP-047 Stage 2 (`docs/experiment-backlog.md`) | 90 qualifying live vintages, about four months after `C` and `C_all` start running nightly. Not started. Add its row to `scripts/vintage_counts.py` on the day it starts |
+| EXP-047 Stage 2 (`docs/experiment-backlog.md`) | 90 qualifying live vintages, about four months after the first nightly run, planned for 2026-12-29. Count: `scripts/vintage_counts.py` |
 
 No other entry is open. The three open until 2026-12-28 are resolved in the archive.

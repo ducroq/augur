@@ -418,14 +418,36 @@ class TestFailedSendAcrossEpisodes:
         assert env.shape() == "soft:fm-shadow"
         body = [l for l in env.record.read_text().splitlines()
                 if l.startswith("BODY")][-1]
-        assert "PRODUCTION LightGBM" not in body
-        assert "every step reported rc=0" in body.replace("\\n", " ")
+        assert "LightGBM" not in body
+        assert "Chronos-Bolt, the dashboard's forecast, was NOT produced" in body
+        assert "the steps below aside, the output was produced" in body
 
         env.backdate(1)
         env.commit("Daily update 2026-11-09 — shadow rc=0/eval rc=0 "
                    "[ALARM: FM shadow failed exit 124]")
         env.run()
         assert len(env.sent) == 1
+
+    @pytest.mark.parametrize("subject,has,lacks", [
+        ("rc=0/eval rc=0 [ALARM: FM shadow failed exit 1] [ALARM: t0 stale 2026-12-26]",
+         ["anchored on old data", "was NOT produced", "falls back to the profile"], ["EXP-047"]),
+        ("rc=0/eval rc=1 [ALARM: FM shadow failed exit 1]",
+         ["non-zero or skipped rc", "was NOT produced"], ["EXP-047"]),
+        ("rc=0/eval rc=0 [ALARM: profile forecast t0 behind shadow] "
+         "[ALARM: FM forecast t0 behind shadow]",
+         ["was NOT produced", "has an alarm too"], ["falls back to the profile"]),
+        ("rc=0/eval rc=0 [ALARM: Chronos-2 arms failed exit 137]",
+         ["EXP-047) were NOT archived", "steps below aside"], ["dashboard's forecast, was NOT"]),
+        ("rc=0/eval rc=0 [ALARM: t0 jumped 2d]",
+         ["the output was produced"], ["steps below aside", "NOT produced", "EXP-047)"]),
+    ])
+    def test_combined_markers_each_keep_their_sentence(self, tmp_path, subject, has, lacks):
+        env = Env(tmp_path)
+        env.commit(f"Daily update 2026-12-29 — shadow {subject}")
+        env.run()
+        body = env.record.read_text().replace("\\n    ", " ")
+        assert all(t in body for t in has), body
+        assert not any(t in body for t in lacks), body
 
     def test_a_delivered_send_still_suppresses_the_next_morning(self, tmp_path):
         """The fix must not turn every episode into a daily re-send."""

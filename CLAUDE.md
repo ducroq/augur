@@ -58,6 +58,7 @@ sadalsuud — augur-daily.timer 05:00 Dutch time, ExecStartPre=scripts/wait_for_
     ├── python -m ml.shadow.evaluate_shadow → eval row (h1–24 only): vs seasonal-naive + profile floor
     ├── python -m ml.shadow.regret          → cheap-hour regret per 24h block, all 72h
     ├── python -m ml.shadow.update_fm       → Chronos-Bolt on that t0 → dashboard (ADR-010; NON-FATAL: the page falls back to the rule), own regret log
+    ├── python -m ml.shadow.update_c2       → Chronos-2 arms, archive only (EXP-047 Stage 2; NON-FATAL)
     └── git push augur                    → Netlify rebuild
         Every alarm rides in the COMMIT SUBJECT: [ALARM: …] = fault, [NOTE: …] = result.
         Alerting: OnFailure= (unit dies) + augur-heartbeat.timer 06:00 UTC (no commit >20h,
@@ -83,6 +84,7 @@ Nightly steps, their order and what they write: Architecture above and `scripts/
 | `ml/shadow/update_shadow.py` | LightGBM retrain + predict + CQR + consumer fields; t0 selection and hold-back alarm state. Helpers: `lightgbm_quantile.py`, `features_pandas.py`, `conformal.py`, `metrics.py` |
 | `ml/shadow/update_profile.py` → `static/data/augur_forecast_profile.json` | The dashboard's fallback forecast (ADR-009), on production's `t0` |
 | `ml/shadow/update_fm.py` → `ml/models/shadow/fm_state.json`, `static/data/augur_forecast_fm.json` | Chronos-Bolt: the dashboard's forecast (ADR-010). Regret in `ml/shadow/fm_regret_log.jsonl` |
+| `ml/shadow/update_c2.py` → `ml/shadow/exp047_live/` | Chronos-2 with and without weather, one write-once parquet per `t0` plus `realised.csv`. Never edit or delete these: they are the EXP-047 record |
 | `ml/shadow/regret.py` → `regret_log.jsonl`; `evaluate_shadow.py` → `eval_log.jsonl` | Cheap-hour regret; daily eval rows. A missing `naive_*` (from 2026-09-06) or `naive_profile_*` (from 2026-09-11) field means age, not failure; `incomplete` regret rows can never fill |
 | `ml/models/shadow/shadow_state.json` | `calibration_history` (30-day cap, `MAX_HISTORY_DAYS`), CQR stats, t0 hold-back. Count vintages with `scripts/vintage_counts.py` |
 | `ml/shadow/secure_pickle.py` | HMAC sidecar; verify before load |

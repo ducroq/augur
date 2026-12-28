@@ -4,7 +4,15 @@ Dated investigation log tracking Augur's ML forecasting model performance, diagn
 
 ---
 
-## 2026-12-28 (latest) — Three overdue reads done; the cheap-hour experiments are parked
+## 2026-12-28 (latest) — EXP-047 Stage 2 joins the nightly job
+
+- **New step** `ml/shadow/update_c2.py`, after Chronos-Bolt: `C` and `C_all` on production's `t0`, archived in `ml/shadow/exp047_live/`. First nightly run planned for 2026-12-29. The dashboard doesn't change.
+- **Feasibility, measured on sadalsuud**: both arms together 23 s and 1.1 GB, against limits of 10 minutes and 8 GB.
+- **Same inputs as Stage 1**: on five past `t0` (2026-09-05 to 11-20) the live code built identical `C_all` inputs, and both arms' medians matched the stored ones within 0.001 EUR/MWh.
+- **What counts as a vintage**: `t0` at 23:00 Amsterdam, forecast made before `t0`, all three arms finite, 72 ENTSO-E prices (`scripts/vintage_counts.py`). Fixed before the first night.
+- **Alarms** (augur#54): a skipped Chronos-Bolt step now alarms, and the heartbeat says when the dashboard's forecast is missing.
+
+## 2026-12-28 — Three overdue reads done; the cheap-hour experiments are parked
 
 - **Band fix [2026-11-06]: holds, narrowly.** Coverage 0.757 on 28 live vintages (limits 0.75 to 0.85). The upper side stays low, 0.844 against 0.90.
 - **Cheap-hour criterion [2026-10-28]: fails at 28 vintages**, on day 3 only (k6 8.34 against 7.93), within the noise. It no longer decides the dashboard (ADR-010).
