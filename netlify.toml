@@ -26,12 +26,12 @@
 [[headers]]
   for = "/js/*"
   [headers.values]
-    Cache-Control = "public, max-age=86400, must-revalidate"  # 1 day with revalidation
+    Cache-Control = "public, max-age=0, must-revalidate"  # check on every visit: a cached day-old page hid a deploy (2026-12-27)
 
 [[headers]]
   for = "/css/*"
   [headers.values]
-    Cache-Control = "public, max-age=86400, must-revalidate"  # 1 day with revalidation
+    Cache-Control = "public, max-age=0, must-revalidate"  # check on every visit: a cached day-old page hid a deploy (2026-12-27)
 
 [[headers]]
   for = "/fonts/*"
