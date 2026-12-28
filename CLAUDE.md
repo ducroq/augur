@@ -99,7 +99,7 @@ Nightly steps, their order and what they write: Architecture above and `scripts/
 | `experiments/registry.jsonl`, `scripts/audit_registry.py`, `scripts/render_results.py` | Experiment record, its auditor, the generated digest. Move backlog sections only with `scripts/move_backlog_section.py` |
 | `scripts/exp0NN_*.py`, `ml/shadow/expNNN_*/summary.json` | One runner per experiment (its docstring states pre-commitment and host) and its committed record. Gitignored dumps beside them are **links into `/home/jeroen/lab/augur/shadow/`**, not byte-reproducible: treat them as data |
 | `scripts/link_lab.sh` | Recreates those links after `git clean -xfd` or in a new worktree. New dumps: move them into the lab tree at the same relative path, then rerun |
-| `docs/decisions/` | ADR-001..010 (no 005 on main; ADR-001 superseded by 008; ADR-004 by 006; ADR-006's forecaster by 009, 009's by 010) |
+| `docs/decisions/` | ADR-001..011 (no 005 on main; ADR-001 superseded by 008; ADR-004 by 006; ADR-006's forecaster by 009, 009's by 010) |
 
 ## Compute
 

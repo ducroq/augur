@@ -250,6 +250,8 @@ def _broken(frame, how):
         del f.attrs["made_at"]
     elif how == "schema_version 2":
         f.attrs["schema_version"] = 2
+    elif how == "column metadata":
+        f.attrs["columns"] = {"h": {}}
     elif how == "not UTC":
         f["timestamp_utc"] = f["timestamp_utc"].dt.tz_localize(None)
     elif how == "h is not an integer":
@@ -274,7 +276,7 @@ def _broken(frame, how):
 
 
 @pytest.mark.parametrize("how", [
-    "columns differ", "attrs differ", "schema_version 2", "not UTC", "h is not an integer",
+    "columns differ", "attrs differ", "schema_version 2", "column metadata", "not UTC", "h is not an integer",
     "temperature is not a float", "doesn't run hourly", "isn't t0", "in the context",
     "forecast at or before t0", "hole in the calendar", "B is not finite", "crossed"])
 def test_schema_check_refuses(good, how):
@@ -293,3 +295,20 @@ def test_a_frame_that_fails_the_check_is_not_saved(night, monkeypatch):
     with pytest.raises(ValueError, match="archive schema"):
         night(T0)
     assert not list(night.archive.glob("*Z.parquet"))
+
+
+def test_hubverse_export(good, night):
+    from scripts.archive_to_hubverse import MODELS, to_hubverse
+    long = to_hubverse(good)
+    assert set(long["model_id"]) == set(MODELS.values())
+    # 5 models x 3 values and 1 x 1, for 72 hours, less the 2 holes in R's upper band.
+    assert len(long) == 16 * 72 - 2
+    row = long[(long["model_id"] == "augur-chronos_2") & (long["horizon"] == 24)
+               & (long["output_type_id"] == 0.5)]
+    assert row["value"].tolist() == [124.0] and row["target_time"].iloc[0] == T0 + DAY
+    assert (long["target_time"] - long["reference_time"] == pd.to_timedelta(long["horizon"], unit="h")).all()
+    assert long.loc[long["output_type"] != "quantile", "output_type_id"].isna().all()
+    keys = ["model_id", "reference_time", "horizon", "output_type", "output_type_id"]
+    assert not long.duplicated(keys).any()
+    no_bolt = pd.read_parquet(night(T0 + DAY, bolt=False)[1])
+    assert "augur-chronos_bolt" not in set(to_hubverse(no_bolt)["model_id"])

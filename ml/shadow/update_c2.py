@@ -87,7 +87,20 @@ CALENDAR = ("is_free_day", "is_holiday", "dow_sin", "dow_cos")
 FORECASTS = tuple(f"{arm}_{band}" for arm in ("C", "C_all", "B") for band in BANDS)
 BENCHMARKS = (*(f"{arm}_{band}" for arm in ("R", "L") for band in BANDS), "N_p50")
 COLUMNS = ("timestamp_utc", "h", "context_price", *CALENDAR, *WEATHER, *FORECASTS, *BENCHMARKS)
-ATTRS = ("schema_version", "experiment", "t0", "tau", "t0_advance_days", "t0_held_back_hours",
+# Units as CF writes them, with the CF standard name where one fits (ADR-011).
+PRICE = {"units": "EUR MWh-1"}
+COLUMN_META = {
+    "timestamp_utc": {"standard_name": "time"},
+    "h": {"units": "h", "standard_name": "forecast_period"},
+    "context_price": PRICE,
+    **{c: {"units": "1"} for c in CALENDAR},
+    "wind_speed_80m": {"units": "m s-1", "standard_name": "wind_speed"},
+    "solar_ghi": {"units": "W m-2", "standard_name": "surface_downwelling_shortwave_flux_in_air"},
+    "temperature": {"units": "degC", "standard_name": "air_temperature"},
+    **{c: PRICE for c in (*FORECASTS, *BENCHMARKS)},
+}
+INTERVAL = {"label": "beginning", "length": "PT1H"}  # a timestamp marks the start of its hour
+ATTRS = ("schema_version", "columns", "interval", "experiment", "t0", "tau", "t0_advance_days", "t0_held_back_hours",
          "made_at", "models", "benchmarks", "cqr", "weather_hours", "weather_newest_file")
 
 # list of chronos-2 inputs -> (n, STEPS, 3) quantiles
@@ -147,6 +160,8 @@ def check_schema(frame: pd.DataFrame) -> None:
         raise ValueError(f"archive schema: attrs differ: {set(frame.attrs) ^ set(ATTRS)}")
     if frame.attrs["schema_version"] != SCHEMA_VERSION:
         bad.append(f"schema_version {frame.attrs['schema_version']}")
+    if set(frame.attrs["columns"]) != set(COLUMNS):
+        bad.append("column metadata doesn't match the columns")
     if str(getattr(frame["timestamp_utc"].dtype, "tz", None)) != "UTC":
         bad.append("timestamp_utc is not UTC")
     if frame["h"].dtype.kind != "i":
@@ -360,7 +375,7 @@ def run_c2_update(
     coverage = {c: int(frame.loc[future, c].notna().sum()) for c in WEATHER}
     frame = frame.reset_index(drop=True)
     frame.attrs = {
-        "schema_version": SCHEMA_VERSION,
+        "schema_version": SCHEMA_VERSION, "columns": COLUMN_META, "interval": INTERVAL,
         "experiment": "EXP-047 Stage 2",
         "t0": t0.isoformat(), "tau": tau.isoformat(),
         "t0_advance_days": shadow.get("t0_advance_days"),
