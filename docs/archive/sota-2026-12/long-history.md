@@ -48,7 +48,7 @@ On ordinary days in 2023–26, a 25% weight on last year's level-adjusted season
 
 ## Data (endpoints tested)
 - **Prices:** the [Energy-Charts API](https://api.energy-charts.info/) serves NL from 5 January 2015, without a key, but rate-limits. It labels NL CC BY 4.0 via SMARD, though [SMARD](https://www.smard.de/en/datennutzung) says wholesale-price licensing is under review.
-- **ENTSO-E:** the platform launched 5 January 2015. A [secondary source](https://speakerdeck.com/voltstack/can-you-republish-european-power-prices) says day-ahead prices are not on its free re-use list; I couldn't open the list.
+- **ENTSO-E:** the platform launched 5 January 2015. Day-ahead prices (12.1.d) are not on its [free re-use list](https://transparencyplatform.zendesk.com/hc/article_attachments/40921869379729) of 18 October 2023, read 2026-12-28. What that means for us: ADR-011, Price terms.
 - **Forecasts as issued:** Open-Meteo [Single Runs](https://open-meteo.com/en/docs/single-runs-api) has ECMWF HRES from 14 March 2024, most others from 2 April 2026. [Previous Runs](https://open-meteo.com/en/docs/previous-runs-api) starts around January 2024; 100 m wind was missing in my February 2024 samples and present in July.
 - **Avoid for this:** the [Historical Forecast API](https://open-meteo.com/en/docs/historical-forecast-api) stitches the first hours of each run, so it understates forecast error.
 - **Terms:** [free tier](https://open-meteo.com/en/terms) is non-commercial, under 10,000 calls a day, CC BY 4.0.

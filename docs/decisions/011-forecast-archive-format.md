@@ -33,10 +33,16 @@ The archive itself stays one row per hour with a column per model and quantile. 
 - **A Frictionless [Table Schema](https://datapackage.org/standard/table-schema/) or Data Package file**: useful when we publish the data, and it can be generated from `attrs["columns"]` then.
 - **More quantiles.** We keep P10, P50 and P90. The stored inputs and the pinned model revisions allow a rerun with more.
 
+## Price terms (read at the source, 2026-12-28; not legal advice)
+
+- **ENTSO-E doesn't clear day-ahead prices for free re-use.** Its [list](https://transparencyplatform.zendesk.com/hc/article_attachments/40921869379729) (18 October 2023, CC BY 4.0) has no item 12.1.d. For data that may be someone else's, the [Terms of Use](https://transparencyplatform.zendesk.com/hc/article_attachments/40921869376401) (in force since 1 November 2023, section 3.1) say: "In case of a risk to cause prejudice to said right, the Data User shall seek the prior agreement of the holder". They don't mention forecasts or averages. The day-ahead load forecast is on the list.
+- **EPEX SPOT draws the line at what can be calculated back.** Under its [General Conditions](https://www.epexspot.com/sites/default/files/download_center_files/20251101_EPEX%20SPOT%20GENERAL%20CONDITIONS_Market%20Data%20%28mark-up%20version%29.pdf) (1 November 2025), derived data still counts as its product if the prices "can be determined through calculation", or if it can replace them. They bind its customers; we have no contract with EPEX. By that test the model forecasts are derived data, and `R` probably isn't.
+- The same conditions forbid customers to use the data for training or validating machine learning without written consent (3.1.2).
+
 ## Consequences
 
 - A forecast file can be read without this repo: units, time labels, model revisions and the moment of the forecast are inside it.
-- The forecast files can be shared as they are, or through the converter, with one reservation. `R`, the profile rule, is the plain mean of five past prices, so someone with a few known prices can work out others from it. The dashboard's own `augur_forecast_profile.json` has published the same numbers since November. Leave `R` out of a dataset if the price terms turn out to forbid this. A data licence is still to be chosen. Scoring them needs the actual prices, which a reader gets from ENTSO-E.
+- The forecast files can be shared as they are, or through the converter, with one reservation. `R`, the profile rule, is the plain mean of five past prices, so someone with a few known prices can work out others from it. The dashboard's own `augur_forecast_profile.json` has published the same numbers since November. See Price terms. A data licence is still to be chosen. Scoring them needs the actual prices, which a reader gets from ENTSO-E.
 - Reading the inputs needs EDH's keys. If those are lost, so are the inputs; forecasts stay readable.
-- **Not covered here**: `shadow_state.json` and `fm_state.json` hold 30 days of actual prices in readable form, and so do three files in `ml/shadow/backtest_results/` (672 rows each). Git history holds older ones.
+- **Not covered here**: `shadow_state.json` and `fm_state.json` hold 30 days of actual prices in readable form, and so do three files in `ml/shadow/backtest_results/` (672 rows each). Git history holds older ones. The dashboard itself serves the decrypted price file at `/data/energy_price_forecast.json`, to draw its price chart. Whether to change any of this is the engineer's open decision.
 - The dashboard's forecast files and the score logs keep their format.
