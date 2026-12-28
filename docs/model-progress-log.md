@@ -4,7 +4,15 @@ Dated investigation log tracking Augur's ML forecasting model performance, diagn
 
 ---
 
-## 2026-12-27 (latest) — EXP-047 Stage 1: weather forecasts make Chronos-2 a much better predictor
+## 2026-12-28 (latest) — Three overdue reads done; the cheap-hour experiments are parked
+
+- **Band fix [2026-11-06]: holds, narrowly.** Coverage 0.757 on 28 live vintages (limits 0.75 to 0.85). The upper side stays low, 0.844 against 0.90.
+- **Cheap-hour criterion [2026-10-28]: fails at 28 vintages**, on day 3 only (k6 8.34 against 7.93), within the noise. It no longer decides the dashboard (ADR-010).
+- **EDH on sadalsuud [2026-12-11]: 12 of 14 slots, one short of the bar.** ENTSO-E itself had no prices on both missed nights. The move stands.
+- **EXP-045 and EXP-046 parked unread.** Both test cheap-hour ranking.
+- **Alarm of 12-28 (`t0 jumped 2d`)**: the recovery after EDH's late slot of 12-26. One vintage was lost.
+
+## 2026-12-27 — EXP-047 Stage 1: weather forecasts make Chronos-2 a much better predictor
 
 **Result.** On 83 vintages (t0 2026-08-25..12-08), with weather as known the evening before the run, Chronos-2 with weather and calendar has MAE 32.4 / 41.1 / 43.4 EUR/MWh on days 1 / 2 / 3. Chronos-Bolt has 37.0 / 53.9 / 62.7, the profile rule 55.7 / 62.0 / 64.7. All three gates pass (DM p 0.006 and 0.008 against Chronos-Bolt).
 

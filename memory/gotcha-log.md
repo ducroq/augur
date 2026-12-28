@@ -9,6 +9,11 @@ header.
 Promoted rows hold the rule and a pointer; the incident detail they carried until 2026-11-06 is in
 `memory/archive/gotcha-promoted-rows-2026-11-06.md`. Rows cut on 2026-12-10 are in `memory/archive/gotcha-rows-2026-12-10.md`. Keep new rows that short.
 
+### `set -e` did not stop my script, so a failed check was committed and pushed (2026-12-28)
+**Problem**: On 2026-12-27 a multi-step command began with `set -e`. The audit and one test failed, and it still committed and pushed (to a draft branch; the registry was out of order).
+**Root cause**: In the agent's Bash tool, `set -e; false; echo x` prints `x`: errexit has no effect at the top level there. In `bash -c 'set -e; false; echo x'` it works (both run 2026-12-28). `audit | grep … || true` hid the exit code as well.
+**Fix**: Gate a commit with `&&` on the check's own exit code, or put the whole sequence in `bash -c` or a script file. Never pipe the gating check into `|| true`.
+
 ### An impact simulation skipped production's own loader (2026-12-19)
 **Problem**: I told the engineer the dashboard was about 11 EUR/MWh too high. It wasn't: the profile rule reads prices through `load_price_history`, which drops fallback hours. My script fed it the raw parquet.
 **Root cause**: The simulation re-implemented the input step. Its "as published" mean was 209.3 against the published file's 212.1, and I passed over the mismatch.
