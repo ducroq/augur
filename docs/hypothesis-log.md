@@ -11,6 +11,8 @@ Provisional positions whose evidence lies in the future. Tasks go to GitHub issu
 
 | Entry | Read it when |
 |---|---|
-| EXP-047 Stage 2 (`docs/experiment-backlog.md`) | 90 qualifying live vintages, about four months after the first nightly run, planned for 2026-12-29. Count: `scripts/vintage_counts.py` |
+| EXP-047 Stage 2 (`docs/experiment-backlog.md`) | 90 qualifying live vintages: 2027-03-28 at the earliest, probably late April (first nightly run 2026-12-29). Count: `scripts/vintage_counts.py` |
+| Price terms (ADR-011) | Before publishing a dataset or paper, not before mid-2027 |
+| Paper or not (`docs/paper-direction.md`) | Around 2027-06-27 |
 
-No other entry is open. The three open until 2026-12-28 are resolved in the archive.
+The last two are decisions, not predictions. No other entry is open. The three open until 2026-12-28 are resolved in the archive.

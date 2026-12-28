@@ -1,6 +1,8 @@
 # Research programme R1: beat the profile rule on cheap-hour ranking
 
-Approved by the engineer on 2026-12-12. Status per item lives in `memory/MEMORY.md` (queue item 6); results
+**Closed 2026-12-28.** Its criterion, cheap-hour ranking, no longer decides (ADR-010). Next experiments: `docs/sota-2026-12.md`.
+
+Approved by the engineer on 2026-12-12. Results
 go to the registry and `docs/model-progress-log.md`, not here. Changing the plan is an edit to this file with a
 dated note; a pre-committed Method is never changed through it.
 

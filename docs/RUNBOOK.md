@@ -34,7 +34,7 @@ Three layers; each covers a case the others structurally cannot, so they are dep
 | `augur-heartbeat.timer`, 06:00 UTC | no `Daily update` commit in >20h, timer not enabled+active, or unpushed commits | a bad run that still commits |
 | the same heartbeat, reading the commit **subject** | soft failures: `[ALARM: ...]`, any non-zero step `rc=N`, `rc=skip` | a failure the script never names |
 
-A run with nothing to commit exits 0 ("No changes to commit"), so `OnFailure=` stays silent; only the >20h heartbeat catches it. **Blind spot:** the heartbeat runs on sadalsuud, so sadalsuud being down shows only as daily commits stopping, or, if EDH's evening slot failed too, in situla's 06:15 EDH check (`memory/upstream-edh.md`) (→ `docs/archive/runbook-monitoring-2026-11-24.md`).
+Every completed run commits, with `--allow-empty` if no file changed, so its alarms always reach the subject. **Blind spot:** the heartbeat runs on sadalsuud, so sadalsuud being down shows only as daily commits stopping, or, if EDH's evening slot failed too, in situla's 06:15 EDH check (`memory/upstream-edh.md`) (→ `docs/archive/runbook-monitoring-2026-11-24.md`).
 
 **Script output is in `logs/daily_update.log`, never the journal** (`journalctl -u augur-daily.service` holds lifecycle lines only). **Never change a byte above the re-exec block in `daily_update.sh`**; its comment says why.
 

@@ -221,3 +221,13 @@ Ask: answer infra-f3's home-cleanup questions (sadalsuud, then b650-gpu). It gre
 - Open: the real publish path first runs at 19:30 (queue item 0).
 - Corrected by the engineer: I kept raising key exposure after the decision was made (auto-memory `say-a-risk-once`).
 - Pruned: `upstream-edh.md`, `model-class-findings.md`, hypothesis-log preamble, the digest's summary table (now in the detail file). Originals: the `*-2026-12-11.md` archives.
+
+## 2026-12-28: Chronos-2 goes live, output formats, price terms
+
+**Ask**: "continue", then research, proper schemas, standards and an ADR, then wrap up and prune.
+
+**Threads**
+- Closed: EXP-047 Stage 2 built and deployed (`448b684`, `d5544f8`), first run 2026-12-29; literature survey (`docs/sota-2026-12.md`); output formats and ADR-011; range check on inputs.
+- Corrected by the engineer: input data may not be republished, output data may (gotcha log). Inputs and actual prices are encrypted before the first run.
+- Decided: a home-built MW forecast as a NED backfill is too elaborate; no permission mails, nothing published before mid-2027.
+- Pruned: progress log entries to 2026-12-13, Mechanized rows, `CLAUDE.md` against the RUNBOOK. Two proposed checks dropped, one built (`tests/test_marker_kinds.py`).
