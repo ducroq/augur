@@ -6,28 +6,35 @@ Unless a row says otherwise: prices and errors are in EUR/MWh, wholesale and wit
 
 `tests/test_output_formats.py` fails when an output carries a field this page doesn't name.
 
-## Chronos archive: `ml/shadow/exp047_live/<t0>Z.parquet`
+## Chronos archive: `ml/shadow/exp047_live/`
 
-Schema version 1, since the first file. One file per `t0` (the name is `t0` in UTC, to the hour), written once and never changed. Writer and check: `ml/shadow/update_c2.py`, `check_schema`. A frame that fails the check isn't saved, and the commit subject carries `[ALARM: Chronos-2 arms failed exit 1]`. Any change to the format raises `schema_version` and gets a line here.
+This repo is public, and the prices and weather the models read aren't ours to republish. Forecasts are readable; inputs and actual prices are encrypted with EDH's keys (AES-256-CBC, HMAC checked first).
 
-One row per hour, from the start of the context (about 56 days before `t0`) to `t0` + 72 h.
+| File | Holds | Readable |
+|---|---|---|
+| `<t0>Z.parquet` | The forecasts, `h` 1 to 72, and the metadata | Yes |
+| `<t0>Z.inputs.enc` | What the models read: the columns marked *input* below, from about 56 days before `t0` to `t0` + 72 h | With keys |
+| `realised-<month>.enc` | Actual ENTSO-E prices after the first archived `t0`. An hour, once recorded, keeps its value | With keys |
+| `realised_hours.csv` | `timestamp_utc`: the hours whose actual price is known, without the price | Yes |
+
+Schema version 1, since the first file. One pair per `t0` (the name is `t0` in UTC, to the hour), written once and never changed. Writer: `ml/shadow/update_c2.py`. `load_night(path)` there gives forecasts and inputs in one frame, `read_realised(folder)` the prices; both need `ENCRYPTION_KEY_B64` and `HMAC_KEY_B64`. `check_schema` runs before saving: a frame that fails isn't saved, and the commit subject carries `[ALARM: Chronos-2 arms failed exit 1]`. Any change to the format raises `schema_version` and gets a line here.
 
 | Column | Type | Meaning |
 |---|---|---|
 | `timestamp_utc` | UTC timestamp | Start of the hour |
 | `h` | integer | Hours after `t0`: negative in the context, 0 at `t0`, 1 to 72 for the forecast |
-| `context_price` | float | Price the models read, up to `t0` - 1 h. Empty from `t0` on, and where a price was missing |
-| `is_free_day`, `is_holiday` | float, 0 or 1 | Saturday, Sunday or Dutch public holiday; public holiday. By Dutch local date |
-| `dow_sin`, `dow_cos` | float | Day of the week as sine and cosine, by Dutch local date |
-| `wind_speed_80m` | float, m/s | Forecast wind at 80 m, as known at `tau`, at one point: the first Dutch offshore location in EDH's file. Empty where unknown. |
-| `solar_ghi` | float, W/m² | Forecast global horizontal irradiance, idem, at the first Dutch location |
-| `temperature` | float, °C | Forecast temperature, idem, at the first Dutch location |
+| `context_price` | float | *Input.* Price the models read, up to `t0` - 1 h. Empty from `t0` on, and where a price was missing |
+| `is_free_day`, `is_holiday` | float, 0 or 1 | *Input.* Saturday, Sunday or Dutch public holiday; public holiday. By Dutch local date |
+| `dow_sin`, `dow_cos` | float | *Input.* Day of the week as sine and cosine, by Dutch local date |
+| `wind_speed_80m` | float, m/s | *Input.* Forecast wind at 80 m, as known at `tau`, at one point: the first Dutch offshore location in EDH's file. Empty where unknown. |
+| `solar_ghi` | float, W/m² | *Input.* Forecast global horizontal irradiance, idem, at the first Dutch location |
+| `temperature` | float, °C | *Input.* Forecast temperature, idem, at the first Dutch location |
 | `C_p10`, `C_p50`, `C_p90` | float | Chronos-2, prices only. Sorted quantiles **without** the CQR widening; only for `h` ≥ 1 |
 | `C_all_p10`, `C_all_p50`, `C_all_p90` | float | Chronos-2 with weather and calendar, idem |
 | `B_p10`, `B_p50`, `B_p90` | float | Chronos-Bolt's live forecast of that night, idem. All empty if it made none |
 | `R_p10`, `R_p50`, `R_p90` | float | Benchmark: the day-type profile rule, as in its forecast file, with its **final** band. `R_p50` is a mean, not a median. Can have holes |
 | `L_p10`, `L_p50`, `L_p90` | float | Benchmark: LightGBM. Sorted quantiles without the CQR widening |
-| `N_p50` | float | Benchmark: the price of the same hour on the last day known at `t0`. No band; empty where that price isn't from ENTSO-E |
+| `N_p50` | float | *Input.* Benchmark: the price of the same hour on the last day known at `t0`. No band; empty where that price isn't from ENTSO-E |
 
 `R` and `N` can use the price at `t0` itself; the Chronos arms read up to `t0` - 1 h. Benchmarks are no part of the EXP-047 read. One that couldn't be read is empty, and the night is still saved.
 
@@ -47,12 +54,11 @@ Metadata, in the file's pandas `attrs`:
 | `cqr` | For `C` and `C_all`, and for `B` and `L` if they have a forecast: `q` (EUR/MWh to subtract from p10 and add to p90) and `n_calib_days` |
 | `weather_hours` | Per weather column, how many of the 72 forecast hours have a value |
 | `weather_newest_file` | Per weather column, the newest EDH file used |
+| `input_warnings` | Inputs outside wide limits, usually a changed unit. Empty is normal. The night is saved, with `[ALARM: Chronos-2 inputs out of range]` |
 
 To the common long layout, one row per forecast value (Hubverse, ADR-011): `scripts/archive_to_hubverse.py`.
 
 Which files count for the EXP-047 read: `count_exp047` in `scripts/vintage_counts.py`.
-
-`realised.csv`, beside them: `timestamp_utc`, `price_eur_mwh`. Actual ENTSO-E prices after the first archived `t0`. An hour, once recorded, keeps its value.
 
 ## Forecast files: `static/data/augur_forecast_{fm,profile,shadow}.json`
 

@@ -85,7 +85,7 @@ Nightly steps, their order and what they write: Architecture above and `scripts/
 | `ml/shadow/update_shadow.py` | LightGBM retrain + predict + CQR + consumer fields; t0 selection and hold-back alarm state. Helpers: `lightgbm_quantile.py`, `features_pandas.py`, `conformal.py`, `metrics.py` |
 | `ml/shadow/update_profile.py` → `static/data/augur_forecast_profile.json` | The dashboard's fallback forecast (ADR-009), on production's `t0` |
 | `ml/shadow/update_fm.py` → `ml/models/shadow/fm_state.json`, `static/data/augur_forecast_fm.json` | Chronos-Bolt: the dashboard's forecast (ADR-010). Regret in `ml/shadow/fm_regret_log.jsonl` |
-| `ml/shadow/update_c2.py` → `ml/shadow/exp047_live/` | Chronos-2 with and without weather, one write-once parquet per `t0` plus `realised.csv`. Never edit or delete these: they are the EXP-047 record |
+| `ml/shadow/update_c2.py` → `ml/shadow/exp047_live/` | Chronos-2 with and without weather, write-once per `t0`: readable forecasts, **encrypted** inputs and actual prices (public repo, ADR-011). Never edit or delete these: they are the EXP-047 record |
 | `ml/shadow/regret.py` → `regret_log.jsonl`; `evaluate_shadow.py` → `eval_log.jsonl` | Cheap-hour regret; daily eval rows. A missing `naive_*` (from 2026-09-06) or `naive_profile_*` (from 2026-09-11) field means age, not failure; `incomplete` regret rows can never fill |
 | `ml/models/shadow/shadow_state.json` | `calibration_history` (30-day cap, `MAX_HISTORY_DAYS`), CQR stats, t0 hold-back. Count vintages with `scripts/vintage_counts.py` |
 | `ml/shadow/secure_pickle.py` | HMAC sidecar; verify before load |

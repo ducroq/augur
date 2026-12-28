@@ -4,7 +4,7 @@ One row per forecast value: model_id, reference_time (t0), horizon, target_time,
 target, output_type, output_type_id, value. That is what Hubverse's
 `collect_hub()` returns, with times in place of its dates. Quantiles are the
 archive's, so without CQR, except `R`, whose band is final. `R_p50` is a mean
-and `N_p50` a single price: both are point forecasts without an output_type_id.
+and `N_p50` a single price (only in a frame from `load_night`: it is input data): both are point forecasts without an output_type_id.
 
 CLI:
     .venv/bin/python scripts/archive_to_hubverse.py --out forecasts.parquet

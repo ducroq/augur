@@ -16,6 +16,8 @@ We found no common standard for archived electricity price forecasts. Three conv
 
 The archive itself stays one row per hour with a column per model and quantile. It holds inputs too, which the Hubverse layout has no place for, and one night fits in one table that is easy to check.
 
+**Forecasts are public, inputs are not.** The engineer, 2026-12-28: we may not republish input data, but we could publish output data. This repo is public. So each night is a readable file with forecasts and an encrypted one with what the models read, and actual prices are encrypted too. `N`, the last-known-day benchmark, is itself a past price and counts as input.
+
 `docs/output-formats.md` describes every field. `check_schema` in `ml/shadow/update_c2.py` refuses a file that deviates. A change to the format raises `schema_version`.
 
 ## Deviations
@@ -33,6 +35,8 @@ The archive itself stays one row per hour with a column per model and quantile. 
 
 ## Consequences
 
-- A file can be read without this repo: units, time labels, model revisions and the moment of the forecast are inside it.
-- Publishing needs the converter, a licence for the data and a check of the price source's terms. The last is open: ENTSO-E's free re-use list may not include day-ahead prices (`docs/archive/sota-2026-12/long-history.md`).
+- A forecast file can be read without this repo: units, time labels, model revisions and the moment of the forecast are inside it.
+- The forecast files can be shared as they are, or through the converter. A data licence is still to be chosen. Scoring them needs the actual prices, which a reader gets from ENTSO-E.
+- Reading the inputs needs EDH's keys. If those are lost, so are the inputs; forecasts stay readable.
+- **Not covered here**: `shadow_state.json` and `fm_state.json` hold 30 days of actual prices in readable form, and git history holds older ones and some backtest files.
 - The dashboard's forecast files and the score logs keep their format.

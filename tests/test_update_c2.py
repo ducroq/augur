@@ -5,6 +5,7 @@ The model and the EDH files are stubbed, so these run without torch or keys.
 
 from __future__ import annotations
 
+import base64
 import json
 import subprocess
 from pathlib import Path
@@ -12,8 +13,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
+from cryptography.exceptions import InvalidSignature
 
-from ml.data import asof
+from ml.data import asof, consolidate
 from ml.shadow import update_c2 as c2
 from ml.shadow.update_fm import run_fm_update
 from ml.shadow.update_shadow import SHADOW_STATE_FILENAME
@@ -23,6 +25,7 @@ REPO = Path(__file__).resolve().parents[1]
 T0 = pd.Timestamp("2026-12-28T22:00:00Z")   # 23:00 in Amsterdam
 TAU = pd.Timestamp("2026-12-27T23:00:00Z")
 DAY = pd.Timedelta(days=1)
+KNOWN = 25.0                                 # a possible wind, sun and temperature
 
 
 def hours(n):
@@ -46,13 +49,20 @@ def _bolt(context, length):
     return np.column_stack([mid - 1, mid, mid + 1])
 
 
+@pytest.fixture(autouse=True)
+def keys(monkeypatch):
+    for name in ("ENCRYPTION_KEY_B64", "HMAC_KEY_B64"):
+        monkeypatch.setenv(name, base64.b64encode(name.ljust(32)[:32].encode()).decode())
+    monkeypatch.setattr(consolidate, "_handler", None)
+
+
 @pytest.fixture
 def night(tmp_path, monkeypatch):
     """run(t0) plays one night; the late weather file arrives after tau."""
     def files(t0):
         idx = pd.date_range(t0 - 60 * DAY, t0 + 5 * DAY, freq="h")
         tau = c2.tau_of(t0)
-        return [(tau - hours(4), "known.json", pd.Series(1.0, index=idx)),
+        return [(tau - hours(4), "known.json", pd.Series(KNOWN, index=idx)),
                 (tau + hours(1), "late.json", pd.Series(99.0, index=idx))]
     current = {}
     commits = {"any": TAU}
@@ -95,7 +105,7 @@ def test_tau_is_2300_utc_on_the_day_before():
 def test_archives_inputs_all_arms_and_metadata(night):
     rc, path = night(T0)
     assert rc == 0
-    d = pd.read_parquet(path)
+    d = c2.load_night(path)
     future = d[d["h"] >= 1]
     assert len(future) == 72 and future["timestamp_utc"].iloc[0] == T0 + hours(1)
     assert future["C_p50"].tolist() == [100.0 + h for h in range(1, 73)]
@@ -108,7 +118,7 @@ def test_archives_inputs_all_arms_and_metadata(night):
 
 
 def test_benchmarks_are_archived(night):
-    d = pd.read_parquet(night(T0)[1])
+    d = c2.load_night(night(T0)[1])
     f = d[d["h"] >= 1]
     assert (f["R_p50"] == 50).all() and f["R_p90"].notna().sum() == 70     # holes stay holes
     assert f[["L_p10", "L_p50", "L_p90"]].iloc[0].tolist() == [5, 8, 9]    # sorted
@@ -120,20 +130,20 @@ def test_benchmarks_are_archived(night):
 
 def test_a_stale_benchmark_is_left_empty_and_the_night_is_saved(night):
     rc, path = night(T0, profile_t0=T0 - DAY)
-    d = pd.read_parquet(path)
+    d = c2.load_night(path)
     assert rc == 0 and d["R_p50"].isna().all() and d["L_p50"].notna().sum() == 72
 
 
 def test_weather_that_arrived_after_tau_is_not_used(night):
-    d = pd.read_parquet(night(T0)[1])
-    assert (d[c2.WEATHER] == 1.0).all().all()
+    d = c2.load_night(night(T0)[1])
+    assert (d[c2.WEATHER] == KNOWN).all().all()
     assert set(d.attrs["weather_newest_file"].values()) == {"known.json"}
 
 
 @pytest.mark.parametrize("covered", [0, 71])
 def test_a_weather_gap_still_archives_but_says_so(night, covered):
     idx = pd.date_range(T0 - 60 * DAY, T0 + hours(covered), freq="h")
-    rc, path = night(T0, weather=[(TAU, "short.json", pd.Series(1.0, index=idx))])
+    rc, path = night(T0, weather=[(TAU, "short.json", pd.Series(KNOWN, index=idx))])
     assert rc == c2.EXIT_WEATHER_GAP
     assert set(pd.read_parquet(path).attrs["weather_hours"].values()) == {covered}
 
@@ -195,7 +205,9 @@ def test_count_needs_bolt_a_live_run_and_a_full_t0(night):
 
 def test_daily_job_can_stage_the_archive():
     script = (REPO / "scripts/daily_update.sh").read_text()
-    for path in ("ml/shadow/exp047_live/realised.csv", "ml/shadow/exp047_live/2026-12-28T22Z.parquet"):
+    live = "ml/shadow/exp047_live/"
+    for path in (live + "realised_hours.csv", live + "realised-2026-12.enc",
+                 live + "2026-12-28T22Z.parquet", live + "2026-12-28T22Z.inputs.enc"):
         assert subprocess.run(["git", "check-ignore", "-q", path], cwd=REPO).returncode == 1
     assert "ml/shadow/exp047_live/*Z.parquet" in script
 
@@ -209,6 +221,7 @@ def test_step_is_nonfatal_and_after_the_fm_step():
 
 
 @pytest.mark.parametrize("rc,want", [("0", ""), ("3", " [ALARM: Chronos-2 weather incomplete]"),
+                                     ("4", " [ALARM: Chronos-2 inputs out of range]"),
                                      ("124", " [ALARM: Chronos-2 arms failed exit 124]"),
                                      ("", " [ALARM: Chronos-2 arms failed exit skipped]")])
 def test_marker(rc, want):
@@ -237,7 +250,7 @@ def test_fm_t0_check(tmp_path, fm_t0, want):
 
 @pytest.fixture
 def good(night):
-    return pd.read_parquet(night(T0)[1])
+    return c2.load_night(night(T0)[1])
 
 
 def _broken(frame, how):
@@ -286,7 +299,7 @@ def test_schema_check_refuses(good, how):
 
 def test_schema_check_accepts_what_was_written_and_known_gaps(good, night):
     c2.check_schema(good)
-    c2.check_schema(pd.read_parquet(night(T0 + DAY, bolt=False, weather=[])[1]))
+    c2.check_schema(c2.load_night(night(T0 + DAY, bolt=False, weather=[])[1]))
 
 
 def test_a_frame_that_fails_the_check_is_not_saved(night, monkeypatch):
@@ -312,3 +325,62 @@ def test_hubverse_export(good, night):
     assert not long.duplicated(keys).any()
     no_bolt = pd.read_parquet(night(T0 + DAY, bolt=False)[1])
     assert "augur-chronos_bolt" not in set(to_hubverse(no_bolt)["model_id"])
+
+
+def test_no_input_or_actual_price_is_readable(night):
+    """The repo is public; prices and weather aren't ours to republish (ADR-011)."""
+    for i in range(3):
+        night(T0 + i * DAY)
+    allowed = {"timestamp_utc", "h", *(f"{a}_{b}" for a in ("B", "C", "C_all", "R", "L") for b in c2.BANDS)}
+    for path in night.archive.iterdir():
+        if path.suffix == ".parquet":
+            d = pd.read_parquet(path)
+            assert set(d.columns) == allowed and len(d) == 72 and d["h"].min() == 1
+        elif path.name == c2.REALISED_HOURS:
+            assert pd.read_csv(path).columns.tolist() == ["timestamp_utc"]
+        else:
+            assert path.suffix == ".enc", path
+            with pytest.raises(ValueError):
+                json.loads(path.read_text())
+    assert len(list(night.archive.glob("*.inputs.enc"))) == 3
+    script = (REPO / "scripts/daily_update.sh").read_text()
+    assert "git add ml/shadow/exp047_live" not in script
+
+
+def test_a_tampered_input_file_is_refused(night):
+    path = c2.inputs_path(night(T0)[1])
+    raw = bytearray(base64.b64decode(path.read_text()))
+    raw[40] ^= 1
+    path.write_text(base64.b64encode(bytes(raw)).decode())
+    with pytest.raises(InvalidSignature):
+        c2.load_night(path.with_name(path.name.replace(".inputs.enc", ".parquet")))
+
+
+def test_without_keys_nothing_is_written(night, monkeypatch):
+    monkeypatch.delenv("ENCRYPTION_KEY_B64")
+    with pytest.raises(RuntimeError, match="must be set"):
+        night(T0)
+    assert not list(night.archive.iterdir())
+
+
+def test_a_past_month_keeps_its_bytes(tmp_path):
+    days = pd.date_range("2026-12-31T20:00Z", periods=4, freq="h")
+    c2.update_realised(tmp_path, pd.Series(1.0, index=days), days[0] - hours(1))
+    before = (tmp_path / "realised-2026-12.enc").read_bytes()
+    longer = pd.date_range("2026-12-31T20:00Z", periods=9, freq="h")
+    assert len(c2.update_realised(tmp_path, pd.Series(1.0, index=longer), days[0] - hours(1))) == 9
+    assert (tmp_path / "realised-2026-12.enc").read_bytes() == before
+    assert (tmp_path / "realised-2027-01.enc").exists()
+
+
+@pytest.mark.parametrize("value,word", [(25 * 3.6, "wind_speed_80m"), (298.0, "temperature"),
+                                        (0.4, "solar_ghi")])
+def test_a_changed_unit_alarms_and_still_archives(night, value, word):
+    idx = pd.date_range(T0 - 60 * DAY, T0 + 5 * DAY, freq="h")
+    rc, path = night(T0, weather=[(TAU, "x.json", pd.Series(value, index=idx))])
+    assert rc == c2.EXIT_RANGE
+    assert any(word in w for w in pd.read_parquet(path).attrs["input_warnings"])
+
+
+def test_normal_inputs_give_no_warning(good):
+    assert good.attrs["input_warnings"] == []

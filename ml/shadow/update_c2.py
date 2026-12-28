@@ -13,15 +13,18 @@ over this file. Two arms on production's `t0`: `C` (prices only) and `C_all`
 - **Weather is as known at tau** (23:00 UTC on the day before t0's Dutch date),
   dated by EDH's commits. On a night when EDH publishes after tau, the prices
   are new and the weather is the previous publish. That is the pinned Method.
-- **One parquet per t0, written once** in `ml/shadow/exp047_live/`: the context,
-  the future inputs, both arms, and Chronos-Bolt's live forecast of the same
-  night, whose own state keeps 30 days only. A rerun on the same t0 never
-  replaces it. `attrs` holds the metadata, `made_at` included: a repeated t0
+- **Two files per t0, written once** in `ml/shadow/exp047_live/`. The parquet
+  holds the forecasts: both arms, and Chronos-Bolt's of the same night, whose
+  own state keeps 30 days only. The `.inputs.enc` holds what they read. This
+  repo is public and the inputs aren't ours to republish, so they and the
+  realised prices are encrypted, as EDH does it. A rerun on the same t0 never
+  replaces them. `attrs` holds the metadata, `made_at` included: a repeated t0
   archived after t0 has passed isn't live, and `vintage_counts.py` skips it.
 - **The benchmarks of the same night go in too**: `R` (the profile rule), `L`
   (LightGBM) and `N` (same hour, last known day). They are no part of the
   EXP-047 read. One that is missing leaves its columns empty, with a warning.
-- **`realised.csv`** collects ENTSO-E prices for good; a recorded hour stays.
+- **`realised-<month>.enc`** collects ENTSO-E prices for good; a recorded hour
+  stays. `realised_hours.csv` lists only which hours are known.
 - **The format is `docs/output-formats.md`**, checked by `check_schema` before
   a file is written. Any change to it raises SCHEMA_VERSION and that page.
 - **CQR is production's**, per arm, recomputed from those files. The columns
@@ -29,12 +32,15 @@ over this file. Two arms on production's `t0`: `C` (prices only) and `C_all`
 
 Exit codes: 0 done (or t0 already archived); 3 archived, but a weather feed
 missed some of the 72 forecast hours. The feeds reach 7 to 10 days, so a gap
-means a feed stopped days ago.
+means a feed stopped days ago; 4 archived, but an input is outside LIMITS, which
+usually means a changed unit (`attrs["input_warnings"]` says which).
 """
 
 from __future__ import annotations
 
 import argparse
+import base64
+import io
 import json
 import logging
 import os
@@ -46,7 +52,7 @@ from typing import Callable
 import numpy as np
 import pandas as pd
 
-from ml.data import asof
+from ml.data import asof, consolidate
 from ml.shadow import update_fm
 from ml.shadow.evaluate_shadow import load_price_history, naive_source_timestamp
 from ml.shadow.update_shadow import (
@@ -75,11 +81,18 @@ logger = logging.getLogger(__name__)
 _REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 DEFAULT_ARCHIVE = _REPO_ROOT / "ml" / "shadow" / "exp047_live"
 DEFAULT_PROFILE = _REPO_ROOT / "static" / "data" / "augur_forecast_profile.json"
-REALISED = "realised.csv"
+REALISED_HOURS = "realised_hours.csv"
 ARMS = ("C", "C_all")
 BANDS = ("p10", "p50", "p90")
 ASOF_HOURS = 96  # tau is up to 23 h before t0, and the inputs run to t0 + 72 h
 EXIT_WEATHER_GAP = 3
+EXIT_RANGE = 4
+# Wide limits: on about 370 past nights none was crossed. They catch a changed
+# unit (km/h, K, kW) or a dead feed, not a poor forecast. The sun's 72-hour
+# maximum was never below 73 W/m2.
+LIMITS = {"wind_speed_80m": (0, 40), "solar_ghi": (-5, 1100), "temperature": (-25, 45),
+          "context_price": (-600, 6000)}
+MIN_SOLAR_MAX = 20
 LAST_HOLIDAY_YEAR = 2027  # the runner's HOLIDAYS stop there
 
 SCHEMA_VERSION = 1
@@ -100,8 +113,11 @@ COLUMN_META = {
     **{c: PRICE for c in (*FORECASTS, *BENCHMARKS)},
 }
 INTERVAL = {"label": "beginning", "length": "PT1H"}  # a timestamp marks the start of its hour
+PUBLIC = ("timestamp_utc", "h", *FORECASTS, *(c for c in BENCHMARKS if c != "N_p50"))
+INPUTS = ("timestamp_utc", "h", *(c for c in COLUMNS if c not in PUBLIC))  # N is a past price
 ATTRS = ("schema_version", "columns", "interval", "experiment", "t0", "tau", "t0_advance_days", "t0_held_back_hours",
-         "made_at", "models", "benchmarks", "cqr", "weather_hours", "weather_newest_file")
+         "made_at", "models", "benchmarks", "cqr", "weather_hours", "weather_newest_file",
+         "input_warnings")
 
 # list of chronos-2 inputs -> (n, STEPS, 3) quantiles
 Forecaster = Callable[[list], np.ndarray]
@@ -198,13 +214,46 @@ def archive_path(archive: Path, t0: pd.Timestamp) -> Path:
     return archive / f"{t0.tz_convert('UTC'):%Y-%m-%dT%H}Z.parquet"
 
 
+def inputs_path(path: Path) -> Path:
+    return path.with_name(path.name.removesuffix(".parquet") + ".inputs.enc")
+
+
+def encrypt(data) -> str:
+    return consolidate._get_handler().encrypt_and_sign(data)
+
+
+def decrypt(path: Path):
+    """HMAC is verified before decryption."""
+    return consolidate._get_handler().decrypt_and_verify(path.read_text())
+
+
+def load_night(path: Path) -> pd.DataFrame:
+    """A night's forecasts and inputs in one frame. Needs the keys in the environment."""
+    public = pd.read_parquet(path)
+    raw = base64.b64decode(decrypt(inputs_path(path))["parquet_b64"])
+    frame = pd.read_parquet(io.BytesIO(raw)).merge(public, on=["timestamp_utc", "h"], how="left")
+    frame = frame[list(COLUMNS)]
+    frame.attrs = public.attrs
+    return frame
+
+
+def save_night(path: Path, frame: pd.DataFrame) -> None:
+    """Inputs first: the public parquet's existence means the night is complete."""
+    buffer = io.BytesIO()
+    frame[list(INPUTS)].to_parquet(buffer, index=False, compression="zstd")
+    secret = encrypt({"parquet_b64": base64.b64encode(buffer.getvalue()).decode()})
+    _replace(inputs_path(path), lambda p: p.write_text(secret))
+    public = frame.loc[frame["h"] >= 1, list(PUBLIC)].reset_index(drop=True)
+    public.attrs = frame.attrs
+    _replace(path, lambda p: public.to_parquet(p, index=False, compression="zstd"))
+
+
 def read_realised(archive: Path) -> pd.Series:
-    path = archive / REALISED
-    if not path.exists():
-        return pd.Series(dtype=float, index=pd.DatetimeIndex([], tz="UTC"))
-    frame = pd.read_csv(path)
-    return pd.Series(frame["price_eur_mwh"].to_numpy(dtype=float),
-                     index=pd.to_datetime(frame["timestamp_utc"], utc=True))
+    prices: dict[str, float] = {}
+    for path in sorted(archive.glob("realised-*.enc")):
+        prices.update(decrypt(path))
+    return pd.Series(list(prices.values()), dtype=float,
+                     index=pd.to_datetime(list(prices), utc=True)).sort_index()
 
 
 def _replace(path: Path, write: Callable[[Path], None]) -> None:
@@ -231,10 +280,26 @@ def update_realised(archive: Path, prices: pd.Series, since: pd.Timestamp) -> pd
     if new.empty:
         return old
     merged = (new if old.empty else pd.concat([old, new])).sort_index()
-    frame = pd.DataFrame({"timestamp_utc": [t.isoformat() for t in merged.index],
-                          "price_eur_mwh": merged.to_numpy()})
-    _replace(archive / REALISED, lambda p: frame.to_csv(p, index=False))
+    for month in sorted(set(new.index.strftime("%Y-%m"))):  # untouched months keep their bytes
+        rows = merged[merged.index.strftime("%Y-%m") == month]
+        secret = encrypt({t.isoformat(): float(v) for t, v in rows.items()})
+        _replace(archive / f"realised-{month}.enc", lambda p: p.write_text(secret))
+    hours = pd.DataFrame({"timestamp_utc": [t.isoformat() for t in merged.index]})
+    _replace(archive / REALISED_HOURS, lambda p: hours.to_csv(p, index=False))
     return merged
+
+
+def range_warnings(frame: pd.DataFrame) -> list[str]:
+    """Inputs that look like a changed unit or a dead feed."""
+    out = []
+    for column, (low, high) in LIMITS.items():
+        lo, hi = frame[column].min(), frame[column].max()
+        if lo < low or hi > high:
+            out.append(f"{column} {lo:.1f}..{hi:.1f}, expected {low}..{high}")
+    sun = frame.loc[frame["h"] >= 1, "solar_ghi"].dropna()
+    if len(sun) == STEPS - 1 and sun.max() < MIN_SOLAR_MAX:
+        out.append(f"solar_ghi never above {sun.max():.1f} in {STEPS - 1} hours")
+    return out
 
 
 def cqr_history(archive: Path, realised: pd.Series, arm: str, t0: pd.Timestamp) -> list[dict]:
@@ -385,14 +450,17 @@ def run_c2_update(
         "benchmarks": {"R": "day-type profile rule (ADR-009), band included", "L": "LightGBM (ADR-006)",
                        "N": "same hour, last day known at t0"},
         "cqr": cqr, "weather_hours": coverage, "weather_newest_file": newest,
+        "input_warnings": range_warnings(frame),
     }
     check_schema(frame)
-    _replace(out, lambda p: frame.to_parquet(p, index=False, compression="zstd"))
+    save_night(out, frame)
     logger.info("Wrote %s; future weather hours %s", out, coverage)
     if min(coverage.values()) < STEPS - 1:
         logger.warning("A weather feed misses forecast hours: %s of %d", coverage, STEPS - 1)
-        return EXIT_WEATHER_GAP
-    return 0
+    if frame.attrs["input_warnings"]:
+        logger.warning("Inputs out of range: %s", frame.attrs["input_warnings"])
+        return EXIT_RANGE
+    return EXIT_WEATHER_GAP if min(coverage.values()) < STEPS - 1 else 0
 
 
 def main() -> int:
