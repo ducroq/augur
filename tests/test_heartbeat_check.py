@@ -418,8 +418,11 @@ class TestFailedSendAcrossEpisodes:
         assert env.shape() == "soft:fm-shadow"
         body = [l for l in env.record.read_text().splitlines()
                 if l.startswith("BODY")][-1]
-        assert "PRODUCTION LightGBM" not in body
-        assert "every step reported rc=0" in body.replace("\\n", " ")
+        assert "LightGBM" not in body
+        # ADR-010: Chronos-Bolt drives the page, so "the output was produced"
+        # would be false here.
+        assert "the output was produced" not in body
+        assert "Chronos-Bolt, the dashboard's forecast, was NOT produced" in body
 
         env.backdate(1)
         env.commit("Daily update 2026-11-09 — shadow rc=0/eval rc=0 "

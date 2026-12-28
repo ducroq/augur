@@ -129,6 +129,7 @@ marker_kinds() {
         s/.*EDH +publish +FAILED +upstream.*/edh-publish-failed/
         s/.*FM +shadow +failed.*/fm-shadow/
         s/.*FM +regret +failed.*/fm-regret/
+        s/.*Chronos-2 +arms +failed.*/c2-arms/
         s/^ *rc=skip *$/rc-skip/
         s/^ *rc=[0-9]+ *$/rc-nonzero/
     ' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | grep -v '^$' | sort -u | paste -sd',' -
@@ -171,13 +172,19 @@ if [ -n "$ALARM_HIT" ]; then
     # Say which shape it is, from the subject, instead of guessing the worse one.
     if [ -n "$RC_HIT" ]; then
         WHAT="a step reported a non-zero or skipped rc (${RC_HIT}), so that step
-    produced nothing. \`shadow rc=N\` specifically means the PRODUCTION LightGBM
-    model did not update and the dashboard forecast is stale."
+    produced nothing. \`shadow rc=N\` specifically means the LightGBM step, which sets t0,
+    did not update and the dashboard forecast is stale: no forecaster ran."
     else
         WHAT="every step reported rc=0, so this is a GUARD firing on a run that
     COMPLETED: the output was produced, and what is wrong is that output or the
     data behind it — the marker above says which. \`t0 stale\` and the EDH gate
     markers DO mean the forecast is anchored on old data; the others do not."
+        # ADR-010: these mean Chronos-Bolt, the dashboard's forecast, is missing.
+        if printf '%s' "$ALARM_HIT" | grep -qE 'FM +(shadow +failed|forecast +t0)'; then
+            WHAT="Chronos-Bolt, the dashboard's forecast, was NOT produced (ADR-010).
+    The page falls back to the profile rule, or keeps the previous Chronos-Bolt
+    file if t0 did not advance."
+        fi
     fi
     FINDINGS="${FINDINGS}
   * SOFT FAILURE in the newest daily commit: ${ALARM_HIT}

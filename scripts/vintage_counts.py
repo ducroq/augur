@@ -26,6 +26,9 @@ Definitions (each from its entry's Method):
 - [2026-11-07] pairing with production: retired 2026-12-14 (EXP-041 read it;
   last at 2d9b45d).
 
+- EXP-047 Stage 2 (target 90): `count_exp047`, over the archive that
+  `ml/shadow/update_c2.py` writes.
+
 Dates (2026-12-14): "earliest" assumes one new vintage per nightly run (a
 backfill can clear several at once, so a read can come sooner); "likely"
 divides the vintages still needed by the observed rate, the share of the last 28
@@ -141,6 +144,25 @@ def count_product_criterion(log: str | None = None) -> int | str:
         return f"error: {e}"
 
 
+def count_exp047(archive: str | Path = "ml/shadow/exp047_live") -> int:
+    """Vintages of EXP-047 Stage 2: a t0's first run, B, C and C_all all finite
+    for 72 hours, and all 72 prices realised. Reads no error."""
+    import pandas as pd
+    archive = Path(archive)
+    if not (archive / "realised.csv").exists():
+        return 0
+    known = set(pd.to_datetime(pd.read_csv(archive / "realised.csv")["timestamp_utc"], utc=True))
+    n = 0
+    for path in sorted(archive.glob("*Z.parquet")):
+        d = pd.read_parquet(path)
+        future = d[d["h"] >= 1]
+        bands = [f"{a}_{b}" for a in ("B", "C", "C_all") for b in ("p10", "p50", "p90")]
+        n += (d.attrs["t0_advance_days"] != 0 and len(future) == HOURS
+              and bool(future[bands].notna().all().all())
+              and set(future["timestamp_utc"]) <= known)
+    return n
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--shadow-state", default="ml/models/shadow/shadow_state.json")
@@ -152,9 +174,8 @@ def main() -> None:
     eval_days = sorted({json.loads(l)["date"] for l in Path(a.eval_log).read_text().splitlines()
                         if l.strip()})
 
-    # (entry, count, room, target) per open read. Both earlier rows were read on
-    # 2026-12-28; EXP-047 Stage 2 gets one (target 90) when its arms go live.
-    rows: list[tuple] = []
+    # (entry, count, room, target) per open read.
+    rows: list[tuple] = [("EXP-047 Stage 2", count_exp047(), "archive", 90)]
     run_day = date.fromisoformat(str(shadow.get("last_run_utc") or date.today().isoformat())[:10])
     r = rate(fm_vintage_dates())
     print(f"State as of shadow run {shadow.get('last_run_utc', '?')}, last t0 {shadow.get('last_t0', '?')}")
@@ -172,7 +193,9 @@ def main() -> None:
             flag = "n/a: counted from git snapshots (scripts/cqr_live_check.py)"
         if rm == "log":
             flag = "n/a: counted from the durable regret log (scripts/product_criterion_read.py)"
-        cell = flag if rm in ("git", "log") else f"{'-' if rm is None else rm}{flag}"
+        if rm == "archive":
+            flag = "n/a: kept for good (ml/shadow/exp047_live)"
+        cell = flag if rm in ("git", "log", "archive") else f"{'-' if rm is None else rm}{flag}"
         print(f"| {name} | {n} of {target} | {cell} | {eta(n, target, run_day, r)} |")
     if r:
         print(f"\nObserved rate: {r:.2f} qualifying FM vintages per day over the last 28 days, used for every row.")
