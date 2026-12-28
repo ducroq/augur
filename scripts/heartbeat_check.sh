@@ -119,7 +119,7 @@ marker_kinds() {
     printf '%s' "$1" | tr ';' '\n' | sed -E '
         s/.*t0 +held +back.*/t0-held-back/
         s/.*t0 +jumped.*/t0-jumped/
-        s/.*t0 +went +BACKWARDS.*/t0-backwards/
+        s/.*t0 +(went +)?backwards.*/t0-backwards/I
         s/.*t0 +stale.*/t0-stale/
         s/.*eval +stale.*/eval-stale/
         s/.*naive +unscored.*/naive-unscored/
@@ -127,6 +127,10 @@ marker_kinds() {
         s/.*EDH +publish +.*stale.* +accepted.*/edh-stale-accepted/
         s/.*EDH +[A-Za-z_]+ +short +[0-9]+\/[0-9]+ +accepted.*/edh-short-accepted/
         s/.*EDH +publish +FAILED +upstream.*/edh-publish-failed/
+        s/.*surcharge +rc=.*/surcharge-rc/
+        s/.*regret +pass +failed.*/regret-pass/
+        s/.*profile +forecast +failed.*/profile-failed/
+        s/.*profile +forecast +-?[0-9]+h +of.*/profile-short/
         s/.*FM +shadow +failed.*/fm-shadow/
         s/.*FM +regret +failed.*/fm-regret/
         s/.*Chronos-2 +arms +failed.*/c2-arms/

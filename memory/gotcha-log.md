@@ -9,20 +9,15 @@ header.
 Promoted rows hold the rule and a pointer; the incident detail they carried until 2026-11-06 is in
 `memory/archive/gotcha-promoted-rows-2026-11-06.md`. Rows cut on 2026-12-10 are in `memory/archive/gotcha-rows-2026-12-10.md`. Keep new rows that short.
 
+### The new nightly archive would have published input data (2026-12-28)
+**Problem**: I built an archive with prices and weather in readable files, merged it, and only then heard from the engineer that input data may not be republished. This repo is public. The first run was hours away. The fix then leaked too: its range warning put real minimum and maximum prices into the readable file's metadata (found by the reviewer, not by me).
+**Root cause**: I designed for later research and never asked who can read the file.
+**Fix**: Before a job commits a new kind of file here, list each field and ask whether it is ours to publish, metadata and warning texts included. `test_no_input_or_actual_price_is_readable` guards this archive only.
+
 ### `set -e` did not stop my script, so a failed check was committed and pushed (2026-12-28)
 **Problem**: On 2026-12-27 a multi-step command began with `set -e`. The audit and one test failed, and it still committed and pushed (to a draft branch; the registry was out of order).
 **Root cause**: In the agent's Bash tool, `set -e; false; echo x` prints `x`: errexit has no effect at the top level there. In `bash -c 'set -e; false; echo x'` it works (both run 2026-12-28). `audit | grep … || true` hid the exit code as well.
 **Fix**: Gate a commit with `&&` on the check's own exit code, or put the whole sequence in `bash -c` or a script file. Never pipe the gating check into `|| true`.
-
-### An impact simulation skipped production's own loader (2026-12-19)
-**Problem**: I told the engineer the dashboard was about 11 EUR/MWh too high. It wasn't: the profile rule reads prices through `load_price_history`, which drops fallback hours. My script fed it the raw parquet.
-**Root cause**: The simulation re-implemented the input step. Its "as published" mean was 209.3 against the published file's 212.1, and I passed over the mismatch.
-**Fix**: Before quoting an impact, reproduce the published artifact with the same script to rounding. If it doesn't match, the simulation is wrong. Call the production loader, don't re-read the parquet.
-
-### A fix checked on last night's files would have been undone by tonight's (2026-12-19)
-**Problem**: Putting `elspot` above `epex` fixed 12-19 in a rebuild, but the next EDH file carries `epex` and no `elspot` for that day, and the last file won.
-**Root cause**: The rebuild tested the archive as it was, not the file the next run would add.
-**Fix**: For a change to a nightly merge, add a simulated next file to the rebuild. Precedence is now by source rank across files (`consolidate._combine_prices`, tested through `consolidate()`).
 
 ## Promoted
 
@@ -40,19 +35,15 @@ Promoted rows hold the rule and a pointer; the incident detail they carried unti
 | 2026-09-06 | **Audit an instrument in the direction of its bias**: a failure mode that enlarges your finding is the tell. Derive fixture shape from the code that writes the records. | 4, last 2026-12-19 **Did not take.** | `update_shadow.py` `t0_utc`; `evaluate_shadow.py:t0_for_eval_day`; `TestT0Resolution` |
 | 2026-09-04 | **A data gate covers some of {presence, structure, span, values, recency}: name which, and what the list omits.** The EDH gate reads only `entsoe` and `load_forecast`, never span. | 3, last 2026-09-14 | No span check either side. EDH `wind_forecast` in `CRITICAL_FEEDS` is unmerged (`critical-feeds-wind-forecast`). Size expectation: per source, p75 (`docs/archive/hypothesis-log-resolved.md`). Issues: `memory/upstream-edh.md` |
 | 2026-09-10 | **A probe whose "cannot tell" reads like its negative result will be inert and look healthy.** If a check may fail open, verify it end to end on the host that runs it, and prefer a dependency that cannot be absent. | 4, last 2026-12-07 **Did not take.** | Was `wait_for_edh.sh:upstream_publish_failed`, retired 2026-12-13 with its source (augur#49); checked 2026-12-13 |
+| 2026-12-19 | **Simulate with production's own loader, on tonight's file.** Before quoting an impact, reproduce the published artifact to rounding; for a change to a nightly merge, add a simulated next file. | 1, last 2026-12-19 | This table; incidents in `memory/archive/gotcha-log-resolved.md` |
 
 ## Mechanized
 
-Review findings turned into a deterministic check (`review-changes` Step 3.1). `live` means a seeded positive made the check fail. Occurrences count sightings after it went live. Format: agent-ready-projects `templates/gotcha-log.md`. Rows `live` with 0 occurrences moved unedited to `memory/archive/gotcha-mechanized-live-2026-11-16.md` (the tests speak for themselves); a recurrence moves its row back with the count.
+Review findings turned into a deterministic check (`review-changes` Step 3.1). `live` means a seeded positive made the check fail. Occurrences count sightings after it went live. Format: agent-ready-projects `templates/gotcha-log.md`. Older `live` rows and the dropped proposals are unedited in `memory/archive/gotcha-mechanized-live-2026-11-16.md` (the tests speak for themselves); a recurrence moves its row back with the count.
 
 | Date | Finding shape | Check | Status | Occurrences |
 |------|---------------|-------|--------|-------------|
-| 2026-11-16 | A pre-committed pooled DM set `hac_lags` below the lag at which the same realised hours recur (blocks of one vintage overlap blocks of later ones) | a helper in `ml/shadow/metrics.py` that derives the minimum lag from the rows' realised timestamps, asserted by each runner | proposed | 1 |
-| 2026-11-15 | A vintage window described as "fully realised" held a 71-hour last vintage (EXP-042); the count of vintages said 14, the count of hours did not | `contexts` mode of `scripts/exp021_foundation_zeroshot.py` prints every vintage with fewer than 72 targets | proposed | 1 |
-| 2026-10-29 | An amended or rebased pin still resolves from the reflog, so `git show` alone can't detect it | `scripts/audit_registry.py` check 5: each pin must pass `git merge-base --is-ancestor <pin> HEAD` | live (seeded orphan commit) | 1 (2026-11-16: the default pin skipped it, augur#42; closed 2026-12-07, row above) |
-| 2026-11-08 | A pipeline step that never ran leaves its rc unset, and `${RC:-0}` reads it as OK | `scripts/daily_update.sh`: `[ALARM: profile forecast t0 behind shadow]` compares the artifact's `t0` with the shadow's | live | 1 |
-| 2026-12-04 | A gate marker with no `marker_kinds` rule put its numbers in the heartbeat fingerprint, so every morning mailed as a new episode (2nd time; 1st: gate timeout, 2026-09-11) | a test that renders every `[ALARM:` emitter in `wait_for_edh.sh`/`daily_update.sh` and asserts a canonical kind <!-- placeholder --> | proposed | 1 |
-| 2026-11-08 | Hypothesis-log Methods that gate live swaps were pinned by convention only | `scripts/audit_registry.py` check 6 (`HYPOTHESIS_PINS`, 17 Methods, both files) | live | 1 |
+| 2026-12-28 | An alarm marker without a fixed heartbeat kind mails as a new problem every morning (2026-09-11, 2026-12-04). Building the check found five more, among them `t0 backwards`, whose rule never matched | `tests/test_marker_kinds.py`, reads the markers from the scripts | live (failed on the old rules) | 0 |
 
 ---
 

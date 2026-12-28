@@ -24,7 +24,7 @@ own file under `docs/` and are linked here.
 - [Multi-day EPF state of the art: fundamentals, decisions, FMs with covariates](epf-sota-review-2026-12.md) (2026-12-12)
   — three passes, mostly abstracts; inputs must be as at the cut-off; keep the shape, adjust the level;
     Chronos-2 is the licensable covariate FM; TabPFN-3 and TimesFM 3.0 non-commercial. Candidate experiments 0a-4.
-- [Foundation models for EPF — Lipiecki & Weron 2026](foundation-models-epf-literature-review.md) (2026-10-29)
+- [Foundation models for EPF — Lipiecki & Weron 2026](archive/foundation-models-epf-literature-review.md) (2026-10-29)
   — tabular FM (TabPFN) with covariates beats TS FMs and EPF benchmarks
     day-ahead; accuracy ≠ trading profit; input to EXP-040 and EXP-028a review.
 - [Metric redesign for probabilistic EPF with negative prices](metric-redesign-literature-review.md) (2026-05-29)
@@ -92,7 +92,7 @@ citing outside the repo.
   with CING-LEAR. FETS (2026), arXiv:2604.22328 — per-series Chronos-2 fine-tuning hurts. Deep-dive:
   `epf-sota-review-2026-12.md`.
 
-Deep-dive: [`foundation-models-epf-literature-review.md`](foundation-models-epf-literature-review.md).
+Deep-dive: [`docs/archive/foundation-models-epf-literature-review.md`](archive/foundation-models-epf-literature-review.md).
 
 - Lipiecki & Weron (2026). "Foundation models for electricity price
   forecasting and battery arbitrage: Can they replace market-specific

@@ -49,9 +49,8 @@ energyDataHub (separate repo, 18+ API collectors), on sadalsuud since 2026-12-11
     │ edh-collect.timer 19:30 Dutch time, retries all night; encrypted JSON → its GitHub main
     ▼
 sadalsuud — augur-daily.timer 05:00 Dutch time, ExecStartPre=scripts/wait_for_edh.sh
-    │   gate: content contract (newer than last consumed + entsoe ≥ p75 size) and
-    │   clause (c): the report arrived WHILE waiting (augur#34). Deadline 05:00 UTC,
-    │   never fail-closed.
+    │   gate: content contract + clause (c), the report arrived WHILE waiting (augur#34).
+    │   Deadline 05:00 UTC, never fail-closed.
     ├── python -m ml.data.consolidate     → training parquet
     ├── python -m ml.shadow.surcharge     → consumer surcharge cache (NON-FATAL; augur#32)
     ├── python -m ml.shadow.update_shadow → LightGBM: 56-day retrain, 72h predict, CQR (shadow; sets t0)
@@ -62,9 +61,7 @@ sadalsuud — augur-daily.timer 05:00 Dutch time, ExecStartPre=scripts/wait_for_
     ├── python -m ml.shadow.update_c2       → Chronos-2 arms, archive only (EXP-047 Stage 2; NON-FATAL)
     └── git push augur                    → Netlify rebuild
         Every alarm rides in the COMMIT SUBJECT: [ALARM: …] = fault, [NOTE: …] = result.
-        Alerting: OnFailure= (unit dies) + augur-heartbeat.timer 06:00 UTC (no commit >20h,
-        timer off, unpushed, ALARM/rc marker). It can't see sadalsuud itself being down;
-        situla's edh-watch.timer (06:15) does, but only if EDH's evening slot failed too.
+        Alerting and its blind spots → docs/RUNBOOK.md, Monitoring.
     ▼
 Netlify build: decrypt_data_cached.py --force → hugo --minify → CDN
     ▼
@@ -83,13 +80,11 @@ Nightly steps, their order and what they write: Architecture above and `scripts/
 |------|-----------|
 | `ml/data/consolidate.py` → `ml/data/training_history.parquet` | EDH history → training parquet (gitignored, rebuilt nightly on sadalsuud). Price sources rank `epex` (Austrian) < `elspot` < `entsoe`; check with `scripts/price_source_check.py` |
 | `ml/shadow/update_shadow.py` | LightGBM retrain + predict + CQR + consumer fields; t0 selection and hold-back alarm state. Helpers: `lightgbm_quantile.py`, `features_pandas.py`, `conformal.py`, `metrics.py` |
-| `ml/shadow/update_profile.py` → `static/data/augur_forecast_profile.json` | The dashboard's fallback forecast (ADR-009), on production's `t0` |
-| `ml/shadow/update_fm.py` → `ml/models/shadow/fm_state.json`, `static/data/augur_forecast_fm.json` | Chronos-Bolt: the dashboard's forecast (ADR-010). Regret in `ml/shadow/fm_regret_log.jsonl` |
 | `ml/shadow/update_c2.py` → `ml/shadow/exp047_live/` | Chronos-2 with and without weather, write-once per `t0`: readable forecasts, **encrypted** inputs and actual prices (public repo, ADR-011). Never edit or delete these: they are the EXP-047 record |
-| `ml/shadow/regret.py` → `regret_log.jsonl`; `evaluate_shadow.py` → `eval_log.jsonl` | Cheap-hour regret; daily eval rows. A missing `naive_*` (from 2026-09-06) or `naive_profile_*` (from 2026-09-11) field means age, not failure; `incomplete` regret rows can never fill |
+| `ml/shadow/*_log.jsonl`, `ml/models/shadow/fm_state.json` | Score logs and Chronos-Bolt's state. Fields, and why some are missing in old rows: `docs/output-formats.md` |
 | `ml/models/shadow/shadow_state.json` | `calibration_history` (30-day cap, `MAX_HISTORY_DAYS`), CQR stats, t0 hold-back. Count vintages with `scripts/vintage_counts.py` |
 | `ml/shadow/secure_pickle.py` | HMAC sidecar; verify before load |
-| `ml/models/state.json`, `ml/forecasts/` | ARF artifacts, frozen (code last at `79d9ace`); archives only on sadalsuud |
+| `ml/models/state.json`, `ml/forecasts/` | ARF artifacts, frozen; archives only on sadalsuud |
 | `static/js/dashboard.js`, `static/js/modules/` | Dashboard entry (swap point: `modules/forecast-source.js`) and modules |
 | `decrypt_data_cached.py`, `utils/secure_data_handler.py` | Decryption with `--force` (ADR-003); AES-CBC-256 + HMAC-SHA256 |
 | `scripts/daily_update.sh`, `scripts/wait_for_edh.sh` | The sadalsuud job with every commit-subject marker; the readiness gate. **Read the gate's header before changing any clause** |
@@ -123,9 +118,8 @@ python decrypt_data_cached.py --force
 # Run tests
 python -m pytest tests/ -v
 
-# Dev server
+# Dev server (http://localhost:1313)
 hugo server -D
-# Visit http://localhost:1313
 
 # Production build
 hugo --minify

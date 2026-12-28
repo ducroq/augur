@@ -22,12 +22,12 @@ Before any claim of novelty, repeat the literature search.
 | Need | State |
 |---|---|
 | Every forecast stored before its prices are known | Done: nightly commits hold the forecast files |
-| Forecasts of all arms kept for good | Partly: the states keep 30 days, older ones are rebuilt from git |
+| Forecasts of all arms kept for good | Done from 2026-12-29: `ml/shadow/exp047_live/`, with inputs and benchmarks. Older ones are rebuilt from git |
 | Fixed model versions; a change starts a new arm | Chronos-Bolt is pinned. The rule applies to every new arm |
 | A standard published baseline (LEAR, from Lago et al. 2021) | Not built. Next entry, EXP-050 |
 | Pass conditions fixed in advance, failures kept | Done: backlog pins and `experiments/registry.jsonl` |
 | Error relative to a weekly-naive forecast, next to MAE | Not logged live |
-| Permission to share the price and weather data | Not checked |
+| Permission to share the price and weather data | Prices checked 2026-12-28: not cleared for free re-use, forecasts look fine (ADR-011, Price terms). Weather not checked |
 
 ## Order
 

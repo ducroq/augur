@@ -595,3 +595,15 @@ Moved out of `memory/gotcha-log.md` on 2026-10-16, unedited. The Promoted table 
 **Fix**: After a scripted edit to a test file, compare the collected count with the count before (`pytest --collect-only -q`), and replace one function by its own header and the next `def test_`. The MEMORY.md collect floor catches a loss only across sessions.
 
 **Archived 2026-12-19** (both): the reviewer-brief rule is in the memory index; the collected-count check held on 12-19 (576 → 588).
+
+### An impact simulation skipped production's own loader (2026-12-19) [RESOLVED]
+**Problem**: I told the engineer the dashboard was about 11 EUR/MWh too high. It wasn't: the profile rule reads prices through `load_price_history`, which drops fallback hours. My script fed it the raw parquet.
+**Root cause**: The simulation re-implemented the input step. Its "as published" mean was 209.3 against the published file's 212.1, and I passed over the mismatch.
+**Fix**: Before quoting an impact, reproduce the published artifact with the same script to rounding. If it doesn't match, the simulation is wrong. Call the production loader, don't re-read the parquet.
+
+### A fix checked on last night's files would have been undone by tonight's (2026-12-19) [RESOLVED]
+**Problem**: Putting `elspot` above `epex` fixed 12-19 in a rebuild, but the next EDH file carries `epex` and no `elspot` for that day, and the last file won.
+**Root cause**: The rebuild tested the archive as it was, not the file the next run would add.
+**Fix**: For a change to a nightly merge, add a simulated next file to the rebuild. Precedence is now by source rank across files (`consolidate._combine_prices`, tested through `consolidate()`).
+
+**Archived 2026-12-28** (both): the source ranking is in code (`consolidate._combine_prices`); the simulation rule is a working habit, not a check.
