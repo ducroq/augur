@@ -221,7 +221,7 @@ def test_step_is_nonfatal_and_after_the_fm_step():
 
 
 @pytest.mark.parametrize("rc,want", [("0", ""), ("3", " [ALARM: Chronos-2 weather incomplete]"),
-                                     ("4", " [ALARM: Chronos-2 inputs out of range]"),
+                                     ("4", " [ALARM: Chronos-2 input warning]"),
                                      ("124", " [ALARM: Chronos-2 arms failed exit 124]"),
                                      ("", " [ALARM: Chronos-2 arms failed exit skipped]")])
 def test_marker(rc, want):
@@ -378,8 +378,24 @@ def test_a_past_month_keeps_its_bytes(tmp_path):
 def test_a_changed_unit_alarms_and_still_archives(night, value, word):
     idx = pd.date_range(T0 - 60 * DAY, T0 + 5 * DAY, freq="h")
     rc, path = night(T0, weather=[(TAU, "x.json", pd.Series(value, index=idx))])
-    assert rc == c2.EXIT_RANGE
-    assert any(word in w for w in pd.read_parquet(path).attrs["input_warnings"])
+    assert rc == c2.EXIT_INPUT_WARNING
+    warnings = pd.read_parquet(path).attrs["input_warnings"]
+    assert any(word in w for w in warnings)
+    limits = {str(x) for pair in c2.LIMITS.values() for x in pair} | {str(c2.MIN_SOLAR_MAX)}
+    assert all(w.split()[-1] in limits for w in warnings)      # the limit, never the value
+
+
+@pytest.mark.parametrize("damage", ["", "bm90IGEgcmVhbCBmaWxl" * 9])
+def test_a_damaged_price_file_is_refilled_and_never_blocks_later_nights(night, damage):
+    night(T0)
+    night(T0 + DAY)
+    before = c2.read_realised(night.archive)
+    path = next(night.archive.glob("realised-*.enc"))
+    path.write_text(damage)
+    rc, out = night(T0 + 2 * DAY)
+    assert rc == c2.EXIT_INPUT_WARNING and "unreadable" in pd.read_parquet(out).attrs["input_warnings"][0]
+    assert before.index.isin(c2.read_realised(night.archive).index).all()
+    assert night(T0 + 3 * DAY)[0] == 0
 
 
 def test_normal_inputs_give_no_warning(good):

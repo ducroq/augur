@@ -54,7 +54,7 @@ Metadata, in the file's pandas `attrs`:
 | `cqr` | For `C` and `C_all`, and for `B` and `L` if they have a forecast: `q` (EUR/MWh to subtract from p10 and add to p90) and `n_calib_days` |
 | `weather_hours` | Per weather column, how many of the 72 forecast hours have a value |
 | `weather_newest_file` | Per weather column, the newest EDH file used |
-| `input_warnings` | Inputs outside wide limits, usually a changed unit. Empty is normal. The night is saved, with `[ALARM: Chronos-2 inputs out of range]` |
+| `input_warnings` | Inputs outside wide limits (usually a changed unit), or an unreadable price file that was refilled. It names the limit, never a value. Empty is normal. The night is saved, with `[ALARM: Chronos-2 input warning]` |
 
 To the common long layout, one row per forecast value (Hubverse, ADR-011): `scripts/archive_to_hubverse.py`.
 

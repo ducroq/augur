@@ -32,8 +32,9 @@ over this file. Two arms on production's `t0`: `C` (prices only) and `C_all`
 
 Exit codes: 0 done (or t0 already archived); 3 archived, but a weather feed
 missed some of the 72 forecast hours. The feeds reach 7 to 10 days, so a gap
-means a feed stopped days ago; 4 archived, but an input is outside LIMITS, which
-usually means a changed unit (`attrs["input_warnings"]` says which).
+means a feed stopped days ago; 4 archived, with something in
+`attrs["input_warnings"]`: an input outside LIMITS, usually a changed unit, or a
+price file that had to be refilled. 4 wins over 3.
 """
 
 from __future__ import annotations
@@ -51,6 +52,7 @@ from typing import Callable
 
 import numpy as np
 import pandas as pd
+from cryptography.exceptions import InvalidSignature
 
 from ml.data import asof, consolidate
 from ml.shadow import update_fm
@@ -86,7 +88,7 @@ ARMS = ("C", "C_all")
 BANDS = ("p10", "p50", "p90")
 ASOF_HOURS = 96  # tau is up to 23 h before t0, and the inputs run to t0 + 72 h
 EXIT_WEATHER_GAP = 3
-EXIT_RANGE = 4
+EXIT_INPUT_WARNING = 4
 # Wide limits: on about 370 past nights none was crossed. They catch a changed
 # unit (km/h, K, kW) or a dead feed, not a poor forecast. The sun's 72-hour
 # maximum was never below 73 W/m2.
@@ -248,10 +250,24 @@ def save_night(path: Path, frame: pd.DataFrame) -> None:
     _replace(path, lambda p: public.to_parquet(p, index=False, compression="zstd"))
 
 
-def read_realised(archive: Path) -> pd.Series:
+def set_aside(path: Path) -> None:
+    os.replace(path, path.with_name(path.name + ".unreadable"))
+
+
+def read_realised(archive: Path, warnings: list[str] | None = None) -> pd.Series:
+    """Recorded prices. With `warnings`, a file that can't be read is named there and
+    set aside, so it is refilled and can't stop every later night. No keys raises."""
+    consolidate._get_handler()
     prices: dict[str, float] = {}
     for path in sorted(archive.glob("realised-*.enc")):
-        prices.update(decrypt(path))
+        try:
+            prices.update(decrypt(path))
+        except (InvalidSignature, ValueError):
+            if warnings is None:
+                raise
+            logger.warning("Unreadable %s: set aside, and refilled from tonight's prices", path)
+            warnings.append(f"{path.name} was unreadable and is refilled")
+            set_aside(path)
     return pd.Series(list(prices.values()), dtype=float,
                      index=pd.to_datetime(list(prices), utc=True)).sort_index()
 
@@ -273,9 +289,10 @@ def read_vintage(path: Path) -> pd.DataFrame | None:
         return None
 
 
-def update_realised(archive: Path, prices: pd.Series, since: pd.Timestamp) -> pd.Series:
+def update_realised(archive: Path, prices: pd.Series, since: pd.Timestamp,
+                    warnings: list[str] | None = None) -> pd.Series:
     """Add ENTSO-E hours after `since`; an hour already recorded keeps its value."""
-    old = read_realised(archive)
+    old = read_realised(archive, warnings)
     new = prices[(prices.index > since) & ~prices.index.isin(old.index)]
     if new.empty:
         return old
@@ -290,15 +307,22 @@ def update_realised(archive: Path, prices: pd.Series, since: pd.Timestamp) -> pd
 
 
 def range_warnings(frame: pd.DataFrame) -> list[str]:
-    """Inputs that look like a changed unit or a dead feed."""
+    """Inputs that look like a changed unit or a dead feed.
+
+    The text ends up in the readable file, so it names the limit, never a value.
+    """
     out = []
     for column, (low, high) in LIMITS.items():
         lo, hi = frame[column].min(), frame[column].max()
+        if lo < low:
+            out.append(f"{column} below {low}")
+        if hi > high:
+            out.append(f"{column} above {high}")
         if lo < low or hi > high:
-            out.append(f"{column} {lo:.1f}..{hi:.1f}, expected {low}..{high}")
+            logger.warning("%s runs from %.1f to %.1f", column, lo, hi)
     sun = frame.loc[frame["h"] >= 1, "solar_ghi"].dropna()
     if len(sun) == STEPS - 1 and sun.max() < MIN_SOLAR_MAX:
-        out.append(f"solar_ghi never above {sun.max():.1f} in {STEPS - 1} hours")
+        out.append(f"solar_ghi never above {MIN_SOLAR_MAX}")
     return out
 
 
@@ -391,14 +415,19 @@ def run_c2_update(
         raise ValueError(f"no usable prices in {parquet_path}")
     vintages = sorted(archive.glob("*Z.parquet"))
     first = pd.Timestamp(vintages[0].name[:13] + ":00", tz="UTC") if vintages else t0
-    realised = update_realised(archive, prices, first)
+    file_warnings: list[str] = []
+    realised = update_realised(archive, prices, first, file_warnings)
 
     out = archive_path(archive, t0)
     if out.exists():
         if read_vintage(out) is not None:
+            if not inputs_path(out).exists():
+                logger.warning("%s has no inputs file; restore it from git", out)
             logger.info("t0=%s is already archived; the first run stands", t0)
             return 0
-        os.replace(out, out.with_name(out.name + ".unreadable"))
+        set_aside(out)
+        if inputs_path(out).exists():
+            set_aside(inputs_path(out))
 
     context = update_fm.build_context(_normalize_parquet_index(pd.read_parquet(parquet_path)), t0)
     table, newest = weather_asof(data_dir, tau)
@@ -450,7 +479,7 @@ def run_c2_update(
         "benchmarks": {"R": "day-type profile rule (ADR-009), band included", "L": "LightGBM (ADR-006)",
                        "N": "same hour, last day known at t0"},
         "cqr": cqr, "weather_hours": coverage, "weather_newest_file": newest,
-        "input_warnings": range_warnings(frame),
+        "input_warnings": file_warnings + range_warnings(frame),
     }
     check_schema(frame)
     save_night(out, frame)
@@ -458,8 +487,8 @@ def run_c2_update(
     if min(coverage.values()) < STEPS - 1:
         logger.warning("A weather feed misses forecast hours: %s of %d", coverage, STEPS - 1)
     if frame.attrs["input_warnings"]:
-        logger.warning("Inputs out of range: %s", frame.attrs["input_warnings"])
-        return EXIT_RANGE
+        logger.warning("Input warnings: %s", frame.attrs["input_warnings"])
+        return EXIT_INPUT_WARNING
     return EXIT_WEATHER_GAP if min(coverage.values()) < STEPS - 1 else 0
 
 

@@ -254,7 +254,7 @@ if [ $SHADOW_CONSOLIDATE_RC -eq 0 ] && [ $DEP_PROBE_OK -eq 1 ]; then
         # ml/shadow/exp047_live. The dashboard reads nothing from them. After
         # the FM step, whose forecast they archive too. Normal run: under a
         # minute. Exit 3 = archived, but a weather feed
-        # missed forecast hours; 4 = archived, but an input is out of range.
+        # missed forecast hours; 4 = archived, with an input warning.
         echo "Running Chronos-2 arms (EXP-047 Stage 2)..."
         HF_HUB_OFFLINE=1 timeout -k 30 900 python -m ml.shadow.update_c2 \
             --data-dir $DATAHUB_DIR/data
@@ -621,7 +621,7 @@ if [ "${SHADOW_UPDATE_RC:-1}" -eq 0 ]; then
     case "${C2_RC:-skipped}" in
         0) : ;;
         3) C2_MARKER=" [ALARM: Chronos-2 weather incomplete]" ;;
-        4) C2_MARKER=" [ALARM: Chronos-2 inputs out of range]" ;;
+        4) C2_MARKER=" [ALARM: Chronos-2 input warning]" ;;
         *) C2_MARKER=" [ALARM: Chronos-2 arms failed exit ${C2_RC:-skipped}]" ;;
     esac
 fi
