@@ -10,6 +10,7 @@ Dated investigation log tracking Augur's ML forecasting model performance, diagn
 - **Feasibility, measured on sadalsuud**: both arms together 23 s and 1.1 GB, against limits of 10 minutes and 8 GB.
 - **Same inputs as Stage 1**: on five past `t0` (2026-09-05 to 11-20) the live code built identical `C_all` inputs, and both arms' medians matched the stored ones within 0.001 EUR/MWh.
 - **What counts as a vintage**: `t0` at 23:00 Amsterdam, forecast made before `t0`, all three arms finite, 72 ENTSO-E prices (`scripts/vintage_counts.py`). Fixed before the first night.
+- **Output format** written down in `docs/output-formats.md`. The archive carries a schema version and is checked before it is saved. It also keeps the night's benchmarks: the profile rule, LightGBM and the last-known-day price.
 - **Alarms** (augur#54): a skipped Chronos-Bolt step now alarms, and the heartbeat says when the dashboard's forecast is missing.
 
 ## 2026-12-28 — Three overdue reads done; the cheap-hour experiments are parked

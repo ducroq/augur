@@ -63,16 +63,26 @@ def night(tmp_path, monkeypatch):
         return {c: current["files"] for c in cols}
     monkeypatch.setattr(asof, "parse_files", parse_files)
 
-    def run(t0, bolt=True, end=None, weather=None, now=None, held=0.0):
+    def run(t0, bolt=True, end=None, weather=None, now=None, held=0.0, profile_t0=None):
         current["files"] = files(t0) if weather is None else weather
         path = tmp_path / "history.parquet"
         _parquet(end or t0).to_parquet(path)
-        (tmp_path / SHADOW_STATE_FILENAME).write_text(
-            json.dumps({"last_t0": t0.isoformat(), "t0_advance_days": 1, "t0_held_back_hours": held}))
+        ahead = [(t0 + hours(h)).isoformat() for h in range(1, 73)]
+        (tmp_path / SHADOW_STATE_FILENAME).write_text(json.dumps({
+            "last_t0": t0.isoformat(), "t0_advance_days": 1, "t0_held_back_hours": held,
+            "last_cqr_q": 7.0, "last_cqr_n_calib_days": 6,
+            "pending_predictions": [{"timestamp_utc": ts, "t0_utc": t0.isoformat(), "p10_raw": 9.0,
+                                     "p50_raw": 5.0, "p90_raw": 8.0} for ts in ahead],
+            "calibration_history": []}))
+        profile = tmp_path / "profile.json"
+        profile.write_text(json.dumps({
+            "metadata": {"t0": (profile_t0 or t0).isoformat()},
+            "forecast": dict.fromkeys(ahead, 50.0), "forecast_lower": dict.fromkeys(ahead, 40.0),
+            "forecast_upper": dict.fromkeys(ahead[:70], 60.0)}))
         if bolt:
             run_fm_update(path, tmp_path, tmp_path / "fm.json", _bolt)
         rc = c2.run_c2_update(tmp_path, path, tmp_path, tmp_path / "live", _stub,
-                              now=now or t0 - hours(18))
+                              now=now or t0 - hours(18), profile_path=profile)
         return rc, c2.archive_path(tmp_path / "live", t0)
     run.archive = tmp_path / "live"
     return run
@@ -95,6 +105,23 @@ def test_archives_inputs_all_arms_and_metadata(night):
     assert d.loc[d["h"] >= 0, "context_price"].isna().all()          # no t0 price
     assert d.attrs["tau"] == TAU.isoformat() and d.attrs["t0_held_back_hours"] == 0
     assert d.attrs["models"]["C"][1] == c2.C2_REVISION
+
+
+def test_benchmarks_are_archived(night):
+    d = pd.read_parquet(night(T0)[1])
+    f = d[d["h"] >= 1]
+    assert (f["R_p50"] == 50).all() and f["R_p90"].notna().sum() == 70     # holes stay holes
+    assert f[["L_p10", "L_p50", "L_p90"]].iloc[0].tolist() == [5, 8, 9]    # sorted
+    assert d.attrs["cqr"]["L"] == {"q": 7.0, "n_calib_days": 6}
+    prices = _parquet(T0)["price_eur_mwh"]
+    assert f["N_p50"].iloc[23] == prices[T0]                               # h=24 reads t0 itself
+    assert f["N_p50"].iloc[71] == prices[T0]                               # h=72 too
+
+
+def test_a_stale_benchmark_is_left_empty_and_the_night_is_saved(night):
+    rc, path = night(T0, profile_t0=T0 - DAY)
+    d = pd.read_parquet(path)
+    assert rc == 0 and d["R_p50"].isna().all() and d["L_p50"].notna().sum() == 72
 
 
 def test_weather_that_arrived_after_tau_is_not_used(night):
@@ -206,3 +233,63 @@ def test_fm_t0_check(tmp_path, fm_t0, want):
     out = subprocess.run(["bash", "-euc", f'AUGUR_DIR={tmp_path}; SHADOW_UPDATE_RC=0\n{block}\nprintf %s "$FM_MARKER"'],
                          capture_output=True, text=True, check=True)
     assert out.stdout == want
+
+
+@pytest.fixture
+def good(night):
+    return pd.read_parquet(night(T0)[1])
+
+
+def _broken(frame, how):
+    f = frame.copy()
+    f.attrs = dict(frame.attrs)
+    last = f.index[-1]
+    if how == "columns differ":
+        f = f.rename(columns={"C_p50": "C_median"})
+    elif how == "attrs differ":
+        del f.attrs["made_at"]
+    elif how == "schema_version 2":
+        f.attrs["schema_version"] = 2
+    elif how == "not UTC":
+        f["timestamp_utc"] = f["timestamp_utc"].dt.tz_localize(None)
+    elif how == "h is not an integer":
+        f["h"] = f["h"].astype(float)
+    elif how == "temperature is not a float":
+        f["temperature"] = f["temperature"].astype(str)
+    elif how == "doesn't run hourly":
+        f = f.drop(index=last)
+    elif how == "isn't t0":
+        f["timestamp_utc"] += hours(1)
+    elif how == "in the context":
+        f.loc[last, "context_price"] = 1.0
+    elif how == "forecast at or before t0":
+        f.loc[0, "C_p50"] = 1.0
+    elif how == "hole in the calendar":
+        f.loc[0, "is_holiday"] = np.nan
+    elif how == "B is not finite":
+        f.loc[last, "B_p50"] = np.nan
+    elif how == "crossed":
+        f.loc[last, "C_all_p10"] = 1e6
+    return f
+
+
+@pytest.mark.parametrize("how", [
+    "columns differ", "attrs differ", "schema_version 2", "not UTC", "h is not an integer",
+    "temperature is not a float", "doesn't run hourly", "isn't t0", "in the context",
+    "forecast at or before t0", "hole in the calendar", "B is not finite", "crossed"])
+def test_schema_check_refuses(good, how):
+    with pytest.raises(ValueError, match=how):
+        c2.check_schema(_broken(good, how))
+
+
+def test_schema_check_accepts_what_was_written_and_known_gaps(good, night):
+    c2.check_schema(good)
+    c2.check_schema(pd.read_parquet(night(T0 + DAY, bolt=False, weather=[])[1]))
+
+
+def test_a_frame_that_fails_the_check_is_not_saved(night, monkeypatch):
+    monkeypatch.setattr(c2, "SCHEMA_VERSION", "x")
+    monkeypatch.setattr(c2, "ATTRS", c2.ATTRS + ("missing",))
+    with pytest.raises(ValueError, match="archive schema"):
+        night(T0)
+    assert not list(night.archive.glob("*Z.parquet"))
