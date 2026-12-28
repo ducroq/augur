@@ -13,11 +13,11 @@ Definitions (each from its entry's Method):
 - fully realised: 72 unique `timestamp_utc` with a non-null `realized`, after
   keeping the last row per (`eval_day`, `timestamp_utc`). `eval_day` labels the
   vintage, one per `t0`.
-- [2026-11-06] CQR live check: fully realised, `t0` >= 2026-11-07 22:00 UTC, set
+- [2026-11-06] CQR live check (read 2026-12-28, no longer printed): fully realised, `t0` >= 2026-11-07 22:00 UTC, set
   by the first run after the fix (4854b4e, run ddb5019). The 11-06 22:00 vintage
   came from the pre-fix run of 11-05. Target 28. Once the history has trimmed
   the first vintages, read with `scripts/cqr_live_check.py` (git snapshots).
-- [2026-10-28] product criterion, re-read at 28 (augur#48):
+- [2026-10-28] product criterion, re-read at 28 (read 2026-12-28, no longer printed):
   `scripts/product_criterion_read.py:count`, imported so the definition lives in
   one place. FM vintages from EXP-041's first (2026-11-11) with all three
   regret blocks complete in `ml/shadow/fm_regret_log.jsonl`. That log is
@@ -152,15 +152,17 @@ def main() -> None:
     eval_days = sorted({json.loads(l)["date"] for l in Path(a.eval_log).read_text().splitlines()
                         if l.strip()})
 
-    rows = [
-        ("[2026-11-06] CQR live check", *count_cqr(prod), 28),
-        ("[2026-10-28] product criterion (augur#48)", count_product_criterion(), "log", 28),
-    ]
+    # (entry, count, room, target) per open read. Both earlier rows were read on
+    # 2026-12-28; EXP-047 Stage 2 gets one (target 90) when its arms go live.
+    rows: list[tuple] = []
     run_day = date.fromisoformat(str(shadow.get("last_run_utc") or date.today().isoformat())[:10])
     r = rate(fm_vintage_dates())
     print(f"State as of shadow run {shadow.get('last_run_utc', '?')}, last t0 {shadow.get('last_t0', '?')}")
     print(f"eval_log: {len(eval_days)} days ({eval_days[0] if eval_days else '-'} .. "
           f"{eval_days[-1] if eval_days else '-'}), h1-24 only, not vintages")
+    if not rows:
+        print("\nNo open read waits on a vintage count.")
+        return
     print()
     print("| Entry | Fully realised vintages | Room in history | Read date (estimate) |")
     print("|---|---|---|---|")

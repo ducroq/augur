@@ -1,0 +1,18 @@
+{
+  "n_vintages": 77,
+  "revisions": {
+    "B": "5d9f166d69f47aef3401367a7b842e78fe97b121",
+    "C": "29ec3766d36d6f73f0696f85560a422f50e8498c"
+  },
+  "B": {
+    "n_hours": 5541,
+    "mean_abs_diff": 0.0,
+    "max_abs_diff": 0.0002
+  },
+  "C": {
+    "n_hours": 5541,
+    "mean_abs_diff": 0.0,
+    "max_abs_diff": 0.0004
+  },
+  "pass": true
+}
