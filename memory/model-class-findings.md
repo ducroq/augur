@@ -23,5 +23,5 @@ Moved out of `memory/MEMORY.md` on 2026-09-11 when the index passed its 50k ceil
 
 **Numbers not to requote:** the FM's calibration edge is **0.811 vs lean+CQR 0.788**, *not* vs the pre-conformal 0.611 (EXP-025). And EXP-021's stated mechanism (level drift) was **wrong** — it is a pretrained distributional prior plus a feature-row information bottleneck (EXP-022).
 
-- **Paper**: `docs/paper-direction.md`; the older plan is in augur#38.
+- **Paper**: `docs/paper-direction.md`.
 - **Other features for LightGBM** (gas, NED production, cross-border flows, degree days): closed or demoted by EXP-018 and EXP-020. The parsed columns are in the parquet, not in `FEATURE_COLUMNS` (augur#15).

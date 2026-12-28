@@ -21,8 +21,8 @@ Start with `git pull`, the last `Daily update` subjects (`git log origin/main --
 2. **Check once that EDH's `*_ned_forecast_extended.json` arrived** (from the slot of 2026-12-28; format in `memory/data-formats.md`). It feeds the residual load experiment, after about three months.
 3. **Then build the next experiment**: Chronos-3-small with `C_all`'s inputs, as its own live arm. Write its entry first; the engineer approves it before it is pinned. After it, in the order of `docs/sota-2026-12.md`: EXP-050 (LEAR on 1-2 years), residual load, EXP-048 (ensemble, augur#9), a holiday correction. Also a scoreboard in place of the hidden Model tab (augur#45, retires `static/data/augur_forecast.json`).
 4. **augur#49 leftovers**, each a gate change on a night of its own, with a review: rerun after the gate consumed its report; heartbeat threshold (~12h); holds outlasting the 1-2h window. With them, augur#52 (fewer mails; the varying alarm texts are fixed since 2026-12-28).
-5. **Small**: augur#47, augur#33, augur#36. augur#41: no NumPy bump without pandas 3.x. RUNBOOK: drop its publish-failure row after 2027-01-13.
-6. **Engineer decides**: ovr.news duplicates; whether NexusMind#967 recovered. Parked: EXP-018a (augur#28), EXP-040 (TabPFN-3 is non-commercial), EXP-045 and EXP-046. Infra owns sadalsuud resets (augur#40).
+5. **Small, ready to pick up, in this order**: augur#47, augur#36, augur#35; then augur#33 (now also covers empty charts). augur#41: no NumPy bump without pandas 3.x. RUNBOOK: drop its publish-failure row after 2027-01-13.
+6. **Engineer decides**: ovr.news duplicates; whether NexusMind#967 recovered. Parked: EXP-018a (augur#28, closed 2026-12-28), EXP-040 (TabPFN-3 is non-commercial), EXP-045 and EXP-046. Infra owns sadalsuud resets (augur#40).
 
 **Nothing is published before mid-2027** (engineer, 2026-12-28). Don't raise price licensing again before then; the findings are in ADR-011.
 

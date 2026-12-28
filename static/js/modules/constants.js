@@ -30,8 +30,10 @@ export const CONSTANTS = {
 // Data source configuration
 export const DATA_SOURCES = {
     // Historical data sources from energy_price_forecast.json (wholesale only)
-    // Note: energy_zero is excluded — it's ALL_IN consumer pricing (incl. energy tax,
+    // Note: energy_zero in that file is excluded — it's ALL_IN consumer pricing (incl. energy tax,
     // ODE, transport) which is ~100 EUR/MWh above wholesale. Still used for ML surcharge derivation.
+    // The LIVE Energy Zero line (api-client.js, inclBtw=false) is plain wholesale: equal to
+    // ENTSO-E in all 24 hours of 2026-12-28 (augur#18, augur#23).
     // Note: epex is excluded — it is the AUSTRIAN day-ahead price (aWATTar AT, augur#51).
     forecast: [
         {
