@@ -232,7 +232,7 @@ if [ $SHADOW_CONSOLIDATE_RC -eq 0 ] && [ $DEP_PROBE_OK -eq 1 ]; then
         if [ $REGRET_RC -ne 0 ]; then
             echo "WARN: regret pass failed (rc=$REGRET_RC) — continuing"
         fi
-        # EXP-021a Stage 3: the FM shadow. Last in this block and under a
+        # EXP-021a Stage 3: the FM shadow. Under a
         # timeout, because it runs before the commit: a normal run takes
         # seconds, and a hang costs the dashboard at most these minutes. A
         # failure is an ALARM because each missed
@@ -253,7 +253,8 @@ if [ $SHADOW_CONSOLIDATE_RC -eq 0 ] && [ $DEP_PROBE_OK -eq 1 ]; then
         # EXP-047 Stage 2 (augur#53): the Chronos-2 arms, archived per t0 in
         # ml/shadow/exp047_live. The dashboard reads nothing from them. After
         # the FM step, whose forecast they archive too. Normal run: under a
-        # minute. Exit 3 = archived, but a weather feed was empty.
+        # minute. Exit 3 = archived, but a weather feed
+        # missed forecast hours.
         echo "Running Chronos-2 arms (EXP-047 Stage 2)..."
         HF_HUB_OFFLINE=1 timeout -k 30 900 python -m ml.shadow.update_c2 \
             --data-dir $DATAHUB_DIR/data
@@ -618,7 +619,7 @@ C2_MARKER=""
 if [ "${SHADOW_UPDATE_RC:-1}" -eq 0 ]; then
     case "${C2_RC:-skipped}" in
         0) : ;;
-        3) C2_MARKER=" [ALARM: Chronos-2 weather missing]" ;;
+        3) C2_MARKER=" [ALARM: Chronos-2 weather incomplete]" ;;
         *) C2_MARKER=" [ALARM: Chronos-2 arms failed exit ${C2_RC:-skipped}]" ;;
     esac
 fi

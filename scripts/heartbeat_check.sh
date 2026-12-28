@@ -179,12 +179,29 @@ if [ -n "$ALARM_HIT" ]; then
     COMPLETED: the output was produced, and what is wrong is that output or the
     data behind it — the marker above says which. \`t0 stale\` and the EDH gate
     markers DO mean the forecast is anchored on old data; the others do not."
-        # ADR-010: these mean Chronos-Bolt, the dashboard's forecast, is missing.
-        if printf '%s' "$ALARM_HIT" | grep -qE 'FM +(shadow +failed|forecast +t0)'; then
-            WHAT="Chronos-Bolt, the dashboard's forecast, was NOT produced (ADR-010).
-    The page falls back to the profile rule, or keeps the previous Chronos-Bolt
+    fi
+    # Steps whose failure rides as `exit N`, beside rc=0. Appended, so a t0 or
+    # EDH marker on the same subject keeps its own sentence above.
+    FM_HIT=$(printf '%s' "$ALARM_HIT" | grep -cE 'FM +(shadow +failed|forecast +t0)' || true)
+    C2_HIT=$(printf '%s' "$ALARM_HIT" | grep -cE 'Chronos-2 +arms +failed' || true)
+    if [ "$FM_HIT$C2_HIT" != "00" ]; then
+        WHAT=$(printf '%s' "$WHAT" | sed 's/the output was produced, and/the steps below aside, the output was produced, and/')
+    fi
+    if [ "$FM_HIT" != "0" ]; then
+        WHAT="${WHAT}
+    Chronos-Bolt, the dashboard's forecast, was NOT produced (ADR-010)."
+        if printf '%s' "$ALARM_HIT" | grep -q 'profile forecast'; then
+            WHAT="${WHAT}
+    Its fallback, the profile rule, has an alarm too: check the page."
+        else
+            WHAT="${WHAT} The
+    page falls back to the profile rule, or keeps the previous Chronos-Bolt
     file if t0 did not advance."
         fi
+    fi
+    if [ "$C2_HIT" != "0" ]; then
+        WHAT="${WHAT}
+    The Chronos-2 arms (EXP-047) were NOT archived; the dashboard doesn't use them."
     fi
     FINDINGS="${FINDINGS}
   * SOFT FAILURE in the newest daily commit: ${ALARM_HIT}

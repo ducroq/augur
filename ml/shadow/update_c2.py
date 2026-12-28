@@ -16,13 +16,15 @@ over this file. Two arms on production's `t0`: `C` (prices only) and `C_all`
 - **One parquet per t0, written once** in `ml/shadow/exp047_live/`: the context,
   the future inputs, both arms, and Chronos-Bolt's live forecast of the same
   night, whose own state keeps 30 days only. A rerun on the same t0 never
-  replaces it, because the read counts first runs. `attrs` holds the metadata.
+  replaces it. `attrs` holds the metadata, `made_at` included: a repeated t0
+  archived after t0 has passed isn't live, and `vintage_counts.py` skips it.
 - **`realised.csv`** collects ENTSO-E prices for good; a recorded hour stays.
 - **CQR is production's**, per arm, recomputed from those files. The columns
   hold the raw sorted band; `attrs["cqr"]` holds each arm's q.
 
-Exit codes: 0 done (or t0 already archived); 3 archived, but a weather feed had
-no value at all for the forecast hours, so C_all ran with less than it should.
+Exit codes: 0 done (or t0 already archived); 3 archived, but a weather feed
+missed some of the 72 forecast hours. The feeds reach 7 to 10 days, so a gap
+means a feed stopped days ago.
 """
 
 from __future__ import annotations
@@ -70,7 +72,8 @@ REALISED = "realised.csv"
 ARMS = ("C", "C_all")
 BANDS = ("p10", "p50", "p90")
 ASOF_HOURS = 96  # tau is up to 23 h before t0, and the inputs run to t0 + 72 h
-EXIT_NO_WEATHER = 3
+EXIT_WEATHER_GAP = 3
+LAST_HOLIDAY_YEAR = 2027  # the runner's HOLIDAYS stop there
 
 # list of chronos-2 inputs -> (n, STEPS, 3) quantiles
 Forecaster = Callable[[list], np.ndarray]
@@ -132,7 +135,18 @@ def read_realised(archive: Path) -> pd.Series:
 def _replace(path: Path, write: Callable[[Path], None]) -> None:
     tmp = path.with_name(path.name + ".tmp")  # *.tmp is gitignored
     write(tmp)
+    with open(tmp, "rb") as f:  # sadalsuud resets uncleanly (augur#40)
+        os.fsync(f.fileno())
     os.replace(tmp, path)
+
+
+def read_vintage(path: Path) -> pd.DataFrame | None:
+    """An archived night, or None (logged) if the file can't be read."""
+    try:
+        return pd.read_parquet(path)
+    except Exception as exc:  # noqa: BLE001 - one bad file must not stop every later night
+        logger.warning("Unreadable archive file %s: %s", path, exc)
+        return None
 
 
 def update_realised(archive: Path, prices: pd.Series, since: pd.Timestamp) -> pd.Series:
@@ -153,7 +167,9 @@ def cqr_history(archive: Path, realised: pd.Series, arm: str, t0: pd.Timestamp) 
     files = [p for p in sorted(archive.glob("*Z.parquet")) if p < archive_path(archive, t0)]
     rows = []
     for path in files[-MAX_HISTORY_DAYS:]:
-        d = pd.read_parquet(path)
+        d = read_vintage(path)
+        if d is None:
+            continue
         d = d[d["h"] >= 1].assign(realized=lambda x: x["timestamp_utc"].map(realised))
         for r in d.dropna(subset=["realized"]).itertuples():
             band = {b: float(getattr(r, f"{arm}_{b}")) for b in BANDS}
@@ -183,12 +199,19 @@ def run_c2_update(
     shadow_dir: Path = DEFAULT_SHADOW_DIR,
     archive: Path = DEFAULT_ARCHIVE,
     forecast_fn: Forecaster | None = None,
+    now: pd.Timestamp | None = None,
 ) -> int:
     """One night: realised prices, then both arms on production's t0. Returns the exit code."""
     shadow = load_shadow_state(shadow_dir / SHADOW_STATE_FILENAME)
     if shadow.get("last_t0") is None:
         raise ValueError("production shadow state has no last_t0; run update_shadow first")
     t0 = pd.Timestamp(shadow["last_t0"])
+    tau = tau_of(t0)
+    now = now or pd.Timestamp(datetime.now(timezone.utc))
+    if now < tau:
+        raise ValueError(f"run before tau ({tau}): the weather isn't final, and an archive is")
+    if (t0 + pd.Timedelta(4, unit="D")).year > LAST_HOLIDAY_YEAR:
+        raise ValueError("the runner's HOLIDAYS end in 2027; extend them before this t0")
     archive.mkdir(parents=True, exist_ok=True)
 
     prices = load_price_history(parquet_path)
@@ -200,11 +223,12 @@ def run_c2_update(
 
     out = archive_path(archive, t0)
     if out.exists():
-        logger.info("t0=%s is already archived; the first run stands", t0)
-        return 0
+        if read_vintage(out) is not None:
+            logger.info("t0=%s is already archived; the first run stands", t0)
+            return 0
+        os.replace(out, out.with_name(out.name + ".unreadable"))
 
     context = update_fm.build_context(_normalize_parquet_index(pd.read_parquet(parquet_path)), t0)
-    tau = tau_of(t0)
     table, newest = weather_asof(data_dir, tau)
     weather = LiveWeather(tau, table)
     items = {arm: chronos2_input(arm, context, t0, weather) for arm in ARMS}
@@ -240,17 +264,17 @@ def run_c2_update(
     frame.attrs = {
         "experiment": "EXP-047 Stage 2",
         "t0": t0.isoformat(), "tau": tau.isoformat(),
-        # 0 on a repeated t0: then this is not that t0's first run.
         "t0_advance_days": shadow.get("t0_advance_days"),
-        "made_at": datetime.now(timezone.utc).isoformat(),
+        "t0_held_back_hours": shadow.get("t0_held_back_hours"),
+        "made_at": now.isoformat(),
         "models": {"B": [update_fm.MODEL_ID, update_fm.MODEL_REVISION], "C": [C2_ID, C2_REVISION]},
         "cqr": cqr, "weather_hours": coverage, "weather_newest_file": newest,
     }
     _replace(out, lambda p: frame.to_parquet(p, index=False, compression="zstd"))
     logger.info("Wrote %s; future weather hours %s", out, coverage)
-    if min(coverage.values()) == 0:
-        logger.warning("A weather feed has no value for any forecast hour: %s", coverage)
-        return EXIT_NO_WEATHER
+    if min(coverage.values()) < STEPS - 1:
+        logger.warning("A weather feed misses forecast hours: %s of %d", coverage, STEPS - 1)
+        return EXIT_WEATHER_GAP
     return 0
 
 

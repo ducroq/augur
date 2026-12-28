@@ -55,19 +55,24 @@ def night(tmp_path, monkeypatch):
         return [(tau - hours(4), "known.json", pd.Series(1.0, index=idx)),
                 (tau + hours(1), "late.json", pd.Series(99.0, index=idx))]
     current = {}
-    monkeypatch.setattr(asof, "commit_times", lambda d: {})
-    monkeypatch.setattr(asof, "parse_files",
-                        lambda d, cols, av: {c: current["files"] for c in cols})
+    commits = {"any": TAU}
+    monkeypatch.setattr(asof, "commit_times", lambda d: commits)
 
-    def run(t0, advance=1, bolt=True, end=None, weather=None):
+    def parse_files(d, cols, available):
+        assert available is commits      # dated by commit, not by filename
+        return {c: current["files"] for c in cols}
+    monkeypatch.setattr(asof, "parse_files", parse_files)
+
+    def run(t0, bolt=True, end=None, weather=None, now=None, held=0.0):
         current["files"] = files(t0) if weather is None else weather
         path = tmp_path / "history.parquet"
         _parquet(end or t0).to_parquet(path)
         (tmp_path / SHADOW_STATE_FILENAME).write_text(
-            json.dumps({"last_t0": t0.isoformat(), "t0_advance_days": advance}))
+            json.dumps({"last_t0": t0.isoformat(), "t0_advance_days": 1, "t0_held_back_hours": held}))
         if bolt:
             run_fm_update(path, tmp_path, tmp_path / "fm.json", _bolt)
-        rc = c2.run_c2_update(tmp_path, path, tmp_path, tmp_path / "live", _stub)
+        rc = c2.run_c2_update(tmp_path, path, tmp_path, tmp_path / "live", _stub,
+                              now=now or t0 - hours(18))
         return rc, c2.archive_path(tmp_path / "live", t0)
     run.archive = tmp_path / "live"
     return run
@@ -88,7 +93,7 @@ def test_archives_inputs_all_arms_and_metadata(night):
     assert future["B_p50"].tolist() == [float(h) for h in range(1, 73)]
     assert d.loc[d["h"] < 0, "context_price"].notna().all()
     assert d.loc[d["h"] >= 0, "context_price"].isna().all()          # no t0 price
-    assert d.attrs["tau"] == TAU.isoformat() and d.attrs["t0_advance_days"] == 1
+    assert d.attrs["tau"] == TAU.isoformat() and d.attrs["t0_held_back_hours"] == 0
     assert d.attrs["models"]["C"][1] == c2.C2_REVISION
 
 
@@ -98,15 +103,32 @@ def test_weather_that_arrived_after_tau_is_not_used(night):
     assert set(d.attrs["weather_newest_file"].values()) == {"known.json"}
 
 
-def test_empty_weather_still_archives_but_says_so(night):
-    rc, path = night(T0, weather=[])
-    assert rc == c2.EXIT_NO_WEATHER and path.exists()
-    assert pd.read_parquet(path)[c2.WEATHER].isna().all().all()
+@pytest.mark.parametrize("covered", [0, 71])
+def test_a_weather_gap_still_archives_but_says_so(night, covered):
+    idx = pd.date_range(T0 - 60 * DAY, T0 + hours(covered), freq="h")
+    rc, path = night(T0, weather=[(TAU, "short.json", pd.Series(1.0, index=idx))])
+    assert rc == c2.EXIT_WEATHER_GAP
+    assert set(pd.read_parquet(path).attrs["weather_hours"].values()) == {covered}
+
+
+def test_a_run_before_tau_is_refused(night):
+    with pytest.raises(ValueError, match="before tau"):
+        night(T0, now=TAU - hours(1))
+    assert not list(night.archive.glob("*Z.parquet"))
+
+
+def test_a_truncated_archive_is_remade_and_never_blocks_later_nights(night):
+    _, path = night(T0)
+    path.write_bytes(b"")
+    assert night(T0)[0] == 0 and len(pd.read_parquet(path)) > 0
+    path.write_bytes(b"")
+    assert night(T0 + DAY)[0] == 0
+    assert vc.count_exp047(night.archive) == 0
 
 
 def test_a_rerun_never_replaces_the_first_run(night):
     before = night(T0)[1].read_bytes()
-    rc, path = night(T0, advance=0, weather=[])
+    rc, path = night(T0, weather=[])
     assert rc == 0 and path.read_bytes() == before
 
 
@@ -135,11 +157,12 @@ def test_vintages_calibrate_and_count(night):
     assert vc.count_exp047(night.archive) == 5
 
 
-def test_count_needs_bolt_and_a_first_run(night):
+def test_count_needs_bolt_a_live_run_and_a_full_t0(night):
     night(T0, bolt=False)
-    night(T0 + DAY, advance=0)
-    night(T0 + 2 * DAY)
-    night(T0 + 6 * DAY)
+    night(T0 + DAY, now=T0 + DAY + hours(6))         # repeated t0, already past
+    night(T0 + 2 * DAY - hours(18), held=18.0, now=T0 + 2 * DAY - hours(18.5))  # 04:00Z
+    night(T0 + 2 * DAY)                               # the only one that counts
+    night(T0 + 6 * DAY)                               # not realised yet
     assert vc.count_exp047(night.archive) == 1
 
 
@@ -158,7 +181,7 @@ def test_step_is_nonfatal_and_after_the_fm_step():
     assert "timeout -k 30 900 python -m ml.shadow.update_c2" in block
 
 
-@pytest.mark.parametrize("rc,want", [("0", ""), ("3", " [ALARM: Chronos-2 weather missing]"),
+@pytest.mark.parametrize("rc,want", [("0", ""), ("3", " [ALARM: Chronos-2 weather incomplete]"),
                                      ("124", " [ALARM: Chronos-2 arms failed exit 124]"),
                                      ("", " [ALARM: Chronos-2 arms failed exit skipped]")])
 def test_marker(rc, want):

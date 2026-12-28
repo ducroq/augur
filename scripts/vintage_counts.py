@@ -145,8 +145,10 @@ def count_product_criterion(log: str | None = None) -> int | str:
 
 
 def count_exp047(archive: str | Path = "ml/shadow/exp047_live") -> int:
-    """Vintages of EXP-047 Stage 2: a t0's first run, B, C and C_all all finite
-    for 72 hours, and all 72 prices realised. Reads no error."""
+    """Vintages of EXP-047 Stage 2. t0 is 23:00 in Amsterdam (a held-back t0 is
+    not), the forecast was made before t0 (so live; the archive is write-once),
+    B, C and C_all are finite for 72 hours, and all 72 prices are realised.
+    Reads no error."""
     import pandas as pd
     archive = Path(archive)
     if not (archive / "realised.csv").exists():
@@ -154,10 +156,16 @@ def count_exp047(archive: str | Path = "ml/shadow/exp047_live") -> int:
     known = set(pd.to_datetime(pd.read_csv(archive / "realised.csv")["timestamp_utc"], utc=True))
     n = 0
     for path in sorted(archive.glob("*Z.parquet")):
-        d = pd.read_parquet(path)
+        try:
+            d = pd.read_parquet(path)
+        except Exception as e:  # one bad file must not hide the other counts
+            print(f"unreadable: {path}: {e}")
+            continue
+        t0 = pd.Timestamp(d.attrs["t0"])
         future = d[d["h"] >= 1]
         bands = [f"{a}_{b}" for a in ("B", "C", "C_all") for b in ("p10", "p50", "p90")]
-        n += (d.attrs["t0_advance_days"] != 0 and len(future) == HOURS
+        n += (t0.tz_convert("Europe/Amsterdam").hour == 23
+              and pd.Timestamp(d.attrs["made_at"]) < t0 and len(future) == HOURS
               and bool(future[bands].notna().all().all())
               and set(future["timestamp_utc"]) <= known)
     return n
