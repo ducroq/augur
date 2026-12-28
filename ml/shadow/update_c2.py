@@ -13,23 +13,36 @@ over this file. Two arms on production's `t0`: `C` (prices only) and `C_all`
 - **Weather is as known at tau** (23:00 UTC on the day before t0's Dutch date),
   dated by EDH's commits. On a night when EDH publishes after tau, the prices
   are new and the weather is the previous publish. That is the pinned Method.
-- **One parquet per t0, written once** in `ml/shadow/exp047_live/`: the context,
-  the future inputs, both arms, and Chronos-Bolt's live forecast of the same
-  night, whose own state keeps 30 days only. A rerun on the same t0 never
-  replaces it. `attrs` holds the metadata, `made_at` included: a repeated t0
+- **Two files per t0, written once** in `ml/shadow/exp047_live/`. The parquet
+  holds the forecasts: both arms, and Chronos-Bolt's of the same night, whose
+  own state keeps 30 days only. The `.inputs.enc` holds what they read. This
+  repo is public and the inputs aren't ours to republish, so they and the
+  realised prices are encrypted, as EDH does it. A rerun on the same t0 never
+  replaces them. `attrs` holds the metadata, `made_at` included: a repeated t0
   archived after t0 has passed isn't live, and `vintage_counts.py` skips it.
-- **`realised.csv`** collects ENTSO-E prices for good; a recorded hour stays.
+- **The benchmarks of the same night go in too**: `R` (the profile rule), `L`
+  (LightGBM) and `N` (same hour, last known day). They are no part of the
+  EXP-047 read. One that is missing leaves its columns empty, with a warning.
+- **`realised-<month>.enc`** collects ENTSO-E prices for good; a recorded hour
+  stays. `realised_hours.csv` lists only which hours are known.
+- **The format is `docs/output-formats.md`**, checked by `check_schema` before
+  a file is written. Any change to it raises SCHEMA_VERSION and that page.
 - **CQR is production's**, per arm, recomputed from those files. The columns
   hold the raw sorted band; `attrs["cqr"]` holds each arm's q.
 
 Exit codes: 0 done (or t0 already archived); 3 archived, but a weather feed
 missed some of the 72 forecast hours. The feeds reach 7 to 10 days, so a gap
-means a feed stopped days ago.
+means a feed stopped days ago; 4 archived, with something in
+`attrs["input_warnings"]`: an input outside LIMITS, usually a changed unit, or a
+price file that had to be refilled. 4 wins over 3.
 """
 
 from __future__ import annotations
 
 import argparse
+import base64
+import io
+import json
 import logging
 import os
 import sys
@@ -39,10 +52,11 @@ from typing import Callable
 
 import numpy as np
 import pandas as pd
+from cryptography.exceptions import InvalidSignature
 
-from ml.data import asof
+from ml.data import asof, consolidate
 from ml.shadow import update_fm
-from ml.shadow.evaluate_shadow import load_price_history
+from ml.shadow.evaluate_shadow import load_price_history, naive_source_timestamp
 from ml.shadow.update_shadow import (
     DEFAULT_PARQUET,
     DEFAULT_SHADOW_DIR,
@@ -68,12 +82,44 @@ logger = logging.getLogger(__name__)
 
 _REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 DEFAULT_ARCHIVE = _REPO_ROOT / "ml" / "shadow" / "exp047_live"
-REALISED = "realised.csv"
+DEFAULT_PROFILE = _REPO_ROOT / "static" / "data" / "augur_forecast_profile.json"
+REALISED_HOURS = "realised_hours.csv"
 ARMS = ("C", "C_all")
 BANDS = ("p10", "p50", "p90")
 ASOF_HOURS = 96  # tau is up to 23 h before t0, and the inputs run to t0 + 72 h
 EXIT_WEATHER_GAP = 3
+EXIT_INPUT_WARNING = 4
+# Wide limits: on about 370 past nights none was crossed. They catch a changed
+# unit (km/h, K, kW) or a dead feed, not a poor forecast. The sun's 72-hour
+# maximum was never below 73 W/m2.
+LIMITS = {"wind_speed_80m": (0, 40), "solar_ghi": (-5, 1100), "temperature": (-25, 45),
+          "context_price": (-600, 6000)}
+MIN_SOLAR_MAX = 20
 LAST_HOLIDAY_YEAR = 2027  # the runner's HOLIDAYS stop there
+
+SCHEMA_VERSION = 1
+CALENDAR = ("is_free_day", "is_holiday", "dow_sin", "dow_cos")
+FORECASTS = tuple(f"{arm}_{band}" for arm in ("C", "C_all", "B") for band in BANDS)
+BENCHMARKS = (*(f"{arm}_{band}" for arm in ("R", "L") for band in BANDS), "N_p50")
+COLUMNS = ("timestamp_utc", "h", "context_price", *CALENDAR, *WEATHER, *FORECASTS, *BENCHMARKS)
+# Units as CF writes them, with the CF standard name where one fits (ADR-011).
+PRICE = {"units": "EUR MWh-1"}
+COLUMN_META = {
+    "timestamp_utc": {"standard_name": "time"},
+    "h": {"units": "h", "standard_name": "forecast_period"},
+    "context_price": PRICE,
+    **{c: {"units": "1"} for c in CALENDAR},
+    "wind_speed_80m": {"units": "m s-1", "standard_name": "wind_speed"},
+    "solar_ghi": {"units": "W m-2", "standard_name": "surface_downwelling_shortwave_flux_in_air"},
+    "temperature": {"units": "degC", "standard_name": "air_temperature"},
+    **{c: PRICE for c in (*FORECASTS, *BENCHMARKS)},
+}
+INTERVAL = {"label": "beginning", "length": "PT1H"}  # a timestamp marks the start of its hour
+PUBLIC = ("timestamp_utc", "h", *FORECASTS, *(c for c in BENCHMARKS if c != "N_p50"))
+INPUTS = ("timestamp_utc", "h", *(c for c in COLUMNS if c not in PUBLIC))  # N is a past price
+ATTRS = ("schema_version", "columns", "interval", "experiment", "t0", "tau", "t0_advance_days", "t0_held_back_hours",
+         "made_at", "models", "benchmarks", "cqr", "weather_hours", "weather_newest_file",
+         "input_warnings")
 
 # list of chronos-2 inputs -> (n, STEPS, 3) quantiles
 Forecaster = Callable[[list], np.ndarray]
@@ -119,17 +165,111 @@ def weather_asof(data_dir: Path, tau: pd.Timestamp) -> tuple[pd.DataFrame, dict]
     return table, newest
 
 
+def check_schema(frame: pd.DataFrame) -> None:
+    """Raise ValueError unless `frame` is a valid version-1 archive (docs/output-formats.md).
+
+    Missing weather and a missing Chronos-Bolt forecast are valid: both happen,
+    and the reader handles them.
+    """
+    bad = []
+    if set(frame.columns) != set(COLUMNS):
+        raise ValueError(f"archive schema: columns differ: {set(frame.columns) ^ set(COLUMNS)}")
+    if set(frame.attrs) != set(ATTRS):
+        raise ValueError(f"archive schema: attrs differ: {set(frame.attrs) ^ set(ATTRS)}")
+    if frame.attrs["schema_version"] != SCHEMA_VERSION:
+        bad.append(f"schema_version {frame.attrs['schema_version']}")
+    if set(frame.attrs["columns"]) != set(COLUMNS):
+        bad.append("column metadata doesn't match the columns")
+    if str(getattr(frame["timestamp_utc"].dtype, "tz", None)) != "UTC":
+        bad.append("timestamp_utc is not UTC")
+    if frame["h"].dtype.kind != "i":
+        bad.append("h is not an integer")
+    bad += [f"{c} is not a float" for c in COLUMNS[2:] if frame[c].dtype.kind != "f"]
+    if bad:
+        raise ValueError(f"archive schema: {'; '.join(bad)}")
+    h = frame["h"]
+    t0 = pd.Timestamp(frame.attrs["t0"])
+    if h.iloc[-1] != STEPS - 1 or not (h.diff().dropna() == 1).all():
+        bad.append(f"h doesn't run hourly to {STEPS - 1}")
+    if not (frame["timestamp_utc"] == t0 + pd.to_timedelta(h, unit="h")).all():
+        bad.append("timestamp_utc isn't t0 + h")
+    future, past = frame[h >= 1], frame[h < 1]
+    if frame.loc[h >= 0, "context_price"].notna().any():
+        bad.append("a price at or after t0 in the context")
+    if past[[*FORECASTS, *BENCHMARKS]].notna().any().any():
+        bad.append("a forecast at or before t0")
+    if frame[list(CALENDAR)].isna().any().any():
+        bad.append("a hole in the calendar")
+    for arm in ("C", "C_all", "B"):
+        q = future[[f"{arm}_{b}" for b in BANDS]].to_numpy()
+        if arm == "B" and np.isnan(q).all():
+            continue
+        if not np.isfinite(q).all():
+            bad.append(f"{arm} is not finite for {STEPS - 1} hours")
+        elif (np.diff(q, axis=1) < 0).any():
+            bad.append(f"{arm} has crossed quantiles")
+    if bad:
+        raise ValueError(f"archive schema: {'; '.join(bad)}")
+
+
 def archive_path(archive: Path, t0: pd.Timestamp) -> Path:
     return archive / f"{t0.tz_convert('UTC'):%Y-%m-%dT%H}Z.parquet"
 
 
-def read_realised(archive: Path) -> pd.Series:
-    path = archive / REALISED
-    if not path.exists():
-        return pd.Series(dtype=float, index=pd.DatetimeIndex([], tz="UTC"))
-    frame = pd.read_csv(path)
-    return pd.Series(frame["price_eur_mwh"].to_numpy(dtype=float),
-                     index=pd.to_datetime(frame["timestamp_utc"], utc=True))
+def inputs_path(path: Path) -> Path:
+    return path.with_name(path.name.removesuffix(".parquet") + ".inputs.enc")
+
+
+def encrypt(data) -> str:
+    return consolidate._get_handler().encrypt_and_sign(data)
+
+
+def decrypt(path: Path):
+    """HMAC is verified before decryption."""
+    return consolidate._get_handler().decrypt_and_verify(path.read_text())
+
+
+def load_night(path: Path) -> pd.DataFrame:
+    """A night's forecasts and inputs in one frame. Needs the keys in the environment."""
+    public = pd.read_parquet(path)
+    raw = base64.b64decode(decrypt(inputs_path(path))["parquet_b64"])
+    frame = pd.read_parquet(io.BytesIO(raw)).merge(public, on=["timestamp_utc", "h"], how="left")
+    frame = frame[list(COLUMNS)]
+    frame.attrs = public.attrs
+    return frame
+
+
+def save_night(path: Path, frame: pd.DataFrame) -> None:
+    """Inputs first: the public parquet's existence means the night is complete."""
+    buffer = io.BytesIO()
+    frame[list(INPUTS)].to_parquet(buffer, index=False, compression="zstd")
+    secret = encrypt({"parquet_b64": base64.b64encode(buffer.getvalue()).decode()})
+    _replace(inputs_path(path), lambda p: p.write_text(secret))
+    public = frame.loc[frame["h"] >= 1, list(PUBLIC)].reset_index(drop=True)
+    public.attrs = frame.attrs
+    _replace(path, lambda p: public.to_parquet(p, index=False, compression="zstd"))
+
+
+def set_aside(path: Path) -> None:
+    os.replace(path, path.with_name(path.name + ".unreadable"))
+
+
+def read_realised(archive: Path, warnings: list[str] | None = None) -> pd.Series:
+    """Recorded prices. With `warnings`, a file that can't be read is named there and
+    set aside, so it is refilled and can't stop every later night. No keys raises."""
+    consolidate._get_handler()
+    prices: dict[str, float] = {}
+    for path in sorted(archive.glob("realised-*.enc")):
+        try:
+            prices.update(decrypt(path))
+        except (InvalidSignature, ValueError):
+            if warnings is None:
+                raise
+            logger.warning("Unreadable %s: set aside, and refilled from tonight's prices", path)
+            warnings.append(f"{path.name} was unreadable and is refilled")
+            set_aside(path)
+    return pd.Series(list(prices.values()), dtype=float,
+                     index=pd.to_datetime(list(prices), utc=True)).sort_index()
 
 
 def _replace(path: Path, write: Callable[[Path], None]) -> None:
@@ -149,17 +289,41 @@ def read_vintage(path: Path) -> pd.DataFrame | None:
         return None
 
 
-def update_realised(archive: Path, prices: pd.Series, since: pd.Timestamp) -> pd.Series:
+def update_realised(archive: Path, prices: pd.Series, since: pd.Timestamp,
+                    warnings: list[str] | None = None) -> pd.Series:
     """Add ENTSO-E hours after `since`; an hour already recorded keeps its value."""
-    old = read_realised(archive)
+    old = read_realised(archive, warnings)
     new = prices[(prices.index > since) & ~prices.index.isin(old.index)]
     if new.empty:
         return old
     merged = (new if old.empty else pd.concat([old, new])).sort_index()
-    frame = pd.DataFrame({"timestamp_utc": [t.isoformat() for t in merged.index],
-                          "price_eur_mwh": merged.to_numpy()})
-    _replace(archive / REALISED, lambda p: frame.to_csv(p, index=False))
+    for month in sorted(set(new.index.strftime("%Y-%m"))):  # untouched months keep their bytes
+        rows = merged[merged.index.strftime("%Y-%m") == month]
+        secret = encrypt({t.isoformat(): float(v) for t, v in rows.items()})
+        _replace(archive / f"realised-{month}.enc", lambda p: p.write_text(secret))
+    hours = pd.DataFrame({"timestamp_utc": [t.isoformat() for t in merged.index]})
+    _replace(archive / REALISED_HOURS, lambda p: hours.to_csv(p, index=False))
     return merged
+
+
+def range_warnings(frame: pd.DataFrame) -> list[str]:
+    """Inputs that look like a changed unit or a dead feed.
+
+    The text ends up in the readable file, so it names the limit, never a value.
+    """
+    out = []
+    for column, (low, high) in LIMITS.items():
+        lo, hi = frame[column].min(), frame[column].max()
+        if lo < low:
+            out.append(f"{column} below {low}")
+        if hi > high:
+            out.append(f"{column} above {high}")
+        if lo < low or hi > high:
+            logger.warning("%s runs from %.1f to %.1f", column, lo, hi)
+    sun = frame.loc[frame["h"] >= 1, "solar_ghi"].dropna()
+    if len(sun) == STEPS - 1 and sun.max() < MIN_SOLAR_MAX:
+        out.append(f"solar_ghi never above {MIN_SOLAR_MAX}")
+    return out
 
 
 def cqr_history(archive: Path, realised: pd.Series, arm: str, t0: pd.Timestamp) -> list[dict]:
@@ -179,18 +343,49 @@ def cqr_history(archive: Path, realised: pd.Series, arm: str, t0: pd.Timestamp) 
     return rows
 
 
-def bolt_forecast(shadow_dir: Path, t0: pd.Timestamp) -> tuple[pd.DataFrame | None, dict]:
-    """Chronos-Bolt's live forecast for this t0, or None if it made none."""
-    state = load_shadow_state(shadow_dir / update_fm.FM_STATE_FILENAME)
+def state_forecast(state: dict, arm: str, t0: pd.Timestamp) -> pd.DataFrame | None:
+    """A state file's live forecast for this t0, sorted and without CQR, or None."""
     rows = [r for r in state["pending_predictions"] if pd.Timestamp(r.get("t0_utc")) == t0]
     if len(rows) != len(HORIZONS):
-        return None, {}
+        return None
     d = pd.DataFrame(rows)
     ts = pd.to_datetime(d["timestamp_utc"], utc=True)
     # `p10_raw` is the model's unsorted output; sort it, as for the other arms.
     raw = np.sort(d[[f"{b}_raw" for b in BANDS]].to_numpy(dtype=float), axis=1)
-    return (pd.DataFrame(raw, index=ts, columns=[f"B_{b}" for b in BANDS]),
-            {"q": rows[0]["cqr_q"], "n_calib_days": rows[0]["cqr_n_calib_days"]})
+    return pd.DataFrame(raw, index=ts, columns=[f"{arm}_{b}" for b in BANDS])
+
+
+def benchmarks(shadow: dict, profile_path: Path, prices: pd.Series, t0: pd.Timestamp,
+               index: pd.DatetimeIndex) -> pd.DataFrame:
+    """R, L and N on `index`. A failing one stays empty: it must not cost the night."""
+    out = pd.DataFrame(np.nan, index=index, columns=list(BENCHMARKS))
+    future = index[index > t0]
+
+    def profile():
+        payload = json.loads(profile_path.read_text())
+        if pd.Timestamp(payload["metadata"]["t0"]) != t0:
+            raise ValueError(f"the profile file is for t0={payload['metadata']['t0']}")
+        for band, key in zip(BANDS, ("forecast_lower", "forecast", "forecast_upper")):
+            s = pd.Series(payload[key], dtype=float)
+            s.index = pd.to_datetime(s.index, utc=True)
+            out.loc[future, f"R_{band}"] = s.reindex(future).to_numpy()
+
+    def lightgbm():
+        d = state_forecast(shadow, "L", t0)
+        if d is None:
+            raise ValueError("no LightGBM forecast for this t0")
+        out.loc[future, list(d.columns)] = d.reindex(future).to_numpy()
+
+    def naive():
+        source = [naive_source_timestamp(ts, t0) for ts in future]
+        out.loc[future, "N_p50"] = prices.reindex(source).to_numpy()
+
+    for fill in (profile, lightgbm, naive):
+        try:
+            fill()
+        except Exception as exc:  # noqa: BLE001 - see the docstring
+            logger.warning("Benchmark %s left empty: %s", fill.__name__, exc)
+    return out
 
 
 def run_c2_update(
@@ -200,6 +395,7 @@ def run_c2_update(
     archive: Path = DEFAULT_ARCHIVE,
     forecast_fn: Forecaster | None = None,
     now: pd.Timestamp | None = None,
+    profile_path: Path = DEFAULT_PROFILE,
 ) -> int:
     """One night: realised prices, then both arms on production's t0. Returns the exit code."""
     shadow = load_shadow_state(shadow_dir / SHADOW_STATE_FILENAME)
@@ -219,14 +415,19 @@ def run_c2_update(
         raise ValueError(f"no usable prices in {parquet_path}")
     vintages = sorted(archive.glob("*Z.parquet"))
     first = pd.Timestamp(vintages[0].name[:13] + ":00", tz="UTC") if vintages else t0
-    realised = update_realised(archive, prices, first)
+    file_warnings: list[str] = []
+    realised = update_realised(archive, prices, first, file_warnings)
 
     out = archive_path(archive, t0)
     if out.exists():
         if read_vintage(out) is not None:
+            if not inputs_path(out).exists():
+                logger.warning("%s has no inputs file; restore it from git", out)
             logger.info("t0=%s is already archived; the first run stands", t0)
             return 0
-        os.replace(out, out.with_name(out.name + ".unreadable"))
+        set_aside(out)
+        if inputs_path(out).exists():
+            set_aside(inputs_path(out))
 
     context = update_fm.build_context(_normalize_parquet_index(pd.read_parquet(parquet_path)), t0)
     table, newest = weather_asof(data_dir, tau)
@@ -249,33 +450,46 @@ def run_c2_update(
     for arm, q in zip(ARMS, np.sort(raw, axis=2)):
         for i, band in enumerate(BANDS):
             frame.loc[future, f"{arm}_{band}"] = q[1:, i]
-    bolt, bolt_cqr = bolt_forecast(shadow_dir, t0)
+    fm_state = load_shadow_state(shadow_dir / update_fm.FM_STATE_FILENAME)
+    bolt = state_forecast(fm_state, "B", t0)
     if bolt is None:
         logger.warning("Chronos-Bolt made no forecast for t0=%s; this vintage can't qualify", t0)
     for band in BANDS:
         frame[f"B_{band}"] = np.nan if bolt is None else bolt[f"B_{band}"].reindex(index)
+    frame[list(BENCHMARKS)] = benchmarks(shadow, profile_path, prices, t0, index)
 
-    cqr = {"B": bolt_cqr}
+    # Both states hold the q of their last run, which is this t0's when a forecast exists.
+    cqr = {}
+    for arm, state in (("B", fm_state), ("L", shadow)):
+        if frame.loc[future, f"{arm}_p50"].notna().any():
+            cqr[arm] = {"q": state["last_cqr_q"], "n_calib_days": state["last_cqr_n_calib_days"]}
     for arm in ARMS:
         q, days = compute_cqr_q(cqr_history(archive, realised, arm, t0), t0.strftime("%Y-%m-%d"))
         cqr[arm] = {"q": round(q, 4), "n_calib_days": days}
     coverage = {c: int(frame.loc[future, c].notna().sum()) for c in WEATHER}
     frame = frame.reset_index(drop=True)
     frame.attrs = {
+        "schema_version": SCHEMA_VERSION, "columns": COLUMN_META, "interval": INTERVAL,
         "experiment": "EXP-047 Stage 2",
         "t0": t0.isoformat(), "tau": tau.isoformat(),
         "t0_advance_days": shadow.get("t0_advance_days"),
         "t0_held_back_hours": shadow.get("t0_held_back_hours"),
         "made_at": now.isoformat(),
         "models": {"B": [update_fm.MODEL_ID, update_fm.MODEL_REVISION], "C": [C2_ID, C2_REVISION]},
+        "benchmarks": {"R": "day-type profile rule (ADR-009), band included", "L": "LightGBM (ADR-006)",
+                       "N": "same hour, last day known at t0"},
         "cqr": cqr, "weather_hours": coverage, "weather_newest_file": newest,
+        "input_warnings": file_warnings + range_warnings(frame),
     }
-    _replace(out, lambda p: frame.to_parquet(p, index=False, compression="zstd"))
+    check_schema(frame)
+    save_night(out, frame)
     logger.info("Wrote %s; future weather hours %s", out, coverage)
     if min(coverage.values()) < STEPS - 1:
         logger.warning("A weather feed misses forecast hours: %s of %d", coverage, STEPS - 1)
-        return EXIT_WEATHER_GAP
-    return 0
+    if frame.attrs["input_warnings"]:
+        logger.warning("Input warnings: %s", frame.attrs["input_warnings"])
+        return EXIT_INPUT_WARNING
+    return EXIT_WEATHER_GAP if min(coverage.values()) < STEPS - 1 else 0
 
 
 def main() -> int:

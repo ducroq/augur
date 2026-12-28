@@ -69,6 +69,15 @@ All data published as standardized JSON:
 }
 ```
 
+## `ned_forecast_extended` (from 2026-12-28, not read by any code yet)
+
+From the EDH session. `data.{solar,wind_onshore,wind_offshore,load}.{timestamp}.{capacity_kw, volume_kwh, last_update}`: hourly, Amsterdam timestamps, kW and kWh (not MW), about 175-200 hours from local midnight of the collection day. Usual encrypted envelope.
+
+- Hours before the filename stamp are near-nowcasts: a vintage test keeps only later ones.
+- Date by the stamped files; the copy in EDH's `docs/` can be a previous one. A slot retried after midnight has a later stamp.
+- One series can be missing (`partial_fetch_failed` in the metadata). Below 3 of 4 there is no file.
+- No backfill: NED keeps only the last version of each hour.
+
 ## Unit Conventions
 
 - Energy prices: EUR/MWh (EnergyZero sends EUR/kWh — multiply by 1000)

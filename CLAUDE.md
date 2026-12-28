@@ -20,6 +20,7 @@ Energy price forecasting platform for the Netherlands. Combines data from 18+ AP
 | **ML features, training, forecast logic** | `ml/shadow/` (production). ARF code was deleted 2026-12-13 (last at `79d9ace`); its history → `docs/river-arf-retrospective.md`, `memory/archive/ml-decisions.md`. Any pipeline/model change → a dated entry in `docs/model-progress-log.md`. |
 | **Dashboard or chart rendering** | `static/js/modules/` (ES6). Time axis: ADR-008. |
 | **Parsing or changing EDH data** | `memory/data-formats.md` (schema v2.2 envelope, units, timezones) |
+| **Reading or changing an output** (forecast files, score logs, the Chronos archive) | `docs/output-formats.md`. A new field needs a line there; a changed archive format also raises `SCHEMA_VERSION` in `ml/shadow/update_c2.py` |
 | **Deployment, build pipeline, alarms** | `docs/RUNBOOK.md`: Netlify build, `--force`, every `[ALARM:]`/`[NOTE:]` marker symptom by symptom |
 | **Making or parking a decision** | ADRs → `docs/decisions/`. Provisional positions → `docs/hypothesis-log.md` (`## Open` starts with a dated trigger table; resolved entries in `docs/archive/hypothesis-log-resolved.md`). Citations → `docs/literature.md`. |
 | **Session rhythm** | Before committing structural changes: `/review-changes` (tiers, guarantees and lenses in `.claude/review-profile.md`; `/code-review` is an optional extra pass for code bugs), then `python -m pytest tests/`. If `experiments/`, `docs/experiment-backlog.md` (or its archives `docs/archive/experiment-backlog-{run,parked}.md`), `docs/hypothesis-log.md` or `docs/experiment-results.md` changed, also run `scripts/audit_registry.py` and `scripts/render_results.py --check` (both exit non-zero on drift). Ending a session: `/curate`. Monthly: `/audit-context`, then `/update-drift`. |
@@ -84,7 +85,7 @@ Nightly steps, their order and what they write: Architecture above and `scripts/
 | `ml/shadow/update_shadow.py` | LightGBM retrain + predict + CQR + consumer fields; t0 selection and hold-back alarm state. Helpers: `lightgbm_quantile.py`, `features_pandas.py`, `conformal.py`, `metrics.py` |
 | `ml/shadow/update_profile.py` → `static/data/augur_forecast_profile.json` | The dashboard's fallback forecast (ADR-009), on production's `t0` |
 | `ml/shadow/update_fm.py` → `ml/models/shadow/fm_state.json`, `static/data/augur_forecast_fm.json` | Chronos-Bolt: the dashboard's forecast (ADR-010). Regret in `ml/shadow/fm_regret_log.jsonl` |
-| `ml/shadow/update_c2.py` → `ml/shadow/exp047_live/` | Chronos-2 with and without weather, one write-once parquet per `t0` plus `realised.csv`. Never edit or delete these: they are the EXP-047 record |
+| `ml/shadow/update_c2.py` → `ml/shadow/exp047_live/` | Chronos-2 with and without weather, write-once per `t0`: readable forecasts, **encrypted** inputs and actual prices (public repo, ADR-011). Never edit or delete these: they are the EXP-047 record |
 | `ml/shadow/regret.py` → `regret_log.jsonl`; `evaluate_shadow.py` → `eval_log.jsonl` | Cheap-hour regret; daily eval rows. A missing `naive_*` (from 2026-09-06) or `naive_profile_*` (from 2026-09-11) field means age, not failure; `incomplete` regret rows can never fill |
 | `ml/models/shadow/shadow_state.json` | `calibration_history` (30-day cap, `MAX_HISTORY_DAYS`), CQR stats, t0 hold-back. Count vintages with `scripts/vintage_counts.py` |
 | `ml/shadow/secure_pickle.py` | HMAC sidecar; verify before load |
@@ -98,7 +99,7 @@ Nightly steps, their order and what they write: Architecture above and `scripts/
 | `experiments/registry.jsonl`, `scripts/audit_registry.py`, `scripts/render_results.py` | Experiment record, its auditor, the generated digest. Move backlog sections only with `scripts/move_backlog_section.py` |
 | `scripts/exp0NN_*.py`, `ml/shadow/expNNN_*/summary.json` | One runner per experiment (its docstring states pre-commitment and host) and its committed record. Gitignored dumps beside them are **links into `/home/jeroen/lab/augur/shadow/`**, not byte-reproducible: treat them as data |
 | `scripts/link_lab.sh` | Recreates those links after `git clean -xfd` or in a new worktree. New dumps: move them into the lab tree at the same relative path, then rerun |
-| `docs/decisions/` | ADR-001..010 (no 005 on main; ADR-001 superseded by 008; ADR-004 by 006; ADR-006's forecaster by 009, 009's by 010) |
+| `docs/decisions/` | ADR-001..011 (no 005 on main; ADR-001 superseded by 008; ADR-004 by 006; ADR-006's forecaster by 009, 009's by 010) |
 
 ## Compute
 

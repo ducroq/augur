@@ -151,9 +151,9 @@ def count_exp047(archive: str | Path = "ml/shadow/exp047_live") -> int:
     Reads no error."""
     import pandas as pd
     archive = Path(archive)
-    if not (archive / "realised.csv").exists():
+    if not (archive / "realised_hours.csv").exists():
         return 0
-    known = set(pd.to_datetime(pd.read_csv(archive / "realised.csv")["timestamp_utc"], utc=True))
+    known = set(pd.to_datetime(pd.read_csv(archive / "realised_hours.csv")["timestamp_utc"], utc=True))
     n = 0
     for path in sorted(archive.glob("*Z.parquet")):
         try:

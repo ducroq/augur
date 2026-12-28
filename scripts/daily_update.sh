@@ -254,7 +254,7 @@ if [ $SHADOW_CONSOLIDATE_RC -eq 0 ] && [ $DEP_PROBE_OK -eq 1 ]; then
         # ml/shadow/exp047_live. The dashboard reads nothing from them. After
         # the FM step, whose forecast they archive too. Normal run: under a
         # minute. Exit 3 = archived, but a weather feed
-        # missed forecast hours.
+        # missed forecast hours; 4 = archived, with an input warning.
         echo "Running Chronos-2 arms (EXP-047 Stage 2)..."
         HF_HUB_OFFLINE=1 timeout -k 30 900 python -m ml.shadow.update_c2 \
             --data-dir $DATAHUB_DIR/data
@@ -548,9 +548,10 @@ cd $AUGUR_DIR
 [ -f static/data/augur_forecast_fm.json ] && git add static/data/augur_forecast_fm.json
 [ -f ml/models/shadow/fm_state.json ] && git add ml/models/shadow/fm_state.json
 [ -f ml/shadow/fm_regret_log.jsonl ] && git add ml/shadow/fm_regret_log.jsonl
-# EXP-047 Stage 2 archive. A half-written file ends in .tmp, which is ignored.
-[ -f ml/shadow/exp047_live/realised.csv ] && git add ml/shadow/exp047_live/realised.csv
-for C2_FILE in ml/shadow/exp047_live/*Z.parquet; do
+# EXP-047 Stage 2 archive. This repo is public: only these patterns, because
+# inputs and realised prices may leave this host encrypted only (ADR-011).
+for C2_FILE in ml/shadow/exp047_live/*Z.parquet ml/shadow/exp047_live/*.enc \
+               ml/shadow/exp047_live/realised_hours.csv; do
     [ -f "$C2_FILE" ] && git add "$C2_FILE"
 done
 
@@ -620,6 +621,7 @@ if [ "${SHADOW_UPDATE_RC:-1}" -eq 0 ]; then
     case "${C2_RC:-skipped}" in
         0) : ;;
         3) C2_MARKER=" [ALARM: Chronos-2 weather incomplete]" ;;
+        4) C2_MARKER=" [ALARM: Chronos-2 input warning]" ;;
         *) C2_MARKER=" [ALARM: Chronos-2 arms failed exit ${C2_RC:-skipped}]" ;;
     esac
 fi
