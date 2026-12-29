@@ -28,6 +28,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import logging
+import os
 import sys
 from datetime import datetime, timezone
 from importlib.metadata import version
@@ -142,5 +143,24 @@ def main() -> int:
     return run_c3_update(a.shadow_dir, a.inputs_archive, a.archive)
 
 
+def exit_now(run: Callable[[], int]) -> None:
+    """Run, then leave without Python's own shutdown.
+
+    On sadalsuud 2 of 72 runs finished their work and then hung while Python
+    shut down, with its library threads waiting on each other (2026-12-29). In
+    the nightly job that is a 10-minute delay and a false alarm. The archive is
+    already synced to disk by then.
+    """
+    try:
+        rc = run()
+    except Exception:  # noqa: BLE001 - reported, and the exit code says so
+        logger.exception("Chronos-3 arm failed")
+        rc = 1
+    logging.shutdown()
+    sys.stdout.flush()
+    sys.stderr.flush()
+    os._exit(rc)
+
+
 if __name__ == "__main__":
-    sys.exit(main())
+    exit_now(main)
