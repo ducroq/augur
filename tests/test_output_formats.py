@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from ml.shadow import update_c2 as c2
+from ml.shadow import update_c3 as c3
 
 REPO = Path(__file__).resolve().parents[1]
 NAMED = set(re.findall(r"`([^`\s]+)`", (REPO / "docs/output-formats.md").read_text()))
@@ -21,6 +22,10 @@ def test_archive_columns_and_attrs():
     assert not undocumented([*c2.COLUMNS, *c2.ATTRS])
     page = (REPO / "docs/output-formats.md").read_text()
     assert f"| `schema_version` | {c2.SCHEMA_VERSION} |" in page
+
+
+def test_chronos3_columns():
+    assert not undocumented(c3.COLUMNS)
 
 
 @pytest.mark.parametrize("name", ["fm", "profile", "shadow"])

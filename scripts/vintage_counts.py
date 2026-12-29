@@ -28,6 +28,8 @@ Definitions (each from its entry's Method):
 
 - EXP-047 Stage 2 (target 90): `count_exp047`, over the archive that
   `ml/shadow/update_c2.py` writes.
+- EXP-051 (target 90): `count_exp051`, the EXP-047 vintages for which
+  `ml/shadow/update_c3.py` also made a live forecast.
 
 Dates (2026-12-14): "earliest" assumes one new vintage per nightly run (a
 backfill can clear several at once, so a read can come sooner); "likely"
@@ -144,17 +146,17 @@ def count_product_criterion(log: str | None = None) -> int | str:
         return f"error: {e}"
 
 
-def count_exp047(archive: str | Path = "ml/shadow/exp047_live") -> int:
-    """Vintages of EXP-047 Stage 2. t0 is 23:00 in Amsterdam (a held-back t0 is
+def exp047_vintages(archive: str | Path = "ml/shadow/exp047_live") -> list[str]:
+    """File names of EXP-047 Stage 2's vintages. t0 is 23:00 in Amsterdam (a held-back t0 is
     not), the forecast was made before t0 (so live; the archive is write-once),
     B, C and C_all are finite for 72 hours, and all 72 prices are realised.
     Reads no error."""
     import pandas as pd
     archive = Path(archive)
     if not (archive / "realised_hours.csv").exists():
-        return 0
+        return []
     known = set(pd.to_datetime(pd.read_csv(archive / "realised_hours.csv")["timestamp_utc"], utc=True))
-    n = 0
+    names = []
     for path in sorted(archive.glob("*Z.parquet")):
         try:
             d = pd.read_parquet(path)
@@ -164,10 +166,39 @@ def count_exp047(archive: str | Path = "ml/shadow/exp047_live") -> int:
         t0 = pd.Timestamp(d.attrs["t0"])
         future = d[d["h"] >= 1]
         bands = [f"{a}_{b}" for a in ("B", "C", "C_all") for b in ("p10", "p50", "p90")]
-        n += (t0.tz_convert("Europe/Amsterdam").hour == 23
-              and pd.Timestamp(d.attrs["made_at"]) < t0 and len(future) == HOURS
-              and bool(future[bands].notna().all().all())
-              and set(future["timestamp_utc"]) <= known)
+        if (t0.tz_convert("Europe/Amsterdam").hour == 23
+                and pd.Timestamp(d.attrs["made_at"]) < t0 and len(future) == HOURS
+                and bool(future[bands].notna().all().all())
+                and set(future["timestamp_utc"]) <= known):
+            names.append(path.name)
+    return names
+
+
+def count_exp047(archive: str | Path = "ml/shadow/exp047_live") -> int:
+    return len(exp047_vintages(archive))
+
+
+def count_exp051(archive: str | Path = "ml/shadow/exp051_live",
+                 exp047: str | Path = "ml/shadow/exp047_live") -> int:
+    """EXP-047 vintages with a finite T_all of 72 hours, made before t0 from the
+    inputs file C_all has. Reads no error."""
+    import hashlib
+
+    import pandas as pd
+    n = 0
+    for name in exp047_vintages(exp047):
+        path = Path(archive) / name
+        inputs = Path(exp047) / name.replace(".parquet", ".inputs.enc")
+        if not path.exists() or not inputs.exists():
+            continue
+        try:
+            d = pd.read_parquet(path)
+        except Exception as e:  # one bad file must not hide the other counts
+            print(f"unreadable: {path}: {e}")
+            continue
+        n += (pd.Timestamp(d.attrs["made_at"]) < pd.Timestamp(d.attrs["t0"]) and len(d) == HOURS
+              and d.attrs["inputs_sha256"] == hashlib.sha256(inputs.read_bytes()).hexdigest()
+              and bool(d[["T_all_p10", "T_all_p50", "T_all_p90"]].notna().all().all()))
     return n
 
 
@@ -183,7 +214,8 @@ def main() -> None:
                         if l.strip()})
 
     # (entry, count, room, target) per open read.
-    rows: list[tuple] = [("EXP-047 Stage 2", count_exp047(), "archive", 90)]
+    rows: list[tuple] = [("EXP-047 Stage 2", count_exp047(), "archive", 90),
+                         ("EXP-051", count_exp051(), "archive", 90)]
     run_day = date.fromisoformat(str(shadow.get("last_run_utc") or date.today().isoformat())[:10])
     r = rate(fm_vintage_dates())
     print(f"State as of shadow run {shadow.get('last_run_utc', '?')}, last t0 {shadow.get('last_t0', '?')}")
@@ -202,7 +234,7 @@ def main() -> None:
         if rm == "log":
             flag = "n/a: counted from the durable regret log (scripts/product_criterion_read.py)"
         if rm == "archive":
-            flag = "n/a: kept for good (ml/shadow/exp047_live)"
+            flag = "n/a: kept for good"
         cell = flag if rm in ("git", "log", "archive") else f"{'-' if rm is None else rm}{flag}"
         print(f"| {name} | {n} of {target} | {cell} | {eta(n, target, run_day, r)} |")
     if r:

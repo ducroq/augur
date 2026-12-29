@@ -438,6 +438,8 @@ class TestFailedSendAcrossEpisodes:
          ["was NOT produced", "has an alarm too"], ["falls back to the profile"]),
         ("rc=0/eval rc=0 [ALARM: Chronos-2 arms failed exit 137]",
          ["EXP-047) were NOT archived", "steps below aside"], ["dashboard's forecast, was NOT"]),
+        ("rc=0/eval rc=0 [ALARM: Chronos-3 arm failed exit 127]",
+         ["EXP-051) was NOT archived", "steps below aside"], ["dashboard's forecast, was NOT", "EXP-047"]),
         ("rc=0/eval rc=0 [ALARM: t0 jumped 2d]",
          ["the output was produced"], ["steps below aside", "NOT produced", "EXP-047)"]),
     ])
