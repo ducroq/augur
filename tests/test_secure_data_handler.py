@@ -3,6 +3,7 @@
 import os
 import base64
 import pytest
+from cryptography.exceptions import InvalidSignature
 
 from utils.secure_data_handler import SecureDataHandler
 
@@ -74,3 +75,19 @@ def test_padding_validates():
     # Verify it decrypts correctly first
     result = handler.decrypt_and_verify(encrypted)
     assert result == {"test": True}
+
+
+def test_compressed_file_reads_like_a_plain_one(handler):
+    """energydatahub#9: the hub will gzip its files before encryption."""
+    data = {"data": [{"price": 1.0}] * 5000}
+    plain = handler.encrypt_and_sign(data)
+    compressed = handler.encrypt_and_sign(data, compress=True)
+    assert len(compressed) < len(plain) / 10
+    assert handler.decrypt_and_verify(compressed) == handler.decrypt_and_verify(plain) == data
+
+
+def test_tampered_compressed_file_detected(handler):
+    raw = bytearray(base64.b64decode(handler.encrypt_and_sign({"x": 1}, compress=True)))
+    raw[20] ^= 0xFF
+    with pytest.raises(InvalidSignature):
+        handler.decrypt_and_verify(base64.b64encode(bytes(raw)).decode("utf-8"))

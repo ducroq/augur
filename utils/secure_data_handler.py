@@ -1,18 +1,26 @@
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 from cryptography.hazmat.primitives import hashes, hmac, padding as crypto_padding
 from cryptography.hazmat.backends import default_backend
+import gzip
 import os
 import json
 import base64
+
+# First bytes of a gzip stream. JSON text can never start with them.
+GZIP_MAGIC = b'\x1f\x8b'
 
 class SecureDataHandler:
     def __init__(self, encryption_key, hmac_key):
         self.encryption_key = encryption_key
         self.hmac_key = hmac_key
 
-    def encrypt_and_sign(self, data) -> str:
+    def encrypt_and_sign(self, data, compress: bool = False) -> str:
         # Serialize data to JSON
         json_data = json.dumps(data).encode('utf-8')
+
+        # Compress before encrypting: encrypted data does not compress
+        if compress:
+            json_data = gzip.compress(json_data, mtime=0)
 
         # Generate a random IV
         iv = os.urandom(16)
@@ -51,6 +59,10 @@ class SecureDataHandler:
         decryptor = cipher.decryptor()
         padded_plaintext = decryptor.update(ciphertext) + decryptor.finalize()
         plaintext = self._unpad(padded_plaintext)
+
+        # Both forms are valid: gzipped JSON and plain JSON
+        if plaintext.startswith(GZIP_MAGIC):
+            plaintext = gzip.decompress(plaintext)
 
         # Parse JSON
         data = json.loads(plaintext.decode('utf-8'))
