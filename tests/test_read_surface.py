@@ -35,7 +35,7 @@ def run(tmp_path, sizes, ceiling=None):
 def test_under_the_ceiling_passes(tmp_path):
     r = run(tmp_path, {f: 100 for f in FILES})
     assert r.returncode == 0, r.stdout
-    assert "800  total (ceiling 100000)" in r.stdout
+    assert "800  total (ceiling 80000)" in r.stdout
 
 
 def test_over_the_ceiling_fails(tmp_path):

@@ -91,7 +91,7 @@ Nightly steps, their order and what they write: Architecture above and `scripts/
 | `scripts/daily_update.sh`, `scripts/wait_for_edh.sh` | The sadalsuud job with every commit-subject marker; the readiness gate. **Read the gate's header before changing any clause** |
 | `scripts/check_gate_lag.sh` | The only detector for gate lag (augur#34); run over ssh with `bash -s` |
 | `scripts/heartbeat_check.sh`, `alert_failure.sh`, `notify_email.py`, `daily_slot_done.sh`, `scripts/systemd/` | Alerting, the boot catch-up guard (augur#39) and the canonical units (install/rollback in its README) |
-| `scripts/read_surface.sh` | Size of the live docs against the 100k-char ceiling; exits 1 over it |
+| `scripts/read_surface.sh` | Size of the live docs against the 80k-char ceiling; exits 1 over it |
 | `experiments/registry.jsonl`, `scripts/audit_registry.py`, `scripts/render_results.py` | Experiment record, its auditor, the generated digest. Move backlog sections only with `scripts/move_backlog_section.py` |
 | `scripts/exp0NN_*.py`, `ml/shadow/expNNN_*/summary.json` | One runner per experiment (its docstring states pre-commitment and host) and its committed record. Gitignored dumps beside them are **links into `/home/jeroen/lab/augur/shadow/`**, not byte-reproducible: treat them as data |
 | `scripts/link_lab.sh` | Recreates those links after `git clean -xfd` or in a new worktree. New dumps: move them into the lab tree at the same relative path, then rerun |

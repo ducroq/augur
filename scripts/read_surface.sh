@@ -2,17 +2,17 @@
 # How many characters does a session have to read to get oriented?
 #
 # The engineer's rule of 2026-11-15: prune, thin, mechanize and retire until the
-# live docs total under ~100k chars. This prints each live doc's size and the
+# live docs total under ~100k chars (80k since 2026-12-29). This prints each live doc's size and the
 # total, so `memory/MEMORY.md` stops carrying hand-copied numbers.
 #
 # Read-only. Exits 1 when the total is over the ceiling or a listed file is
 # missing (a renamed doc must be renamed here too), and 2 when it could not
 # measure, so it can back a `<!-- verify: ... -->` annotation. A total equal to
-# the ceiling passes. Ceiling: READ_SURFACE_CEILING (default 100000).
+# the ceiling passes. Ceiling: READ_SURFACE_CEILING (default 80000).
 set -u
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-CEILING="${READ_SURFACE_CEILING:-100000}"
+CEILING="${READ_SURFACE_CEILING:-80000}"
 # 1 to 9 digits, no leading zero: bash would read 0100 as octal and overflow past 2^63.
 case "$CEILING" in
     ''|0*|*[!0-9]*|??????????*) echo "READ_SURFACE_CEILING must be a whole number from 1 to 999999999, got '$CEILING'" >&2; exit 2 ;;
