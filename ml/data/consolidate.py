@@ -602,7 +602,9 @@ def consolidate(data_dir: Path, output: Path):
     # Save
     output = Path(output)
     output.parent.mkdir(parents=True, exist_ok=True)
-    df.to_parquet(output)
+    tmp = output.with_suffix(output.suffix + ".tmp")  # a killed run leaves the old file whole
+    df.to_parquet(tmp)
+    os.replace(tmp, output)
 
     # Summary
     logger.info(f"\nDataset saved to {output}")
@@ -624,4 +626,5 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    from ml.step_exit import exit_now
+    exit_now(main)

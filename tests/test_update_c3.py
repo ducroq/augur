@@ -1,7 +1,6 @@
 """Tests for ml/shadow/update_c3.py: the live Chronos-3 arm (EXP-051). Model stubbed."""
 
 import subprocess
-import sys
 
 import numpy as np
 import pandas as pd
@@ -113,16 +112,6 @@ def test_the_forecasts_are_staged_and_nothing_else(tmp_path):
     run_block(tmp_path, "for C3_FILE in", "\ndone")
     staged = subprocess.run(["git", "diff", "--cached", "--name-only"], cwd=tmp_path, capture_output=True, text=True)
     assert staged.stdout.split() == ["ml/shadow/exp051_live/2026-12-29T22Z.parquet"]
-
-
-@pytest.mark.parametrize("body,rc", [("return 0", 0), ("return 3", 3), ("raise ValueError('no inputs here')", 1)])
-def test_exit_does_not_wait_for_a_stuck_thread(body, rc):
-    code = ("import threading\nfrom ml.shadow.update_c3 import exit_now\n"
-            "threading.Thread(target=threading.Event().wait).start()\n"   # never ends
-            f"def run():\n    print('written')\n    {body}\nexit_now(run)")
-    out = subprocess.run([sys.executable, "-c", code], cwd=REPO, capture_output=True, text=True, timeout=60)
-    assert out.returncode == rc and out.stdout == "written\n"
-    assert ("no inputs here" in out.stderr) is (rc == 1)
 
 
 def test_another_package_version_is_refused(monkeypatch):

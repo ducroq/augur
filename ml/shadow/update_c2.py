@@ -45,7 +45,6 @@ import io
 import json
 import logging
 import os
-import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable
@@ -504,4 +503,5 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    from ml.step_exit import exit_now
+    exit_now(main)

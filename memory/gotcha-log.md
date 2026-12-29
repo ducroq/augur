@@ -9,10 +9,10 @@ header.
 Promoted rows hold the rule and a pointer; the incident detail they carried until 2026-11-06 is in
 `memory/archive/gotcha-promoted-rows-2026-11-06.md`. Rows cut on 2026-12-10 are in `memory/archive/gotcha-rows-2026-12-10.md`. Keep new rows that short.
 
-### A finished Python step can hang while it exits (2026-12-29, open for the other steps)
+### A finished Python step can hang while it exits (2026-12-29, worked around)
 **Problem**: On sadalsuud `ml.shadow.update_c3` wrote its file, logged success and then hung until its time limit (exit 124). 2 of 72 reruns hung. `update_c2`, on the nightly job's own environment, passed 12 s in 14 of 150 short reruns, with six processes at once. No nightly commit subject has carried `exit 124` so far.
 **Root cause**: Not found. The process sits in Python's shutdown: one thread in `pause`, the others waiting on a lock, jemalloc's (pyarrow) among them. Python 3.14.4.
-**Fix**: `exit_now` in `update_c3.py` leaves with `os._exit` once the file is synced: 150 reruns, no hang. The other steps still exit normally, and `consolidate`, `surcharge`, `update_shadow`, `update_profile`, `evaluate_shadow` and the first `regret` have no time limit in `daily_update.sh`, so a hang there would hold the commit until systemd's limit.
+**Fix**: every step and the smoke gate leave through `ml/step_exit.py` (`os._exit`), and each has a time limit; together they fit the 90 minutes `wait_for_edh.sh` reserves (`tests/test_step_exit.py`). After it, 150 reruns each of `update_c3` and `update_c2`: no hang. Git calls in the job still have no limit.
 
 ### The new nightly archive would have published input data (2026-12-28)
 **Problem**: I built an archive with prices and weather in readable files, merged it, and only then heard from the engineer that input data may not be republished. This repo is public. The first run was hours away. The fix then leaked too: its range warning put real minimum and maximum prices into the readable file's metadata (found by the reviewer, not by me).

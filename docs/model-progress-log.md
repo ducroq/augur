@@ -4,7 +4,12 @@ Dated investigation log tracking Augur's ML forecasting model performance, diagn
 
 ---
 
-## 2026-12-29 (latest) — EXP-051: Chronos-3 joins the nightly job
+## 2026-12-29 (latest) — Nightly steps leave without Python's shutdown
+
+- **Change**: every nightly step and the smoke gate end through `ml/step_exit.py`, because a finished step could hang while Python shut down. Every step now has a time limit; together they fit the 90 minutes reserved for the run. `consolidate` replaces the parquet in one move, so a killed run leaves the old one whole.
+- **No effect on forecasts**: on sadalsuud old and new code gave identical forecasts, score logs, state and parquet, timestamps aside. `update_c2` went from 14 of 150 runs over 12 s to none.
+
+## 2026-12-29 — EXP-051: Chronos-3 joins the nightly job
 
 - **New step** `ml/shadow/update_c3.py`, after the Chronos-2 arms and on their stored inputs, archived in `ml/shadow/exp051_live/`. First nightly run planned for 2026-12-30. The dashboard doesn't change.
 - **Its own environment**, `local/venv-chronos3`, so the arms of EXP-047 keep the package versions they started with.

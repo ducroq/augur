@@ -758,4 +758,5 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    from ml.step_exit import exit_now
+    exit_now(main)
