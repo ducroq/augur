@@ -529,7 +529,11 @@ def read_logged_days(eval_log_path: Path) -> set[str]:
 
 def append_eval_row(row: dict, eval_log_path: Path) -> None:
     eval_log_path.parent.mkdir(parents=True, exist_ok=True)
+    # A killed run can leave a line without its newline (as in regret.py).
+    torn = eval_log_path.exists() and eval_log_path.read_bytes()[-1:] not in (b"", b"\n")
     with open(eval_log_path, "a") as f:
+        if torn:
+            f.write("\n")
         f.write(json.dumps(row, default=str) + "\n")
 
 

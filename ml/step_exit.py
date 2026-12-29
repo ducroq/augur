@@ -1,8 +1,8 @@
 """How a nightly step leaves: at once, without Python's own shutdown.
 
 On sadalsuud a step that had finished its work sometimes hung while Python shut
-down, its library threads waiting on each other (2026-12-29: 14 of 150 reruns of
-`update_c2`, 2 of 72 of `update_c3`; cause not found). In the nightly job that
+down, its library threads waiting on each other (2026-12-29: 2 of 72 reruns of
+`update_c3`; 14 of 150 of `update_c2` passed 12 s; cause not found). In the nightly job that
 is a false failure, or a commit that never comes. A step's files are closed by
 the time its `main` returns, so nothing is lost by skipping the shutdown.
 """

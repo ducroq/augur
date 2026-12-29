@@ -37,9 +37,35 @@ def test_every_step_leaves_through_exit_now(module):
 
 
 def test_every_step_and_the_probes_have_a_time_limit():
-    runs = [line for line in LINES if re.search(r"python\"? -m (ml|pytest)|LGBMRegressor", line)]
-    assert len(runs) == 12
-    assert not [line for line in runs if not re.search(r"timeout -k 30 \d+ ", line)]
+    runs = [line for line in LINES if re.search(r'python"? -m ml|pytest(;|")|LGBMRegressor', line) and "echo" not in line]
+    assert len(runs) == 13
+    limits = [re.search(r"timeout -k 30 (\d+) ", line) for line in runs]
+    assert all(limits), runs
+    seconds = [int(m.group(1)) for m in limits]
+    assert min(seconds) >= 60                      # 0 would mean no limit
+    reserve = re.search(r"EDH_RUN_RESERVE_SEC:-(\d+)", (REPO / "scripts/wait_for_edh.sh").read_text())
+    assert sum(seconds) + 30 * len(seconds) <= int(reserve.group(1))
+
+
+@pytest.mark.parametrize("body,rc", [("assert True", 0), ("assert False", 1)])
+def test_the_smoke_gate_reports_its_result_despite_a_stuck_thread(tmp_path, body, rc):
+    line = next(line for line in LINES if "pytest.main" in line)
+    code = re.search(r'python -c "([^"]+)"', line).group(1)
+    case = tmp_path / "test_case.py"
+    case.write_text("import threading\ndef test_it():\n"
+                    f"    threading.Thread(target=threading.Event().wait).start()\n    {body}\n")
+    out = subprocess.run([sys.executable, "-c", code, "-q", "-p", "no:cacheprovider", str(case)],
+                         cwd=REPO, capture_output=True, text=True, timeout=60)
+    assert out.returncode == rc
+    assert ("1 failed" if rc else "1 passed") in out.stdout
+
+
+def test_an_eval_row_after_a_torn_line_stays_readable(tmp_path):
+    from ml.shadow.evaluate_shadow import append_eval_row
+    log = tmp_path / "eval_log.jsonl"
+    log.write_text('{"date": "2026-01-01"}\n{"date": "20')
+    append_eval_row({"date": "2026-01-03"}, log)
+    assert log.read_text().splitlines()[-1] == '{"date": "2026-01-03"}'
 
 
 def test_help_still_works_for_every_step():
