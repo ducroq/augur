@@ -25,6 +25,14 @@ logger = logging.getLogger(__name__)
 
 OUTPUT_DEFAULT = Path(__file__).parent / "training_history.parquet"
 
+# One fixed location per weather feed (augur#55). EDH publishes a file without the
+# locations that failed, so "the first Dutch one" could silently become another
+# place. A file without the pinned location yields nothing, and the hours keep
+# the value of an earlier file. EXP-047's inputs depend on these: don't change them.
+WIND_LOCATION = "Borssele_NL"
+SOLAR_LOCATION = "Rotterdam_NL"
+TEMPERATURE_LOCATION = "Arnhem_NL"
+
 # Lazy-loaded decryption handler
 _handler = None
 
@@ -292,28 +300,33 @@ def parse_entsoe_wholesale(path: Path) -> pd.Series:
     return _parse_single_source(path, "entsoe", "entsoe_wholesale_eur_mwh")
 
 
+def _pinned_location(locations: dict, name: str, path: Path) -> dict:
+    """The hours of one location, or {} (logged) when the file lacks it."""
+    hours = locations.get(name)
+    if not isinstance(hours, dict):
+        logger.warning("%s has no %s; the file is not used for this column", Path(path).name, name)
+        return {}
+    return hours
+
+
 def parse_wind_file(path: Path) -> pd.Series:
     """Extract NL offshore wind speed (80m) from a wind_forecast file."""
     data = _unwrap_v22_envelope(load_json_file(path))
 
     offshore = data.get("offshore_wind", {})
-    if not isinstance(offshore, dict) or "data" not in offshore:
+    if not isinstance(offshore, dict) or not isinstance(offshore.get("data"), dict):
         return pd.Series(dtype=float, name="wind_speed_80m")
-
-    # Find first NL location
-    nl_key = next((k for k in offshore["data"] if "NL" in k), None)
-    if not nl_key:
-        return pd.Series(dtype=float, name="wind_speed_80m")
+    hours = _pinned_location(offshore["data"], WIND_LOCATION, path)
 
     series = {}
-    for ts_str, fields in offshore["data"][nl_key].items():
+    for ts_str, fields in hours.items():
         if isinstance(fields, dict) and isinstance(fields.get("wind_speed_80m"), (int, float)):
             try:
                 ts = pd.Timestamp(ts_str).tz_convert("UTC")
                 series[ts] = fields["wind_speed_80m"]
             except Exception:
                 continue
-    return pd.Series(series, name="wind_speed_80m")
+    return pd.Series(series, name="wind_speed_80m", dtype=float)
 
 
 def parse_solar_file(path: Path) -> pd.Series:
@@ -323,19 +336,17 @@ def parse_solar_file(path: Path) -> pd.Series:
     solar_data = data.get("data", {})
     if not isinstance(solar_data, dict):
         return pd.Series(dtype=float, name="solar_ghi")
-    nl_key = next((k for k in solar_data if "NL" in k), None)
-    if not nl_key:
-        return pd.Series(dtype=float, name="solar_ghi")
+    hours = _pinned_location(solar_data, SOLAR_LOCATION, path)
 
     series = {}
-    for ts_str, fields in solar_data[nl_key].items():
+    for ts_str, fields in hours.items():
         if isinstance(fields, dict) and isinstance(fields.get("ghi"), (int, float)):
             try:
                 ts = pd.Timestamp(ts_str).tz_convert("UTC")
                 series[ts] = fields["ghi"]
             except Exception:
                 continue
-    return pd.Series(series, name="solar_ghi")
+    return pd.Series(series, name="solar_ghi", dtype=float)
 
 
 def parse_weather_file(path: Path) -> pd.Series:
@@ -345,12 +356,10 @@ def parse_weather_file(path: Path) -> pd.Series:
     weather_data = data.get("data", {})
     if not isinstance(weather_data, dict):
         return pd.Series(dtype=float, name="temperature")
-    nl_key = next((k for k in weather_data if "NL" in k), None)
-    if not nl_key:
-        return pd.Series(dtype=float, name="temperature")
+    hours = _pinned_location(weather_data, TEMPERATURE_LOCATION, path)
 
     series = {}
-    for ts_str, fields in weather_data[nl_key].items():
+    for ts_str, fields in hours.items():
         if isinstance(fields, dict) and "temperature" in fields:
             temp = resolve_weather_value(fields["temperature"])
             if temp is not None:
@@ -359,7 +368,7 @@ def parse_weather_file(path: Path) -> pd.Series:
                     series[ts] = temp
                 except Exception:
                     continue
-    return pd.Series(series, name="temperature")
+    return pd.Series(series, name="temperature", dtype=float)
 
 
 def parse_load_file(path: Path) -> pd.Series:
