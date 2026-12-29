@@ -4,7 +4,14 @@ Dated investigation log tracking Augur's ML forecasting model performance, diagn
 
 ---
 
-## 2026-12-29 (latest) — Weather inputs pinned to one location each (augur#55)
+## 2026-12-29 (latest) — EXP-051 replay: Chronos-3-small is a little better than Chronos-2, not proven
+
+- **Result**, exploratory, on EXP-047's 83 vintages with the same inputs: MAE 30.6 / 38.8 / 42.8 EUR/MWh on days 1 / 2 / 3, against Chronos-2's 32.4 / 41.1 / 43.4 and Chronos-Bolt's 37.0 / 53.9 / 62.7. Pooled 4% below Chronos-2 (DM p 0.088 and 0.027, so not passed) and 27% below Chronos-Bolt.
+- **The start rule passes**, so the live arm may start once its nightly step is reviewed and approved.
+- **Power**: 90 live vintages detect a gain over Chronos-2 of 5% to 7%. If the true gain is 4%, the live read will probably be inconclusive on that question.
+- **Environment**: `requirements-chronos3.lock` (`chronos-forecasting` 3.0.0), in `local/venv-chronos3` on situla and sadalsuud. The nightly job's environment is unchanged.
+
+## 2026-12-29 — Weather inputs pinned to one location each (augur#55)
 
 - **Change**: wind is always `Borssele_NL`, solar `Rotterdam_NL`, temperature `Arnhem_NL` (`ml/data/consolidate.py`). Before, the parsers took the first Dutch location in the file, so a failed location was silently replaced by the next one. Now that file is skipped for the column, with a warning in the log, and the hours keep the value of an earlier file.
 - **Effect on history**, measured on all EDH files: temperature 0 hours changed, wind 382 of 9599 (last on 2026-05-20), solar 146 of 9575 (last on 2026-04-26). No hours lost. EXP-047's inputs start later, so its arms and Stage 1 result are unchanged. Offline experiments on older data won't reproduce exactly from a rebuilt parquet.

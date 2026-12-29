@@ -21,7 +21,7 @@ Every move is the whole section, bytes unchanged, made with `scripts/move_backlo
 | EXP-045 LightGBM ordering blended with the profile | minutes | CPU, situla | Parked file. Pinned, not run; it tests cheap-hour ranking, and the criterion is price error now |
 | EXP-046 hourly wind and sun correction of the profile | minutes | CPU, situla | Parked file. As EXP-045 |
 | EXP-047 Chronos-2 with weather and calendar | minutes to an hour, then nightly | CPU, situla; then sadalsuud | Below. Approved by the engineer 2026-12-27 and pinned. Stage 1 read 2026-12-27, passes. Stage 2 runs nightly from 2026-12-29 (`ml/shadow/update_c2.py`); read once, at 90 vintages |
-| EXP-051 Chronos-3-small with the same inputs | CPU, unmeasured; then nightly | situla; then sadalsuud | Below. Approved by the engineer 2026-12-29 and pinned. Setup and offline replay next; the nightly step needs its own review and go |
+| EXP-051 Chronos-3-small with the same inputs | CPU, unmeasured; then nightly | situla; then sadalsuud | Below. Approved by the engineer 2026-12-29 and pinned. Offline replay read 2026-12-29: 4% below Chronos-2, inconclusive; the start rule passes. The nightly step needs its own review and go |
 
 ---
 

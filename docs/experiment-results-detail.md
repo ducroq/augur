@@ -2,7 +2,7 @@
 
 **Generated file — do not edit.** Rendered from `experiments/registry.jsonl` by `scripts/render_results.py`. Decision state is in `experiment-results.md`. Grep this file by id.
 
-Registry state: **43 entries**, rendered at `70fa806`.
+Registry state: **44 entries**, rendered at `d658c1d`.
 
 ## Summary
 
@@ -51,6 +51,7 @@ Registry state: **43 entries**, rendered at `70fa806`.
 | EXP-044 | 2026-12-12 | rejected | — | Weather-chosen neighbour days rank cheap hours 27% worse than the shipped rule's five most recent (k6 5.69 vs 4.47, every block, DM p 0.96), on honest known-at-t0 forecasts and on overwritten ones alike |
 | EXP-047 | 2026-12-27 | **kept** | — | Stage 1: Chronos-2 with as-of weather and the calendar cuts three-day MAE by 24% against Chronos-Bolt (38.9 vs 51.2), most on day 3 (31%), and the gain comes from the weather |
 | EXP-049 | 2026-12-27 | parked | — | Shifting the profile rule to the last known price, fading over a day, cuts first-day MAE by 22% (54.7 to 42.9) but ranks its cheap hours slightly worse (k6 6.32 vs 6.12), so it is parked |
+| EXP-051 | 2026-12-29 | **kept** | — | Offline replay: Chronos-3-small has 4% lower three-day MAE than Chronos-2 on the same weather inputs (37.4 vs 38.9), not significant, and 27% lower than Chronos-Bolt; the live arm may start |
 
 ## EXP-001 — Initial ARF warmup baseline (pre-backfill)
 
@@ -1802,5 +1803,48 @@ Registry state: **43 entries**, rendered at `70fa806`.
 **Artifacts.** `ml/shadow/exp049_fading_shift/summary.json` · `ml/shadow/exp049_fading_shift/blocks.csv` · `scripts/exp049_fading_shift.py` · `scripts/exp049_discovery.py`
 
 **Commits.** `1cb920b`
+
+---
+
+## EXP-051 — Offline replay: Chronos-3-small has 4% lower three-day MAE than Chronos-2 on the same weather inputs (37.4 vs 38.9), not significant, and 27% lower than Chronos-Bolt; the live arm may start
+
+****kept**** · 2026-12-29 · model: amazon/chronos-3-small revision 970fce78, chronos-forecasting 3.0.0, zero-shot
+
+**Hypothesis.** Pre-committed 2026-12-29 (pin 92f2a3a). Step 2, exploratory: on EXP-047's already read window, the live arm starts unless T_all (Chronos-3-small with C_all's inputs) has pooled MAE more than 5% above C_all's. The live read at 90 vintages is the confirmatory test.
+
+**Outcome.** The start rule passes: T_all's MAE is 0.961 of C_all's. The gain over Chronos-2 is 5% on days 1 and 2 and 1% on day 3; the test passes at lag 14 (p 0.027) and not at lag 5 (p 0.088), so it is inconclusive. 90 live vintages detect a gain of 5% to 7% with 80% power, so a true gain of 4% will probably stay inconclusive live.
+
+<details><summary>All recorded metrics (20)</summary>
+
+| metric | value |
+|---|---|
+| `n_vintages` | 83 |
+| `ratio_vs_C_all` | 0.9611 |
+| `ratio_vs_C_all_by_block` | [0.9455, 0.9456, 0.9876] |
+| `ratio_vs_B` | 0.7314 |
+| `ratio_vs_B_by_block` | [0.828, 0.7213, 0.6831] |
+| `mae_T_all` | 37.4341 |
+| `mae_by_block_T_all` | [30.6345, 38.8466, 42.8212] |
+| `quantile_score_T_all` | 12.9767 |
+| `cqr_coverage_lower_upper_T_all` | [0.9009, 0.8814] |
+| `mae_C_all` | 38.9474 |
+| `mae_by_block_C_all` | [32.4005, 41.0824, 43.3594] |
+| `quantile_score_C_all` | 13.4448 |
+| `cqr_coverage_lower_upper_C_all` | [0.897, 0.8874] |
+| `mae_B` | 51.1809 |
+| `mae_by_block_B` | [36.9966, 53.8557, 62.6905] |
+| `quantile_score_B` | 17.773 |
+| `cqr_coverage_lower_upper_B` | [0.866, 0.9045] |
+| `dm_T_all_vs_C_all_p_lag5_lag14` | [0.08842532807621645, 0.026782239723582606] |
+| `dm_T_all_vs_B_p_lag5_lag14` | [0.0019017201280172443, 0.004566184366127988] |
+| `detectable_gain_vs_C_all_at_90_lag5_lag14` | [0.0687, 0.0507] |
+
+</details>
+
+**Caveats.** Not evidence on fresh data: EXP-047 read this window on 2026-12-27. Setup checks passed: two runs identical on 20 development vintages; on sadalsuud one forecast takes 10.5 s with loading and 1.5 GB. T_all is worse than C_all in August (2 vintages) and better in the other months. Forecasts: ~/lab/augur/shadow/exp051_chronos3/. The live read gets its own registry row.
+
+**Artifacts.** `ml/shadow/exp051_chronos3/summary.json` · `ml/shadow/exp051_chronos3/harness.json` · `scripts/exp051_chronos3_replay.py`
+
+**Commits.** `d658c1d`
 
 ---
