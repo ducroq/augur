@@ -134,6 +134,7 @@ marker_kinds() {
         s/.*FM +shadow +failed.*/fm-shadow/
         s/.*FM +regret +failed.*/fm-regret/
         s/.*Chronos-2 +arms +failed.*/c2-arms/
+        s/.*Chronos-3 +arm +failed.*/c3-arm/
         s/^ *rc=skip *$/rc-skip/
         s/^ *rc=[0-9]+ *$/rc-nonzero/
     ' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | grep -v '^$' | sort -u | paste -sd',' -
@@ -188,7 +189,8 @@ if [ -n "$ALARM_HIT" ]; then
     # EDH marker on the same subject keeps its own sentence above.
     FM_HIT=$(printf '%s' "$ALARM_HIT" | grep -cE 'FM +(shadow +failed|forecast +t0)' || true)
     C2_HIT=$(printf '%s' "$ALARM_HIT" | grep -cE 'Chronos-2 +arms +failed' || true)
-    if [ "$FM_HIT$C2_HIT" != "00" ]; then
+    C3_HIT=$(printf '%s' "$ALARM_HIT" | grep -cE 'Chronos-3 +arm +failed' || true)
+    if [ "$FM_HIT$C2_HIT$C3_HIT" != "000" ]; then
         WHAT=$(printf '%s' "$WHAT" | sed 's/the output was produced, and/the steps below aside, the output was produced, and/')
     fi
     if [ "$FM_HIT" != "0" ]; then
@@ -206,6 +208,10 @@ if [ -n "$ALARM_HIT" ]; then
     if [ "$C2_HIT" != "0" ]; then
         WHAT="${WHAT}
     The Chronos-2 arms (EXP-047) were NOT archived; the dashboard doesn't use them."
+    fi
+    if [ "$C3_HIT" != "0" ]; then
+        WHAT="${WHAT}
+    The Chronos-3 arm (EXP-051) was NOT archived; the dashboard doesn't use it."
     fi
     FINDINGS="${FINDINGS}
   * SOFT FAILURE in the newest daily commit: ${ALARM_HIT}

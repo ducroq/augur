@@ -59,6 +59,7 @@ sadalsuud — augur-daily.timer 05:00 Dutch time, ExecStartPre=scripts/wait_for_
     ├── python -m ml.shadow.regret          → cheap-hour regret per 24h block, all 72h
     ├── python -m ml.shadow.update_fm       → Chronos-Bolt on that t0 → dashboard (ADR-010; NON-FATAL: the page falls back to the rule), own regret log
     ├── python -m ml.shadow.update_c2       → Chronos-2 arms, archive only (EXP-047 Stage 2; NON-FATAL)
+    ├── python -m ml.shadow.update_c3       → Chronos-3 on the same stored inputs, archive only (EXP-051; own venv `local/venv-chronos3`; NON-FATAL)
     └── git push augur                    → Netlify rebuild
         Every alarm rides in the COMMIT SUBJECT: [ALARM: …] = fault, [NOTE: …] = result.
         Alerting and its blind spots → docs/RUNBOOK.md, Monitoring.
