@@ -3,7 +3,7 @@
 CLI (in its own environment, requirements-chronos3.lock):
     local/venv-chronos3/bin/python -m ml.shadow.update_c3
 
-Pre-commitment: `docs/experiment-backlog.md`, EXP-051. It wins over this file.
+Pre-commitment: `docs/archive/experiment-backlog-run.md`, EXP-051. It wins over this file.
 One arm, `T_all`: Chronos-3-small on production's `t0`. The dashboard reads
 nothing from here.
 

@@ -19,7 +19,7 @@ Moved out of `memory/MEMORY.md` on 2026-09-11 when the index passed its 50k ceil
 
 **Weather does help a model that can read it (EXP-047, 2026-12-27).** Chronos-2 with wind, sun and temperature as known the evening before has 24% lower MAE than Chronos-Bolt over three days (38.9 against 51.2, 83 vintages), most on day 3. Weather alone gives all of it; the calendar adds nothing measurable, but the window had no holidays. This was offline: the live read is Stage 2. The feature conclusions above hold for LightGBM only.
 
-**Live decisions**: `docs/experiment-backlog.md` EXP-047. Parked: the 112-day window (EXP-023; EXP-032 failed to reproduce it). Chronos-Bolt beat LightGBM (EXP-042) and drives the dashboard on price error (ADR-010); on cheap-hour ranking it can't be told apart from the profile rule at 28 vintages.
+**Live decisions**: `docs/archive/experiment-backlog-run.md` EXP-047 and EXP-051. Parked: the 112-day window (EXP-023; EXP-032 failed to reproduce it). Chronos-Bolt beat LightGBM (EXP-042) and drives the dashboard on price error (ADR-010); on cheap-hour ranking it can't be told apart from the profile rule at 28 vintages.
 
 **Numbers not to requote:** the FM's calibration edge is **0.811 vs lean+CQR 0.788**, *not* vs the pre-conformal 0.611 (EXP-025). And EXP-021's stated mechanism (level drift) was **wrong** — it is a pretrained distributional prior plus a feature-row information bottleneck (EXP-022).
 

@@ -607,3 +607,15 @@ Moved out of `memory/gotcha-log.md` on 2026-10-16, unedited. The Promoted table 
 **Fix**: For a change to a nightly merge, add a simulated next file to the rebuild. Precedence is now by source rank across files (`consolidate._combine_prices`, tested through `consolidate()`).
 
 **Archived 2026-12-28** (both): the source ranking is in code (`consolidate._combine_prices`); the simulation rule is a working habit, not a check.
+
+### The new nightly archive would have published input data (2026-12-28) [RESOLVED]
+**Problem**: I built an archive with prices and weather in readable files, merged it, and only then heard from the engineer that input data may not be republished. This repo is public. The first run was hours away. The fix then leaked too: its range warning put real minimum and maximum prices into the readable file's metadata (found by the reviewer, not by me).
+**Root cause**: I designed for later research and never asked who can read the file.
+**Fix**: Before a job commits a new kind of file here, list each field and ask whether it is ours to publish, metadata and warning texts included. `test_no_input_or_actual_price_is_readable` guards this archive only.
+
+### `set -e` did not stop my script, so a failed check was committed and pushed (2026-12-28) [RESOLVED]
+**Problem**: On 2026-12-27 a multi-step command began with `set -e`. The audit and one test failed, and it still committed and pushed (to a draft branch; the registry was out of order).
+**Root cause**: In the agent's Bash tool, `set -e; false; echo x` prints `x`: errexit has no effect at the top level there. In `bash -c 'set -e; false; echo x'` it works (both run 2026-12-28). `audit | grep … || true` hid the exit code as well.
+**Fix**: Gate a commit with `&&` on the check's own exit code, or put the whole sequence in `bash -c` or a script file. Never pipe the gating check into `|| true`.
+
+**Archived 2026-12-29** (both): the archive is encrypted and tested (ADR-011); gating on exit codes with `&&` held on 12-29.

@@ -12,17 +12,7 @@ Promoted rows hold the rule and a pointer; the incident detail they carried unti
 ### A finished Python step can hang while it exits (2026-12-29, worked around)
 **Problem**: On sadalsuud `ml.shadow.update_c3` wrote its file, logged success and then hung until its time limit (exit 124). 2 of 72 reruns hung. `update_c2`, on the nightly job's own environment, passed 12 s in 14 of 150 short reruns, with six processes at once. No nightly commit subject has carried `exit 124` so far.
 **Root cause**: Not found. The process sits in Python's shutdown: one thread in `pause`, the others waiting on a lock, jemalloc's (pyarrow) among them. Python 3.14.4.
-**Fix**: every step and the smoke gate leave through `ml/step_exit.py` (`os._exit`), and each has a time limit; together they fit the 90 minutes `wait_for_edh.sh` reserves (`tests/test_step_exit.py`). After it, 150 reruns each of `update_c3` and `update_c2`: no hang. Git calls in the job still have no limit.
-
-### The new nightly archive would have published input data (2026-12-28)
-**Problem**: I built an archive with prices and weather in readable files, merged it, and only then heard from the engineer that input data may not be republished. This repo is public. The first run was hours away. The fix then leaked too: its range warning put real minimum and maximum prices into the readable file's metadata (found by the reviewer, not by me).
-**Root cause**: I designed for later research and never asked who can read the file.
-**Fix**: Before a job commits a new kind of file here, list each field and ask whether it is ours to publish, metadata and warning texts included. `test_no_input_or_actual_price_is_readable` guards this archive only.
-
-### `set -e` did not stop my script, so a failed check was committed and pushed (2026-12-28)
-**Problem**: On 2026-12-27 a multi-step command began with `set -e`. The audit and one test failed, and it still committed and pushed (to a draft branch; the registry was out of order).
-**Root cause**: In the agent's Bash tool, `set -e; false; echo x` prints `x`: errexit has no effect at the top level there. In `bash -c 'set -e; false; echo x'` it works (both run 2026-12-28). `audit | grep … || true` hid the exit code as well.
-**Fix**: Gate a commit with `&&` on the check's own exit code, or put the whole sequence in `bash -c` or a script file. Never pipe the gating check into `|| true`.
+**Fix**: every step and the smoke gate leave through `ml/step_exit.py` (`os._exit`), and each has a time limit; together they fit the 90 minutes `wait_for_edh.sh` reserves (`tests/test_step_exit.py`). After it, 150 reruns each of `update_c3` and `update_c2`: no hang. Git calls in the job still have no limit. Repeat such tests one at a time on sadalsuud: four LightGBM runs at once are so slow that they look like a hang.
 
 ## Promoted
 

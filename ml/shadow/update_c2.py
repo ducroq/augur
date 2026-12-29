@@ -3,7 +3,7 @@
 CLI:
     python -m ml.shadow.update_c2 --data-dir ~/local_dev/energydatahub/data
 
-Pre-commitment: `docs/experiment-backlog.md`, EXP-047, "Stage 2, live". It wins
+Pre-commitment: `docs/archive/experiment-backlog-run.md`, EXP-047, "Stage 2, live". It wins
 over this file. Two arms on production's `t0`: `C` (prices only) and `C_all`
 (plus weather and calendar). The dashboard reads nothing from here.
 
