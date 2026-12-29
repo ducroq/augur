@@ -60,7 +60,7 @@ Metadata, in the file's pandas `attrs`:
 
 One readable file per `t0`, `<t0>Z.parquet`, written once (EXP-051). Writer: `ml/shadow/update_c3.py`. Its inputs are the ones in EXP-047's `<t0>Z.inputs.enc`, so they aren't stored again. Schema version 1. Columns: `timestamp_utc`, `h` (1 to 72) and `T_all_p10`, `T_all_p50`, `T_all_p90`: Chronos-3-small with weather and calendar, sorted quantiles **without** the CQR widening.
 
-Metadata: `schema_version`, `experiment` (`EXP-051`), `columns`, `interval`, `t0`, `tau`, `made_at` and `cqr` as above; `models` also names the package version; `inputs_sha256` is the checksum of the inputs file it read.
+Metadata: `schema_version`, `experiment` (`EXP-051`), `columns`, `interval`, `t0`, `tau`, `made_at` and `cqr` as above; `models` also names the package version; `inputs_sha256` is the checksum of the inputs file it read. `scripts/vintage_counts.py` skips a night where that file has since been rebuilt.
 
 ## Common layout
 

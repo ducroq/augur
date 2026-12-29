@@ -180,12 +180,16 @@ def count_exp047(archive: str | Path = "ml/shadow/exp047_live") -> int:
 
 def count_exp051(archive: str | Path = "ml/shadow/exp051_live",
                  exp047: str | Path = "ml/shadow/exp047_live") -> int:
-    """EXP-047 vintages with a finite T_all of 72 hours made before t0. Reads no error."""
+    """EXP-047 vintages with a finite T_all of 72 hours, made before t0 from the
+    inputs file C_all has. Reads no error."""
+    import hashlib
+
     import pandas as pd
     n = 0
     for name in exp047_vintages(exp047):
         path = Path(archive) / name
-        if not path.exists():
+        inputs = Path(exp047) / name.replace(".parquet", ".inputs.enc")
+        if not path.exists() or not inputs.exists():
             continue
         try:
             d = pd.read_parquet(path)
@@ -193,6 +197,7 @@ def count_exp051(archive: str | Path = "ml/shadow/exp051_live",
             print(f"unreadable: {path}: {e}")
             continue
         n += (pd.Timestamp(d.attrs["made_at"]) < pd.Timestamp(d.attrs["t0"]) and len(d) == HOURS
+              and d.attrs["inputs_sha256"] == hashlib.sha256(inputs.read_bytes()).hexdigest()
               and bool(d[["T_all_p10", "T_all_p50", "T_all_p90"]].notna().all().all()))
     return n
 

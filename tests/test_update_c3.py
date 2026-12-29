@@ -85,6 +85,69 @@ def test_calibration_and_count(night, arm):  # noqa: F811
 SCRIPT = (REPO / "scripts/daily_update.sh").read_text()
 
 
+def run_block(tmp_path, start, end, before=""):
+    block = SCRIPT[SCRIPT.index(start):]
+    block = block[:block.index(end) + len(end)]
+    return subprocess.run(["bash", "-uc", f"{before}\n{block}"], cwd=tmp_path, capture_output=True, text=True)
+
+
+@pytest.mark.parametrize("c2_rc,runs", [("0", True), ("3", True), ("4", True), ("1", False), ("124", False)])
+def test_the_step_runs_in_its_own_environment_under_a_limit(tmp_path, c2_rc, runs):
+    python = tmp_path / "local/venv-chronos3/bin/python"
+    python.parent.mkdir(parents=True)
+    python.write_text('#!/bin/bash\necho "arm $* offline=$HF_HUB_OFFLINE"\nexit 5\n')
+    python.chmod(0o755)
+    before = f'AUGUR_DIR={tmp_path}; C2_RC={c2_rc}\ntimeout() {{ echo "limit $1 $2 $3"; shift 3; "$@"; }}'
+    out = run_block(tmp_path, 'case "$C2_RC" in 0|3|4)', "\n        esac", before + "\n").stdout
+    assert ("arm -m ml.shadow.update_c3 offline=1" in out) is runs
+    assert ("limit -k 30 600" in out) is runs and ("Chronos-3 arm exit 5" in out) is runs
+
+
+def test_the_forecasts_are_staged_and_nothing_else(tmp_path):
+    live = tmp_path / "ml/shadow/exp051_live"
+    live.mkdir(parents=True)
+    for name in ("2026-12-29T22Z.parquet", "2026-12-28T22Z.parquet.unreadable", "x.tmp"):
+        (live / name).write_text("x")
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    run_block(tmp_path, "for C3_FILE in", "\ndone")
+    staged = subprocess.run(["git", "diff", "--cached", "--name-only"], cwd=tmp_path, capture_output=True, text=True)
+    assert staged.stdout.split() == ["ml/shadow/exp051_live/2026-12-29T22Z.parquet"]
+
+
+def test_another_package_version_is_refused(monkeypatch):
+    monkeypatch.setattr(c3, "version", lambda name: "3.0.1")
+    with pytest.raises(ValueError, match="3.0.1"):
+        c3.load_c3_forecaster()
+
+
+def _edit(path, change):
+    d = pd.read_parquet(path)
+    attrs = d.attrs
+    d = change(d)
+    d.attrs = attrs
+    d.to_parquet(path, index=False)
+
+
+def test_count_skips_short_holed_and_rebuilt_nights(night, arm):  # noqa: F811
+    for i in range(8):
+        night(T0 + i * DAY)
+        arm(T0 + i * DAY)
+    path = {i: c2.archive_path(arm.archive, T0 + i * DAY) for i in range(5)}
+    assert vc.count_exp051(arm.archive, night.archive) == 5
+    _edit(path[0], lambda d: d.iloc[:71])
+    _edit(path[1], lambda d: d.assign(T_all_p50=d["T_all_p50"].where(d["h"] != 5)))
+    c2.inputs_path(c2.archive_path(night.archive, T0 + 2 * DAY)).write_text("rebuilt")
+    path[3].write_bytes(b"")
+    assert vc.count_exp051(arm.archive, night.archive) == 1
+
+
+def test_converts_to_the_common_layout(night, arm):  # noqa: F811
+    from scripts.archive_to_hubverse import to_hubverse
+    night(T0)
+    rows = to_hubverse(pd.read_parquet(arm()[1]))
+    assert len(rows) == 3 * 72 and set(rows["model_id"]) == {"augur-chronos_3_small_weather"}
+
+
 def test_step_is_nonfatal_stageable_and_after_chronos_2():
     block = SCRIPT[SCRIPT.index("set +e\n\n# Parquet consolidate"):SCRIPT.index("# --- end shadow block")]
     assert block.index("-m ml.shadow.update_c2") < block.index("-m ml.shadow.update_c3")

@@ -8,6 +8,7 @@ and `N_p50` a single price (only in a frame from `load_night`: it is input data)
 
 CLI:
     .venv/bin/python scripts/archive_to_hubverse.py --out forecasts.parquet
+    ... --archive ml/shadow/exp051_live --out chronos3.parquet
 """
 
 from __future__ import annotations
@@ -18,6 +19,7 @@ from pathlib import Path
 import pandas as pd
 
 MODELS = {"B": "augur-chronos_bolt", "C": "augur-chronos_2", "C_all": "augur-chronos_2_weather",
+          "T_all": "augur-chronos_3_small_weather",
           "R": "augur-day_type_profile", "L": "augur-lightgbm", "N": "augur-last_known_day"}
 LEVELS = {"p10": 0.1, "p50": 0.5, "p90": 0.9}
 POINT = {"R_p50": "mean", "N_p50": "median"}

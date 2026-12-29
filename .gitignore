@@ -45,6 +45,7 @@ package-lock.json.backup
 !config/backup/*.backup
 *.bak
 *.tmp
+*.unreadable
 *.swp
 *~
 .DS_Store

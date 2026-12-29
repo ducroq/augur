@@ -14,7 +14,8 @@ nothing from here.
   run on. A run on another package version is refused.
 - **One readable file per t0, written once**, in `ml/shadow/exp051_live/`. It
   holds forecasts only (public repo, ADR-011). `attrs["made_at"]` shows whether
-  the forecast was live; `vintage_counts.py` skips one made at or after t0.
+  the forecast was live; `vintage_counts.py` skips one made at or after t0, and
+  one whose `inputs_sha256` isn't the inputs file C_all has now (a rebuilt night).
 - **CQR is production's**, from this arm's own files and EXP-047's prices. The
   columns hold the raw sorted band; `attrs["cqr"]` holds q.
 - **The format is `docs/output-formats.md`.** Changing it raises SCHEMA_VERSION.
@@ -56,11 +57,11 @@ Forecaster = Callable[[dict], np.ndarray]
 
 
 def load_c3_forecaster() -> Forecaster:
+    if version("chronos-forecasting") != C3_PACKAGE:
+        raise ValueError(f"chronos-forecasting is {version('chronos-forecasting')}, EXP-051 fixes {C3_PACKAGE}")
     import torch
     from chronos import Chronos3Pipeline
 
-    if version("chronos-forecasting") != C3_PACKAGE:
-        raise ValueError(f"chronos-forecasting is {version('chronos-forecasting')}, EXP-051 fixes {C3_PACKAGE}")
     torch.set_num_threads(update_fm.TORCH_THREADS)
     pipeline = Chronos3Pipeline.from_pretrained(
         C3_ID, revision=C3_REVISION, device_map="cpu", dtype=torch.float32)

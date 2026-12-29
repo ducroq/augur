@@ -4,7 +4,14 @@ Dated investigation log tracking Augur's ML forecasting model performance, diagn
 
 ---
 
-## 2026-12-29 (latest) — EXP-051 replay: Chronos-3-small is a little better than Chronos-2, not proven
+## 2026-12-29 (latest) — EXP-051: Chronos-3 joins the nightly job
+
+- **New step** `ml/shadow/update_c3.py`, after the Chronos-2 arms and on their stored inputs, archived in `ml/shadow/exp051_live/`. First nightly run planned for 2026-12-30. The dashboard doesn't change.
+- **Its own environment**, `local/venv-chronos3`, so the arms of EXP-047 keep the package versions they started with.
+- **What counts as a vintage**: one that counts for EXP-047, with a finite `T_all` made before `t0` from the same inputs file (`scripts/vintage_counts.py`). Fixed before the first night.
+- **A failure** costs only this arm's night, takes at most 10.5 minutes, and alarms as `[ALARM: Chronos-3 arm failed exit N]`.
+
+## 2026-12-29 — EXP-051 replay: Chronos-3-small is a little better than Chronos-2, not proven
 
 - **Result**, exploratory, on EXP-047's 83 vintages with the same inputs: MAE 30.6 / 38.8 / 42.8 EUR/MWh on days 1 / 2 / 3, against Chronos-2's 32.4 / 41.1 / 43.4 and Chronos-Bolt's 37.0 / 53.9 / 62.7. Pooled 4% below Chronos-2 (DM p 0.088 and 0.027, so not passed) and 27% below Chronos-Bolt.
 - **The start rule passes**, so the live arm may start once its nightly step is reviewed and approved.
