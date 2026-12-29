@@ -26,9 +26,9 @@ Schema version 1, since the first file. One pair per `t0` (the name is `t0` in U
 | `context_price` | float | *Input.* Price the models read, up to `t0` - 1 h. Empty from `t0` on, and where a price was missing |
 | `is_free_day`, `is_holiday` | float, 0 or 1 | *Input.* Saturday, Sunday or Dutch public holiday; public holiday. By Dutch local date |
 | `dow_sin`, `dow_cos` | float | *Input.* Day of the week as sine and cosine, by Dutch local date |
-| `wind_speed_80m` | float, m/s | *Input.* Forecast wind at 80 m, as known at `tau`, at one point: the first Dutch offshore location in EDH's file. Empty where unknown. |
-| `solar_ghi` | float, W/m² | *Input.* Forecast global horizontal irradiance, idem, at the first Dutch location |
-| `temperature` | float, °C | *Input.* Forecast temperature, idem, at the first Dutch location |
+| `wind_speed_80m` | float, m/s | *Input.* Forecast wind at 80 m, as known at `tau`, at one point: `Borssele_NL`. If EDH's newest file lacks it, the value is from an earlier file (augur#55). Empty where unknown. |
+| `solar_ghi` | float, W/m² | *Input.* Forecast global horizontal irradiance, idem, at `Rotterdam_NL` |
+| `temperature` | float, °C | *Input.* Forecast temperature, idem, at `Arnhem_NL` |
 | `C_p10`, `C_p50`, `C_p90` | float | Chronos-2, prices only. Sorted quantiles **without** the CQR widening; only for `h` ≥ 1 |
 | `C_all_p10`, `C_all_p50`, `C_all_p90` | float | Chronos-2 with weather and calendar, idem |
 | `B_p10`, `B_p50`, `B_p90` | float | Chronos-Bolt's live forecast of that night, idem. All empty if it made none |

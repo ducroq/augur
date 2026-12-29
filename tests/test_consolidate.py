@@ -343,7 +343,7 @@ def _wind_inner() -> dict:
         "offshore_wind": {
             "metadata": {},
             "data": {
-                "NL_IJmuiden": {
+                "Borssele_NL": {
                     "2026-06-09T00:00:00+00:00": {"wind_speed_80m": 8.5},
                     "2026-06-09T01:00:00+00:00": {"wind_speed_80m": 9.2},
                 }
@@ -365,6 +365,39 @@ class TestParseWindFile:
         monkeypatch.setattr(consolidate, "load_json_file", lambda _: payload)
         out = parse_wind_file(tmp_path / "fake.json")
         assert len(out) == 2
+
+
+# --- pinned weather locations (augur#55) -----------------------------------
+
+class TestPinnedLocations:
+    """A file that lost a location must not hand over a neighbour's values."""
+
+    CASES = [
+        (parse_wind_file, "Borssele_NL", "HollandseKust_NL", lambda v: {"wind_speed_80m": v}),
+        (parse_solar_file, "Rotterdam_NL", "Eindhoven_NL", lambda v: {"ghi": v}),
+        (parse_weather_file, "Arnhem_NL", "IJmuiden_NL", lambda v: {"temperature": v}),
+    ]
+
+    @staticmethod
+    def _parse(monkeypatch, tmp_path, parser, field, locations):
+        data = {k: {"2026-12-29T00:00:00+00:00": field(v)} for k, v in locations.items()}
+        if parser is parse_wind_file:
+            data = {"offshore_wind": {"data": data}}
+        monkeypatch.setattr(consolidate, "load_json_file", lambda _: {"metadata": {}, "data": data})
+        return parser(tmp_path / "fake.json")
+
+    @pytest.mark.parametrize("parser,pinned,other,field", CASES)
+    def test_order_does_not_matter(self, monkeypatch, tmp_path, parser, pinned, other, field):
+        out = self._parse(monkeypatch, tmp_path, parser, field, {other: 1.0, pinned: 2.0})
+        assert out.tolist() == [2.0]
+
+    @pytest.mark.parametrize("parser,pinned,other,field", CASES)
+    def test_missing_location_gives_nothing_and_says_so(
+            self, monkeypatch, tmp_path, caplog, parser, pinned, other, field):
+        with caplog.at_level("WARNING"):
+            out = self._parse(monkeypatch, tmp_path, parser, field, {other: 1.0})
+        assert out.empty
+        assert pinned in caplog.text
 
 
 # --- isinstance guards on solar/weather/load (defensive) -------------------

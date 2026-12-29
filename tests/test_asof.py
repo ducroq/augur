@@ -12,7 +12,7 @@ T0 = pd.Timestamp("2026-03-10 23:00", tz="UTC")
 
 def _wind(path, values: dict):
     """A plaintext EDH v2.2 wind file; consolidate's loader reads plain JSON first."""
-    data = {"metadata": {}, "data": {"offshore_wind": {"data": {"NL_offshore": {
+    data = {"metadata": {}, "data": {"offshore_wind": {"data": {"Borssele_NL": {
         ts: {"wind_speed_80m": v} for ts, v in values.items()}}}}}
     path.write_text(json.dumps(data))
 
@@ -222,3 +222,15 @@ def test_a_96h_build_equals_the_72h_build_on_shared_hours(tmp_path):
     assert len(shared) == len(a72) and len(a96) > len(a72)
     assert (a72["target_ts_utc"] > T0).sum() == 72
     pd.testing.assert_frame_equal(shared, a72.reset_index(drop=True), check_categorical=False)
+
+
+def test_a_file_without_the_pinned_location_leaves_the_earlier_value(tmp_path):
+    """augur#55: a neighbour's wind must not replace the pinned location's forecast."""
+    ts = "2026-12-29T00:00:00+00:00"
+    for name, place, value in (("261227_183000", "Borssele_NL", 8.0), ("261228_183000", "Gemini_NL", 15.0)):
+        data = {"metadata": {}, "data": {"offshore_wind": {"data": {place: {ts: {"wind_speed_80m": value}}}}}}
+        (tmp_path / f"{name}_wind_forecast.json").write_text(json.dumps(data))
+    t0 = pd.Timestamp("2026-12-28 23:00", tz="UTC")
+    table = asof.build_asof(asof.parse_files(tmp_path, ["wind_speed_80m"]), [t0])
+    assert table["value"].tolist() == [8.0]
+    assert table["source_file"].tolist() == ["261227_183000_wind_forecast.json"]

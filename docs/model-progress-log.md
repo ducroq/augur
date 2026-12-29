@@ -4,7 +4,12 @@ Dated investigation log tracking Augur's ML forecasting model performance, diagn
 
 ---
 
-## 2026-12-28 (latest) — EXP-047 Stage 2 joins the nightly job
+## 2026-12-29 (latest) — Weather inputs pinned to one location each (augur#55)
+
+- **Change**: wind is always `Borssele_NL`, solar `Rotterdam_NL`, temperature `Arnhem_NL` (`ml/data/consolidate.py`). Before, the parsers took the first Dutch location in the file, so a failed location was silently replaced by the next one. Now that file is skipped for the column, with a warning in the log, and the hours keep the value of an earlier file.
+- **Effect on history**, measured on all EDH files: temperature 0 hours changed, wind 382 of 9599 (last on 2026-05-20), solar 146 of 9575 (last on 2026-04-26). No hours lost. EXP-047's inputs start later, so its arms and Stage 1 result are unchanged. Offline experiments on older data won't reproduce exactly from a rebuilt parquet.
+
+## 2026-12-28 — EXP-047 Stage 2 joins the nightly job
 
 - **New step** `ml/shadow/update_c2.py`, after Chronos-Bolt: `C` and `C_all` on production's `t0`, archived in `ml/shadow/exp047_live/`. First nightly run planned for 2026-12-29. The dashboard doesn't change.
 - **Feasibility, measured on sadalsuud**: both arms together 23 s and 1.1 GB, against limits of 10 minutes and 8 GB.
