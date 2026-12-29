@@ -1,0 +1,39 @@
+{
+  "days": [
+    "2016-01-04",
+    "2016-03-03"
+  ],
+  "windows": {
+    "LEAR 56": {
+      "mae": 3.5926,
+      "mae_published": 3.8447,
+      "ratio": 0.9344,
+      "mean_abs_diff": 1.4428
+    },
+    "LEAR 84": {
+      "mae": 3.6046,
+      "mae_published": 4.0649,
+      "ratio": 0.8868,
+      "mean_abs_diff": 1.8097
+    },
+    "LEAR 1092": {
+      "mae": 4.627,
+      "mae_published": 4.6245,
+      "ratio": 1.0005,
+      "mean_abs_diff": 0.0131
+    },
+    "LEAR 1456": {
+      "mae": 4.7696,
+      "mae_published": 4.7672,
+      "ratio": 1.0005,
+      "mean_abs_diff": 0.0115
+    },
+    "LEAR Ensemble": {
+      "mae": 3.6066,
+      "mae_published": 3.5494,
+      "ratio": 1.0161,
+      "mean_abs_diff": 0.7442
+    }
+  },
+  "pass": true
+}
