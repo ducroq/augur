@@ -125,7 +125,8 @@ fi
 # visible on origin/main without log inspection. river is not probed: ARF, its
 # only user, left the job on 2026-12-12 (augur#32 step 2).
 DEP_PROBE_OK=1
-python3 -c "from lightgbm import LGBMRegressor; import pandas; import lightgbm" 2>/dev/null || {
+# os._exit: a finished Python process can hang while it shuts down (ml/step_exit.py).
+timeout -k 30 300 python3 -c "from lightgbm import LGBMRegressor; import pandas; import lightgbm; import os; os._exit(0)" 2>/dev/null || {
     echo "ALARM: dep probe failed — lightgbm/pandas import broken in venv. Shadow steps will be skipped."
     DEP_PROBE_OK=0
 }
@@ -140,7 +141,7 @@ python3 -c "from lightgbm import LGBMRegressor; import pandas; import lightgbm" 
 SMOKE_OK=1
 if python -c "import pytest" 2>/dev/null; then
     echo "Running pytest smoke gate..."
-    python -m pytest -q -x --no-header -p no:cacheprovider \
+    timeout -k 30 600 python -m pytest -q -x --no-header -p no:cacheprovider \
         "$AUGUR_DIR/tests/test_secure_pickle.py" \
         "$AUGUR_DIR/tests/test_conformal.py" \
         "$AUGUR_DIR/tests/test_metrics.py" \
@@ -160,12 +161,14 @@ fi
 # --- EXP-009 shadow pipeline: non-blocking -------------------------------
 # A failed step must not block the commit, so this block runs under set +e;
 # set -e is restored at its end.
+# Every step has a time limit, because it runs before the commit. The limits are
+# far above a normal run (consolidate 30 s, the others seconds); 124 = timeout.
 set +e
 
 # Parquet consolidate runs even with shadow parked — parquet has other uses
 # (ad-hoc analysis, next-bet experiments) and the cost is small.
 echo "Re-consolidating training_history.parquet..."
-python -m ml.data.consolidate --data-dir $DATAHUB_DIR/data
+timeout -k 30 900 python -m ml.data.consolidate --data-dir $DATAHUB_DIR/data
 SHADOW_CONSOLIDATE_RC=$?
 
 # Consumer surcharge (augur#32 step 1): derived here, cached in
@@ -173,7 +176,7 @@ SHADOW_CONSOLIDATE_RC=$?
 # on failure the readers keep the last cached value. A fallback night (no
 # EZ/ENTSO-E overlap) is a NOTE.
 echo "Deriving consumer surcharge..."
-SURCHARGE_OUT=$(python -m ml.shadow.surcharge --data-dir $DATAHUB_DIR/data)
+SURCHARGE_OUT=$(timeout -k 30 600 python -m ml.shadow.surcharge --data-dir $DATAHUB_DIR/data)
 SURCHARGE_RC=$?
 echo "$SURCHARGE_OUT"
 SURCHARGE_MARKER=""
@@ -201,7 +204,7 @@ fi
 # way every minute, no value in running it just to fail.
 if [ $SHADOW_CONSOLIDATE_RC -eq 0 ] && [ $DEP_PROBE_OK -eq 1 ]; then
     echo "Running shadow update (LightGBM-Quantile, EXP-014 production)..."
-    python -m ml.shadow.update_shadow
+    timeout -k 30 900 python -m ml.shadow.update_shadow
     SHADOW_UPDATE_RC=$?
 
     if [ $SHADOW_UPDATE_RC -eq 0 ]; then
@@ -209,13 +212,13 @@ if [ $SHADOW_CONSOLIDATE_RC -eq 0 ] && [ $DEP_PROBE_OK -eq 1 ]; then
         # production's t0 (so it needs update_shadow's last_t0 first). A
         # failure is an ALARM: the dashboard keeps yesterday's forecast.
         echo "Running profile forecast (ADR-009, dashboard)..."
-        python -m ml.shadow.update_profile
+        timeout -k 30 600 python -m ml.shadow.update_profile
         PROFILE_RC=$?
         if [ $PROFILE_RC -ne 0 ]; then
             echo "WARN: profile forecast failed (rc=$PROFILE_RC) — dashboard forecast will be stale"
         fi
         echo "Running shadow evaluation..."
-        python -m ml.shadow.evaluate_shadow --shadow-dir $AUGUR_DIR/ml/models/shadow \
+        timeout -k 30 600 python -m ml.shadow.evaluate_shadow --shadow-dir $AUGUR_DIR/ml/models/shadow \
             --eval-log $AUGUR_DIR/ml/shadow/eval_log.jsonl
         SHADOW_EVAL_RC=$?
         if [ $SHADOW_EVAL_RC -ne 0 ]; then
@@ -226,7 +229,7 @@ if [ $SHADOW_CONSOLIDATE_RC -eq 0 ] && [ $DEP_PROBE_OK -eq 1 ]; then
         # subject rather than a log line: calibration_history holds 30 days,
         # and blocks not scored within them are lost.
         echo "Running regret pass..."
-        python -m ml.shadow.regret --state $AUGUR_DIR/ml/models/shadow/shadow_state.json \
+        timeout -k 30 600 python -m ml.shadow.regret --state $AUGUR_DIR/ml/models/shadow/shadow_state.json \
             --regret-log $AUGUR_DIR/ml/shadow/regret_log.jsonl
         REGRET_RC=$?
         if [ $REGRET_RC -ne 0 ]; then
