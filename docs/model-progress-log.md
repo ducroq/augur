@@ -4,9 +4,9 @@ Dated investigation log tracking Augur's ML forecasting model performance, diagn
 
 ---
 
-## 2026-12-30 — EXP-050: LEAR's nightly step built, not live; older weather table checked
+## 2026-12-30 — EXP-050: LEAR joins the nightly job; older weather table checked
 
-- **New step** `ml/shadow/update_lear.py`: `E_px` and `E_wx` on production's `t0`, archived in `ml/shadow/exp050_live/`. It rebuilds the weather of every training day each night. A trial on sadalsuud took 41 seconds and 0.3 GB. It starts on the engineer's go, and needs the SMARD price file in `local/smard/` there.
+- **New step** `ml/shadow/update_lear.py`: `E_px` and `E_wx` on production's `t0`, archived in `ml/shadow/exp050_live/`. It rebuilds the weather of every training day each night. A trial on sadalsuud took 41 seconds and 0.3 GB. Approved and merged on 2026-12-30; first nightly run planned for 2026-12-31. It needs the SMARD price file, now in `local/smard/` there.
 - **Not the same inputs as the replay.** `E_px` equals the replay exactly on its last night. `E_wx` differs by up to 4 EUR/MWh, because the replay's as-of table (2026-12-12) predates the fix of augur#55. On 27 of 370 days it holds wind or sun of another place than Borssele or Rotterdam. The live step uses the corrected values, as the live `C_all` does. All other values are equal. The training file has also replaced 163 older prices since that snapshot (ENTSO-E or Dutch day-ahead prices for fallback ones).
 - **EXP-053 stands.** 17 of its 128 nights are among those days. Without them `WM`'s MAE is still 0.880 of `C_all`'s, and the test passes (`scripts/exp053_old_weather.py`). No scored night of EXP-047 or EXP-052 is among them. Some contexts and LEAR's training days in the replay hold such hours; those were not rerun.
 - **Time limits.** Chronos-3's went from 10 to 5 minutes (a normal run takes about 15 seconds), and LEAR got 5. 30 seconds of the 90 minutes are left.
