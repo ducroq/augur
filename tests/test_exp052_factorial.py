@@ -20,6 +20,12 @@ def test_sixteen_arms_and_the_series_counts():
     assert len(set(sum(x.MEANS.values(), []))) == 28
 
 
+def test_a_batch_holds_one_arm_and_nothing_is_lost():
+    got = x.batches(list(range(5)), ["", "W"])
+    assert all(len({a for a, _ in b}) == 1 for b in got)
+    assert sum(got, []) == [(a, t) for a in ("", "W") for t in range(5)]
+
+
 def test_gas_counts_from_the_day_after_its_close():
     closes = pd.Series([10.0, 20.0, np.nan], index=[utc("2026-07-03"), utc("2026-07-06"), utc("2026-07-07")])
     hours = pd.DatetimeIndex([utc(h) for h in ("2026-07-03 23:00", "2026-07-04 00:00", "2026-07-06 23:00",

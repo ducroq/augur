@@ -78,6 +78,7 @@ S_SERIES = ["mix:NL/fossil_gas_actual", "mix:NL/fossil_hard_coal_actual", "mix:N
             "mix:DE_LU/fossil_gas_actual", "mix:DE_LU/fossil_hard_coal_actual", "mix:BE/fossil_gas_actual",
             "mix:FR/nuclear_actual", "mix:FR/nuclear_availability",
             *(f"flow:flows/NL_{x}_net" for x in ("BE", "DE", "DK", "GB")), "imbalance:imbalance_price"]
+WORKERS = 12
 PASS_PCT, SWAP_PCT, HARNESS_MAX_DIFF = -1.0, 1.0, 0.5
 
 
@@ -134,12 +135,16 @@ class Inputs:
         return item
 
 
+def batches(t0s, arms) -> list[list]:
+    """(arm, t0) pairs, one arm per batch: Chronos-2 wants the same inputs for a whole batch."""
+    return [[(a, t) for t in t0s[i:i + e47.CHUNK]] for a in arms for i in range(0, len(t0s), e47.CHUNK)]
+
+
 def forecast(t0s, arms, inputs: Inputs) -> pd.DataFrame:
     """Long frame (t0, arm, h, p10, p50, p90), h = 1..72."""
-    keys = [(a, t) for a in arms for t in t0s]
-    chunks = [keys[i:i + e47.CHUNK] for i in range(0, len(keys), e47.CHUNK)]
+    chunks = batches(t0s, arms)
     frames, start = [], time.time()
-    with ProcessPoolExecutor(e47.WORKERS, mp_context=get_context("spawn")) as pool:
+    with ProcessPoolExecutor(WORKERS, mp_context=get_context("spawn")) as pool:
         jobs = (("C", [inputs.item(a, t) for a, t in chunk]) for chunk in chunks)
         for n, (chunk, q) in enumerate(zip(chunks, pool.map(e47._work, jobs)), 1):
             for (arm, t0), a in zip(chunk, np.sort(q, axis=2)[:, 1:, :]):
