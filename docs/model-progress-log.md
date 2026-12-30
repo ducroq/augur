@@ -4,6 +4,13 @@ Dated investigation log tracking Augur's ML forecasting model performance, diagn
 
 ---
 
+## 2026-12-30 — No free stand-in for power futures improves `WM` (exploratory)
+
+- **Question (engineer):** power futures cost money (`docs/sota-2026-12.md`); is there a way around them? A futures price is an estimate of a day's mean price, so three free estimates were tried on nights already read (`scripts/own_level_check.py`). The weights were set beforehand.
+- **Result.** All make `WM` worse. Moving its day mean halfway to our own ridge model on regional weather: MAE +3.3% (278 nights). Halfway to Chronos-3's: +4.3% (106 nights); to LEAR's: +11% (81 nights). Hourly averages with Chronos-3 or LEAR: +3.9% and +11.9%.
+- **Reading.** `WM` already uses this information better than the stand-ins do. Lower error needs information it doesn't have, or a better model on the same inputs. An average with today's members (EXP-048) looks unpromising; Chronos-3 here had `C_all`'s inputs, so Chronos-3 with `WM`'s inputs is still open.
+- **Candidates for new, free information**: planned and unplanned plant outages (ENTSO-E), and NED's wind, sun and load forecasts in MW up to 8 days ahead (collected since 2026-12-28).
+
 ## 2026-12-30 — Gas prices don't explain `WM`'s remaining error (exploratory)
 
 - **Question (engineer):** could economic information lower the error further? EXP-052 gave the model the TTF gas price without effect. This checks whether the error still follows it.
