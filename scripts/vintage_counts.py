@@ -30,6 +30,8 @@ Definitions (each from its entry's Method):
   `ml/shadow/update_c2.py` writes.
 - EXP-051 (target 90): `count_exp051`, the EXP-047 vintages for which
   `ml/shadow/update_c3.py` also made a live forecast.
+- EXP-050 (target 90): `count_exp050`, the EXP-047 vintages with a live `E_wx` forecast
+  of `ml/shadow/update_lear.py`.
 - EXP-054 (target 90): `count_exp054`, the same for `ml/shadow/update_wm.py`.
 
 Dates (2026-12-14): "earliest" assumes one new vintage per nightly run (a
@@ -203,6 +205,25 @@ def count_exp051(archive: str | Path = "ml/shadow/exp051_live",
     return n
 
 
+def count_exp050(archive: str | Path = "ml/shadow/exp050_live",
+                 exp047: str | Path = "ml/shadow/exp047_live") -> int:
+    """EXP-047 vintages with a finite E_wx of 72 hours, made before t0. Reads no error."""
+    import pandas as pd
+    n = 0
+    for name in exp047_vintages(exp047):
+        path = Path(archive) / name
+        if not path.exists():
+            continue
+        try:
+            d = pd.read_parquet(path)
+        except Exception as e:  # one bad file must not hide the other counts
+            print(f"unreadable: {path}: {e}")
+            continue
+        n += (pd.Timestamp(d.attrs["made_at"]) < pd.Timestamp(d.attrs["t0"]) and len(d) == HOURS
+              and bool(d["E_wx"].notna().all()))
+    return n
+
+
 def count_exp054(archive: str | Path = "ml/shadow/exp054_live",
                  exp047: str | Path = "ml/shadow/exp047_live") -> int:
     return count_exp051(archive, exp047, "WM")
@@ -222,6 +243,7 @@ def main() -> None:
     # (entry, count, room, target) per open read.
     rows: list[tuple] = [("EXP-047 Stage 2", count_exp047(), "archive", 90),
                          ("EXP-051", count_exp051(), "archive", 90),
+                         ("EXP-050", count_exp050(), "archive", 90),
                          ("EXP-054", count_exp054(), "archive", 90)]
     run_day = date.fromisoformat(str(shadow.get("last_run_utc") or date.today().isoformat())[:10])
     r = rate(fm_vintage_dates())

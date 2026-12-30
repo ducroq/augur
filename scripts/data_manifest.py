@@ -17,13 +17,17 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 MANIFEST = REPO / "experiments/data-manifest.json"
-DIRS = ("data", "shadow")
+DIRS = ("data", "models", "shadow")
 
 
 def scan(lab: Path) -> dict[str, dict]:
     files = sorted(p for d in DIRS for p in (lab / d).rglob("*") if p.is_file())
-    return {str(p.relative_to(lab)): {"sha256": hashlib.sha256(p.read_bytes()).hexdigest(), "bytes": p.stat().st_size}
-            for p in files}
+    out = {}
+    for p in files:
+        with open(p, "rb") as f:
+            out[str(p.relative_to(lab))] = {"sha256": hashlib.file_digest(f, "sha256").hexdigest(),
+                                            "bytes": p.stat().st_size}
+    return out
 
 
 def compare(recorded: dict, found: dict) -> tuple[list, list, list]:

@@ -100,7 +100,7 @@ def test_the_step_runs_in_its_own_environment_under_a_limit(tmp_path, c2_rc, run
     before = f'AUGUR_DIR={tmp_path}; C2_RC={c2_rc}; DATAHUB_DIR=/edh\npython() {{ :; }}\ntimeout() {{ echo "limit $1 $2 $3"; shift 3; "$@"; }}'
     out = run_block(tmp_path, 'case "$C2_RC" in 0|3|4)', "\n        esac", before + "\n").stdout
     assert ("arm -m ml.shadow.update_c3 offline=1" in out) is runs
-    assert ("limit -k 30 600" in out) is runs and ("Chronos-3 arm exit 5" in out) is runs
+    assert ("limit -k 30 300" in out) is runs and ("Chronos-3 arm exit 5" in out) is runs
 
 
 def test_the_forecasts_are_staged_and_nothing_else(tmp_path):
