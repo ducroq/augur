@@ -30,6 +30,7 @@ Definitions (each from its entry's Method):
   `ml/shadow/update_c2.py` writes.
 - EXP-051 (target 90): `count_exp051`, the EXP-047 vintages for which
   `ml/shadow/update_c3.py` also made a live forecast.
+- EXP-054 (target 90): `count_exp054`, the same for `ml/shadow/update_wm.py`.
 
 Dates (2026-12-14): "earliest" assumes one new vintage per nightly run (a
 backfill can clear several at once, so a read can come sooner); "likely"
@@ -179,9 +180,9 @@ def count_exp047(archive: str | Path = "ml/shadow/exp047_live") -> int:
 
 
 def count_exp051(archive: str | Path = "ml/shadow/exp051_live",
-                 exp047: str | Path = "ml/shadow/exp047_live") -> int:
-    """EXP-047 vintages with a finite T_all of 72 hours, made before t0 from the
-    inputs file C_all has. Reads no error."""
+                 exp047: str | Path = "ml/shadow/exp047_live", arm: str = "T_all") -> int:
+    """EXP-047 vintages with a finite forecast of the arm for 72 hours, made before t0
+    from the inputs file C_all has. Reads no error."""
     import hashlib
 
     import pandas as pd
@@ -198,8 +199,13 @@ def count_exp051(archive: str | Path = "ml/shadow/exp051_live",
             continue
         n += (pd.Timestamp(d.attrs["made_at"]) < pd.Timestamp(d.attrs["t0"]) and len(d) == HOURS
               and d.attrs["inputs_sha256"] == hashlib.sha256(inputs.read_bytes()).hexdigest()
-              and bool(d[["T_all_p10", "T_all_p50", "T_all_p90"]].notna().all().all()))
+              and bool(d[[f"{arm}_{b}" for b in ("p10", "p50", "p90")]].notna().all().all()))
     return n
+
+
+def count_exp054(archive: str | Path = "ml/shadow/exp054_live",
+                 exp047: str | Path = "ml/shadow/exp047_live") -> int:
+    return count_exp051(archive, exp047, "WM")
 
 
 def main() -> None:
@@ -215,7 +221,8 @@ def main() -> None:
 
     # (entry, count, room, target) per open read.
     rows: list[tuple] = [("EXP-047 Stage 2", count_exp047(), "archive", 90),
-                         ("EXP-051", count_exp051(), "archive", 90)]
+                         ("EXP-051", count_exp051(), "archive", 90),
+                         ("EXP-054", count_exp054(), "archive", 90)]
     run_day = date.fromisoformat(str(shadow.get("last_run_utc") or date.today().isoformat())[:10])
     r = rate(fm_vintage_dates())
     print(f"State as of shadow run {shadow.get('last_run_utc', '?')}, last t0 {shadow.get('last_t0', '?')}")

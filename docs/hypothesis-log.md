@@ -13,6 +13,7 @@ Provisional positions whose evidence lies in the future. Tasks go to GitHub issu
 |---|---|
 | EXP-047 Stage 2 (`docs/archive/experiment-backlog-run.md`) | 90 qualifying live vintages: 2027-03-28 at the earliest, probably late April (first nightly run 2026-12-29). Count: `scripts/vintage_counts.py` |
 | EXP-051 (`docs/archive/experiment-backlog-run.md`) | 90 qualifying live vintages, first nightly run 2026-12-30. Count: `scripts/vintage_counts.py` |
+| EXP-054 (`docs/experiment-backlog.md`) | 90 qualifying live vintages, first nightly run 2026-12-31. Count: `scripts/vintage_counts.py` |
 | EXP-050, LEAR (`docs/archive/experiment-backlog-run.md`) | Not running yet: replay read 2026-12-30, nightly step not built. Its 90 live vintages start with its nightly step |
 | Price terms (ADR-011) | Before publishing a dataset or paper, not before mid-2027 |
 | Paper or not (`docs/paper-direction.md`) | Around 2027-06-27 |

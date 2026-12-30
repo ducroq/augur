@@ -85,6 +85,7 @@ PRECOMMIT_REV_BY_ID = {
     # Approved by the engineer 2026-12-30, moved unedited from the drafts file.
     "EXP-052": "33e44c9",
     "EXP-053": "33e44c9",
+    "EXP-054": "c3f88a9",
 }
 BACKLOG = "docs/experiment-backlog.md"
 # Executed entries retire here, bytes unchanged. It is a location for HEAD and

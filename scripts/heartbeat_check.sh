@@ -135,6 +135,7 @@ marker_kinds() {
         s/.*FM +regret +failed.*/fm-regret/
         s/.*Chronos-2 +arms +failed.*/c2-arms/
         s/.*Chronos-3 +arm +failed.*/c3-arm/
+        s/.*regional +arm +failed.*/wm-arm/
         s/^ *rc=skip *$/rc-skip/
         s/^ *rc=[0-9]+ *$/rc-nonzero/
     ' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | grep -v '^$' | sort -u | paste -sd',' -
@@ -190,7 +191,8 @@ if [ -n "$ALARM_HIT" ]; then
     FM_HIT=$(printf '%s' "$ALARM_HIT" | grep -cE 'FM +(shadow +failed|forecast +t0)' || true)
     C2_HIT=$(printf '%s' "$ALARM_HIT" | grep -cE 'Chronos-2 +arms +failed' || true)
     C3_HIT=$(printf '%s' "$ALARM_HIT" | grep -cE 'Chronos-3 +arm +failed' || true)
-    if [ "$FM_HIT$C2_HIT$C3_HIT" != "000" ]; then
+    WM_HIT=$(printf '%s' "$ALARM_HIT" | grep -cE 'regional +arm +failed' || true)
+    if [ "$FM_HIT$C2_HIT$C3_HIT$WM_HIT" != "0000" ]; then
         WHAT=$(printf '%s' "$WHAT" | sed 's/the output was produced, and/the steps below aside, the output was produced, and/')
     fi
     if [ "$FM_HIT" != "0" ]; then
@@ -212,6 +214,10 @@ if [ -n "$ALARM_HIT" ]; then
     if [ "$C3_HIT" != "0" ]; then
         WHAT="${WHAT}
     The Chronos-3 arm (EXP-051) was NOT archived; the dashboard doesn't use it."
+    fi
+    if [ "$WM_HIT" != "0" ]; then
+        WHAT="${WHAT}
+    The regional arm (EXP-054) was NOT archived; the dashboard doesn't use it."
     fi
     FINDINGS="${FINDINGS}
   * SOFT FAILURE in the newest daily commit: ${ALARM_HIT}

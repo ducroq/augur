@@ -260,7 +260,7 @@ if [ $SHADOW_CONSOLIDATE_RC -eq 0 ] && [ $DEP_PROBE_OK -eq 1 ]; then
         # minute. Exit 3 = archived, but a weather feed
         # missed forecast hours; 4 = archived, with an input warning.
         echo "Running Chronos-2 arms (EXP-047 Stage 2)..."
-        HF_HUB_OFFLINE=1 timeout -k 30 900 python -m ml.shadow.update_c2 \
+        HF_HUB_OFFLINE=1 timeout -k 30 600 python -m ml.shadow.update_c2 \
             --data-dir $DATAHUB_DIR/data
         C2_RC=$?
         if [ $C2_RC -ne 0 ]; then
@@ -275,6 +275,14 @@ if [ $SHADOW_CONSOLIDATE_RC -eq 0 ] && [ $DEP_PROBE_OK -eq 1 ]; then
             C3_RC=$?
             if [ $C3_RC -ne 0 ]; then
                 echo "WARN: Chronos-3 arm exit $C3_RC — continuing"
+            fi
+            # EXP-054: Chronos-2 on the same archived inputs plus regional weather
+            # and market data. Exits 3 and 4 as in the Chronos-2 step.
+            echo "Running regional arm (EXP-054)..."
+            HF_HUB_OFFLINE=1 timeout -k 30 300 python -m ml.shadow.update_wm --data-dir $DATAHUB_DIR/data
+            WM_RC=$?
+            if [ $WM_RC -ne 0 ]; then
+                echo "WARN: regional arm exit $WM_RC — continuing"
             fi ;;
         esac
     else
@@ -574,6 +582,10 @@ for C3_FILE in ml/shadow/exp051_live/*Z.parquet; do
     [ -f "$C3_FILE" ] && git add "$C3_FILE"
 done
 
+for WM_FILE in ml/shadow/exp054_live/*Z.parquet ml/shadow/exp054_live/*.enc; do
+    [ -f "$WM_FILE" ] && git add "$WM_FILE"
+done
+
 # Compose status string from per-step return codes — replaces the
 # hardcoded status message that hid the May 1-7 silent failures. "skip" indicates the step was gated off by an earlier failure.
 SHADOW_STATUS="shadow rc=${SHADOW_UPDATE_RC:-skip}/eval rc=${SHADOW_EVAL_RC:-skip}"
@@ -649,6 +661,17 @@ C3_MARKER=""
 case "${C2_RC:-skipped}" in
     0|3|4) [ "${C3_RC:-skipped}" = "0" ] || C3_MARKER=" [ALARM: Chronos-3 arm failed exit ${C3_RC:-skipped}]" ;;
 esac
+# EXP-054. Silent when the Chronos-2 step archived nothing, as above.
+WM_MARKER=""
+case "${C2_RC:-skipped}" in
+    0|3|4)
+        case "${WM_RC:-skipped}" in
+            0) : ;;
+            3) WM_MARKER=" [ALARM: regional weather incomplete]" ;;
+            4) WM_MARKER=" [ALARM: regional input warning]" ;;
+            *) WM_MARKER=" [ALARM: regional arm failed exit ${WM_RC:-skipped}]" ;;
+        esac ;;
+esac
 SMOKE_MARKER=""
 [ "${SMOKE_OK:-1}" = "0" ] && SMOKE_MARKER=" [ALARM: smoke tests failed]"
 
@@ -671,7 +694,7 @@ fi
 if git diff --cached --quiet; then
     echo "No artifact changes; committing the run's status anyway"
 fi
-git commit --allow-empty -m "Daily update $(date -u '+%Y-%m-%d') — ${SHADOW_STATUS}${STALE_MARKER}${DEP_MARKER}${SMOKE_MARKER}${REGRET_MARKER}${PROFILE_MARKER}${FM_MARKER}${C2_MARKER}${C3_MARKER}${SURCHARGE_MARKER}${EVAL_STALE_MARKER}${NAIVE_MARKER}${T0_MARKER}${EDH_MARKER}"
+git commit --allow-empty -m "Daily update $(date -u '+%Y-%m-%d') — ${SHADOW_STATUS}${STALE_MARKER}${DEP_MARKER}${SMOKE_MARKER}${REGRET_MARKER}${PROFILE_MARKER}${FM_MARKER}${C2_MARKER}${C3_MARKER}${WM_MARKER}${SURCHARGE_MARKER}${EVAL_STALE_MARKER}${NAIVE_MARKER}${T0_MARKER}${EDH_MARKER}"
 git push
 
 echo "Done!"

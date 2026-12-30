@@ -217,7 +217,7 @@ def test_step_is_nonfatal_and_after_the_fm_step():
     block = script[script.index("set +e\n\n# Parquet consolidate"):
                    script.index("# --- end shadow block")]
     assert block.index("ml.shadow.update_fm") < block.index("ml.shadow.update_c2")
-    assert "timeout -k 30 900 python -m ml.shadow.update_c2" in block
+    assert "timeout -k 30 600 python -m ml.shadow.update_c2" in block
 
 
 @pytest.mark.parametrize("rc,want", [("0", ""), ("3", " [ALARM: Chronos-2 weather incomplete]"),

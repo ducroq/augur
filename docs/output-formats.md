@@ -62,6 +62,27 @@ One readable file per `t0`, `<t0>Z.parquet`, written once (EXP-051). Writer: `ml
 
 Metadata: `schema_version`, `experiment` (`EXP-051`), `columns`, `interval`, `t0`, `tau`, `made_at` and `cqr` as above; `models` also names the package version; `inputs_sha256` is the checksum of the inputs file it read. `scripts/vintage_counts.py` skips a night where that file has since been rebuilt.
 
+## Regional arm archive: `ml/shadow/exp054_live/`
+
+Chronos-2 with `C_all`'s inputs plus regional weather and market data (EXP-054). Writer: `ml/shadow/update_wm.py`. Two files per `t0`, written once, schema version 1:
+
+- `<t0>Z.parquet`, readable: `timestamp_utc`, `h` (1 to 72) and `WM_p10`, `WM_p50`, `WM_p90`, sorted quantiles **without** the CQR widening.
+- `<t0>Z.inputs.enc`, encrypted: the added series below, on the hours of EXP-047's inputs file of that night. `load_added(path)` reads it. `C_all`'s own inputs aren't stored again.
+
+| Column | Meaning |
+|---|---|
+| `sea_wind_south`, `sea_wind_north` | Forecast wind at 80 m, m/s, mean of 4 and of 5 points at sea |
+| `land_wind_west`, `land_wind_east` | Forecast wind at 10 m, **km/h**, mean of 3 cities each |
+| `temp_west`, `temp_east` | Forecast temperature, °C, the same cities |
+| `sun_north`, `sun_south` | Forecast global horizontal irradiance, W/m², mean of 5 and of 2 points |
+| `price_de` | German day-ahead price, EUR/MWh. This and the next four only before `t0` |
+| `load_nl`, `load_de` | ENTSO-E's load forecast, MW |
+| `wind_power_nl`, `wind_power_de` | ENTSO-E's wind power forecast, MW |
+
+All as known at `tau`. The points of each mean: `MEANS` in `scripts/exp052_factorial.py`. A mean is empty when one of its points is.
+
+Metadata: `schema_version`, `experiment` (`EXP-054`), `columns`, `interval`, `t0`, `tau`, `made_at`, `models`, `cqr`, `inputs_sha256` (of EXP-047's inputs file), `weather_hours` (per mean) and `input_warnings` as above; `newest_file` is the newest EDH file used per feed, and `context_hours` counts the hours before `t0` with a value, per added series (1,343 is complete).
+
 ## Common layout
 
 To the common long layout, one row per forecast value (Hubverse, ADR-011): `scripts/archive_to_hubverse.py`.

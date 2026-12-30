@@ -11,3 +11,5 @@ EXP-051 was drafted on 2026-12-29 and approved by the engineer that day, without
 EXP-050 was drafted on 2026-12-29 and approved by the engineer that day, without an outside review of its Method.
 
 EXP-052 and EXP-053 were drafted on 2026-12-30 and approved by the engineer that day, without an outside review of their Methods. An earlier draft of EXP-052 that day tested regional weather only; the engineer asked for the other EDH inputs, more nights and a designed experiment.
+
+EXP-054 was drafted on 2026-12-30, and approved by the engineer that day. Its Method was reviewed by a fresh Claude subagent, whose findings are worked in.
