@@ -4,7 +4,15 @@ Dated investigation log tracking Augur's ML forecasting model performance, diagn
 
 ---
 
-## 2026-12-29 (latest) — Nightly steps leave without Python's shutdown
+## 2026-12-30 (latest) — EXP-050 replay: Chronos-2 with weather beats LEAR, the published baseline
+
+- **Result**, exploratory, on 81 of EXP-047's 83 vintages: `C_all` has MAE 39.1 EUR/MWh over three days, LEAR with weather (`E_wx`) 46.5, Chronos-Bolt 51.6, LEAR on prices only (`E_px`) 55.1. `C_all` is 16% below `E_wx`, and 15% to 17% below it on each day (DM p 0.012 and 0.020).
+- **LEAR forecasts too low**: bias −16 with weather and −25 without. The monthly mean price rose from 75 to 233 EUR/MWh between August 2025 and November 2026, and the bias grows with the training window: −13 at 56 days, −41 at 728 (`E_px`, every fifth vintage). So the replay says little about LEAR in a steady market. In December (8 vintages) `E_wx` equals `C_all`.
+- **Weather helps LEAR too**: `E_wx` is 16% below `E_px`. Its 10% gain over Chronos-Bolt doesn't pass the test (p 0.21).
+- **Settings stay as pinned**, and the live arms start whatever this shows. The nightly step isn't built; one night takes 25 s on one core.
+- **Correction to the addendum**: it says 5 replay vintages lack complete weather. It's 2. The other 3 miss only the doubled hour of 2026-10-25, which the Method averages.
+
+## 2026-12-29 — Nightly steps leave without Python's shutdown
 
 - **Change**: every nightly step and the smoke gate end through `ml/step_exit.py`, because a finished step could hang while Python shut down. Every step now has a time limit; together they fit the 90 minutes reserved for the run. `consolidate` replaces the parquet in one move, so a killed run leaves the old one whole.
 - **No effect on forecasts**: on sadalsuud old and new code gave identical forecasts, score logs, state and parquet, timestamps aside. `update_c2` went from 14 of 150 runs over 12 s to none.

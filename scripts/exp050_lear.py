@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """EXP-050 Steps 1 and 2: the check against published forecasts, and the Dutch replay.
 
-Pre-committed in docs/experiment-backlog.md on 2026-12-29, with an addendum of
+Pre-committed in docs/archive/experiment-backlog-run.md on 2026-12-29, with an addendum of
 2026-12-30 (both pinned in scripts/audit_registry.py).
 
     check   Lago et al.'s settings (price lags 1, 2, 3, 7 days; both exogenous

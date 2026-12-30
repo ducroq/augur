@@ -1,6 +1,6 @@
 """EXP-050's two LEAR arms: the inputs, windows and leads around `lear.py`.
 
-Pre-commitment: `docs/experiment-backlog.md`, EXP-050 and its addendum of
+Pre-commitment: `docs/archive/experiment-backlog-run.md`, EXP-050 and its addendum of
 2026-12-30. It wins over this file. The replay (`scripts/exp050_lear.py`) and the
 nightly step share this code, so the two can't drift apart.
 

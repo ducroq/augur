@@ -2,7 +2,7 @@
 
 **Generated file — do not edit.** Rendered from `experiments/registry.jsonl` by `scripts/render_results.py`. Decision state is in `experiment-results.md`. Grep this file by id.
 
-Registry state: **44 entries**, rendered at `d658c1d`.
+Registry state: **45 entries**, rendered at `fbe746e`.
 
 ## Summary
 
@@ -51,6 +51,7 @@ Registry state: **44 entries**, rendered at `d658c1d`.
 | EXP-044 | 2026-12-12 | rejected | — | Weather-chosen neighbour days rank cheap hours 27% worse than the shipped rule's five most recent (k6 5.69 vs 4.47, every block, DM p 0.96), on honest known-at-t0 forecasts and on overwritten ones alike |
 | EXP-047 | 2026-12-27 | **kept** | — | Stage 1: Chronos-2 with as-of weather and the calendar cuts three-day MAE by 24% against Chronos-Bolt (38.9 vs 51.2), most on day 3 (31%), and the gain comes from the weather |
 | EXP-049 | 2026-12-27 | parked | — | Shifting the profile rule to the last known price, fading over a day, cuts first-day MAE by 22% (54.7 to 42.9) but ranks its cheap hours slightly worse (k6 6.32 vs 6.12), so it is parked |
+| EXP-050 | 2026-12-30 | **kept** | — | Offline replay: Chronos-2 with weather has 16% lower three-day MAE than LEAR with the same weather (39.1 vs 46.5), the standard published baseline; LEAR forecasts too low while prices rise |
 | EXP-051 | 2026-12-29 | **kept** | — | Offline replay: Chronos-3-small has 4% lower three-day MAE than Chronos-2 on the same weather inputs (37.4 vs 38.9), not significant, and 27% lower than Chronos-Bolt; the live arm may start |
 
 ## EXP-001 — Initial ARF warmup baseline (pre-backfill)
@@ -1803,6 +1804,50 @@ Registry state: **44 entries**, rendered at `d658c1d`.
 **Artifacts.** `ml/shadow/exp049_fading_shift/summary.json` · `ml/shadow/exp049_fading_shift/blocks.csv` · `scripts/exp049_fading_shift.py` · `scripts/exp049_discovery.py`
 
 **Commits.** `1cb920b`
+
+---
+
+## EXP-050 — Offline replay: Chronos-2 with weather has 16% lower three-day MAE than LEAR with the same weather (39.1 vs 46.5), the standard published baseline; LEAR forecasts too low while prices rise
+
+****kept**** · 2026-12-30 · model: LEAR (LASSO per target hour and lead, AIC penalty, median/MAD-asinh prices), mean over windows
+
+**Hypothesis.** Pre-committed 2026-12-29 (pin ff1f802), addendum 2026-12-30 on the price source and missing hours. Step 2, exploratory: E_px and E_wx once on EXP-047's already read window. It confirms nothing and changes no setting; the live read at 90 vintages is the confirmatory test.
+
+**Outcome.** The live arms start whatever the replay shows (pre-committed). None of the three alternatives fires: E_wx's MAE is above C_all's pooled and in every block, and its 10% gain over Chronos-Bolt does not pass the test (p 0.21, 0.22).
+
+<details><summary>All recorded metrics (21)</summary>
+
+| metric | value |
+|---|---|
+| `n_vintages` | 81 |
+| `mae_E_wx` | 46.458 |
+| `mae_by_block_E_wx` | [39.159, 48.935, 51.281] |
+| `bias_E_wx` | -16.245 |
+| `mae_E_px` | 55.065 |
+| `mae_by_block_E_px` | [42.666, 57.574, 64.956] |
+| `bias_E_px` | -25.484 |
+| `mae_C_all` | 39.141 |
+| `mae_by_block_C_all` | [32.457, 41.181, 43.785] |
+| `bias_C_all` | -5.991 |
+| `mae_B` | 51.633 |
+| `mae_by_block_B` | [37.201, 54.318, 63.381] |
+| `bias_B` | 2.972 |
+| `ratio_C_all_vs_E_wx` | 0.8425 |
+| `ratio_C_all_vs_E_wx_by_block` | [0.8289, 0.8415, 0.8538] |
+| `ratio_C_all_vs_E_px` | 0.7108 |
+| `ratio_C_all_vs_E_px_by_block` | [0.7607, 0.7153, 0.6741] |
+| `dm_C_all_vs_E_wx_p_lag5_lag14` | [0.012485057167706723, 0.01969054693950751] |
+| `dm_C_all_vs_E_px_p_lag5_lag14` | [0.0002732439309722949, 0.002514473783776983] |
+| `dm_E_wx_vs_B_p_lag5_lag14` | [0.2101221868283561, 0.2193560561601895] |
+| `dm_E_wx_vs_E_px_p_lag5_lag14` | [9.525180058200696e-05, 0.0006449476828211563] |
+
+</details>
+
+**Caveats.** Not evidence on fresh data. 81 of 83 vintages: two lack part of the solar forecast. On every 5th vintage the bias grows with the training window (E_px: -13 EUR/MWh at 56 days, -41 at 728), while monthly mean prices rose from 75 (2025-08) to 233 (2026-11). In December (8 vintages) E_wx equals C_all. Forecasts: ~/lab/augur/shadow/exp050_lear/. The live read gets its own registry row.
+
+**Artifacts.** `ml/shadow/exp050_lear/replay.json` · `ml/shadow/exp050_lear/check.json` · `scripts/exp050_lear.py` · `ml/shadow/lear_arms.py`
+
+**Commits.** `fbe746e`
 
 ---
 
