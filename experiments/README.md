@@ -53,6 +53,8 @@ wc -l experiments/registry.jsonl
 
 ## How to add a new entry
 
+0. Before the row: `scripts/data_manifest.py --add` for new data in `lab/`, the experiment's JSON files in `NUMBER_SOURCES` (`scripts/audit_registry.py`), `data_sha256` in its summary, and its nights in `docs/paper-logging-fmea.md`. The audit fails without the second and third.
+
 1. Pick the next `EXP-NNN` (`tail -1 registry.jsonl | python -c "import json,sys; print(json.loads(sys.stdin.read())['id'])"`).
 2. Append one line. Use `python -m json.tool --no-ensure-ascii < entry.json` to validate before
    appending. Or write the object inline with `python -c "import json; print(json.dumps({...}))" >> registry.jsonl`.

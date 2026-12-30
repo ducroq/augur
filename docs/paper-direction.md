@@ -19,6 +19,8 @@ Before any claim of novelty, repeat the literature search.
 
 ## What to keep in order from now on
 
+What can go wrong with the record, scored, with open actions: `docs/paper-logging-fmea.md`.
+
 | Need | State |
 |---|---|
 | Every forecast stored before its prices are known | Done: nightly commits hold the forecast files |

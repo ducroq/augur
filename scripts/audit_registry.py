@@ -6,7 +6,7 @@ computed by throwaway inline analyses, so nobody could regenerate or check them
 — the same class of failure as leaving results in /tmp. This script makes the
 check repeatable instead of a one-off claim.
 
-Six checks:
+Seven checks:
 
   1. SCHEMA      every required field present, `decision` from the allowed set,
                  `data_window` has its four keys, `commits` non-empty.
@@ -32,6 +32,10 @@ Six checks:
                  commit where it first appeared, or the version in force where
                  an early edit is recorded beside the pin. An unpinned Method in
                  either file warns. The swap criteria live there.
+  7 PROVENANCE   every commit a row cites is on HEAD, a tag or a remote branch,
+                 directly or through REBASED_COMMITS. From EXP-054 on, a row
+                 must cite a commit and a JSON artifact with `data_sha256`, and be in
+                 NUMBER_SOURCES, so that check 4 covers it.
 
 Exit code is non-zero if any check fails, so it can gate `/curate` or CI.
 
@@ -131,6 +135,23 @@ NUMBER_SOURCES = {
     "EXP-047": ["ml/shadow/exp047_chronos2_weather/summary.json",
                 "ml/shadow/exp047_chronos2_weather/holidays.json"],
     "EXP-049": ["ml/shadow/exp049_fading_shift/summary.json"],
+    "EXP-038": ["ml/shadow/exp038_fm_early/summary.json",
+                "ml/shadow/exp038_fm_early/contexts_meta.json",
+                "ml/shadow/exp038_fm_early/fm_predict_meta.json",
+                "ml/shadow/exp038_incumbents/summary.json"],
+    "EXP-039": ["ml/shadow/exp039_stage2_feasibility/summary.json"],
+    "EXP-041": ["ml/shadow/exp041_fm_vs_profile/summary.json"],
+    "EXP-043": ["ml/shadow/exp043_calendar_shape_level/summary.json",
+                "ml/shadow/exp043_calendar_shape_level/posthoc_two_arm.json"],
+    "EXP-044": ["ml/shadow/exp044_weather_analogs/summary.json",
+                "ml/shadow/exp044_step0/summary.json"],
+    "EXP-050": ["ml/shadow/exp050_lear/replay.json",
+                "ml/shadow/exp050_lear/check.json"],
+    "EXP-051": ["ml/shadow/exp051_chronos3/summary.json",
+                "ml/shadow/exp051_chronos3/harness.json"],
+    "EXP-052": ["ml/shadow/exp052_factorial/summary.json",
+                "ml/shadow/exp052_factorial/harness.json"],
+    "EXP-053": ["ml/shadow/exp053_confirm/summary.json"],
 }
 # Values that are arithmetic on artifact-backed numbers rather than stored ones.
 # Each must state HOW it is derived, so the claim is checkable by a reader.
@@ -154,6 +175,12 @@ def flatten(o, acc):
     return acc
 
 
+def metric_numbers(entry):
+    """(name, number) for every metric, the items of a list included."""
+    return [(k, x) for k, v in entry["metrics"].items() for x in (v if isinstance(v, list) else [v])
+            if isinstance(x, (int, float)) and not isinstance(x, bool)]
+
+
 def traceable(v, pool):
     for p in pool:
         if v == p or (p != 0 and abs(v - p) <= abs(p) * 0.005 + 1e-9):
@@ -163,6 +190,35 @@ def traceable(v, pool):
             if abs(v - r) < 1e-9:
                 return True
     return False
+
+
+# Commits that rows cite but that were rebased before they were pushed. Same patch
+# (`git patch-id --stable`, 2026-12-30); the registry is append-only, so the map is here.
+REBASED_COMMITS = {"911be75": "041c28f", "5260c2f": "cfbf7be", "6e51032": "5550d26", "f60773c": "078e561"}
+PROVENANCE_SINCE = "EXP-054"
+
+
+def check_provenance(entries, published, fails):
+    """`published`: full hashes of the commits that others can find."""
+    for e in entries:
+        for c in e.get("commits", []):
+            c = REBASED_COMMITS.get(c[:7], c)
+            if not any(h.startswith(c) for h in published):
+                fails.append(f"{e['id']}: commit {c} is on no pushed branch or tag")
+        if e["id"] < PROVENANCE_SINCE:
+            continue
+        if e["id"] not in NUMBER_SOURCES:
+            fails.append(f"{e['id']}: not in NUMBER_SOURCES, so its numbers aren't checked")
+        if not e.get("commits"):
+            fails.append(f"{e['id']}: no commit")
+        if not any(a.endswith(".json") and os.path.exists(a) and "data_sha256" in open(a).read()
+                   for a in e.get("artifacts", [])):
+            fails.append(f"{e['id']}: no JSON artifact with data_sha256")
+
+
+def published_commits():
+    out = subprocess.run(["git", "rev-list", "HEAD", "--remotes", "--tags"], capture_output=True, text=True, check=True)
+    return set(out.stdout.split())
 
 
 def _section_key(head):
@@ -482,9 +538,7 @@ def main() -> int:
                 flatten(json.load(open(s)), pool)
             else:
                 fails.append(f"{e['id']}: declared number source missing: {s}")
-        for k, v in e["metrics"].items():
-            if isinstance(v, bool) or not isinstance(v, (int, float)):
-                continue
+        for k, v in metric_numbers(e):
             if traceable(float(v), pool) or (e["id"], k) in DERIVED_OK:
                 continue
             untraceable.append(f"{e['id']}: metric '{k}' = {v} not traceable to any artifact")
@@ -494,10 +548,11 @@ def main() -> int:
     n_fails = len(fails)
     check_hypothesis_methods(fails, warns)
     hyp_ok = len(fails) == n_fails
+    n_fails = len(fails)
+    check_provenance(scope, published_commits(), fails)
+    prov_ok = len(fails) == n_fails
 
-    n_nums = sum(len([1 for k, v in e["metrics"].items()
-                      if isinstance(v, (int, float)) and not isinstance(v, bool)])
-                 for e in scope if e["id"] in NUMBER_SOURCES)
+    n_nums = sum(len(metric_numbers(e)) for e in scope if e["id"] in NUMBER_SOURCES)
     print(f"audited {len(scope)} of {len(entries)} entries"
           + (f" (>= {args.since})" if args.since else ""))
     print(f"  1 schema       {len(scope)} entries, {len(REQUIRED)} required fields")
@@ -509,6 +564,7 @@ def main() -> int:
           f"{len(DERIVED_OK)} whitelisted as documented derivations")
     print(f"  5 precommit    Method bodies identical to {PRECOMMIT_REV}: {precommit_ok}")
     print(f"  6 hypothesis   {len(HYPOTHESIS_PINS)} pinned hypothesis-log Methods unchanged: {hyp_ok}")
+    print(f"  7 provenance   cited commits findable, data checksums from {PROVENANCE_SINCE}: {prov_ok}")
 
     for w in warns:
         print(f"  WARN  {w}")
