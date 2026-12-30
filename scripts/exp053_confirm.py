@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """EXP-053: EXP-052's candidate, WM, against C_all on 128 spring nights.
 
-Pre-committed in docs/experiment-backlog.md on 2026-12-30, before EXP-052 was run
+Pre-committed in docs/archive/experiment-backlog-run.md on 2026-12-30, before EXP-052 was run
 (pinned in scripts/audit_registry.py). The candidate comes from
 ml/shadow/exp052_factorial/summary.json. Read once: refuses to start if summary.json exists.
 

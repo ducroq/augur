@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """EXP-052: a 2^4 factorial screening of extra inputs for Chronos-2.
 
-Pre-committed in docs/experiment-backlog.md on 2026-12-30 (pinned in
+Pre-committed in docs/archive/experiment-backlog-run.md on 2026-12-30 (pinned in
 scripts/audit_registry.py) before any model was run on these inputs. The Method is
 fixed there; this file executes it. Factors: W regional weather, G gas, M market,
 S system. The arm with all of them off is EXP-047's C_all.

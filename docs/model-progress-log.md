@@ -4,7 +4,16 @@ Dated investigation log tracking Augur's ML forecasting model performance, diagn
 
 ---
 
-## 2026-12-30 (latest) — EXP-050 replay: Chronos-2 with weather beats LEAR, the published baseline
+## 2026-12-30 (latest) — EXP-052 and EXP-053: weather from the whole region lowers Chronos-2's error by 12%
+
+- **Confirmed result (EXP-053)**: on 128 spring nights that played no part in the choice, Chronos-2 with regional weather and market data (`WM`) has MAE 17.1 EUR/MWh over three days, `C_all` 19.4, Chronos-Bolt 25.3. `WM` is 12% below `C_all` (DM p below 0.001), 11% to 13% on each day ahead, and better in every month. The added series taken from a week earlier make `C_all` worse, so their content does the work.
+- **Screening (EXP-052)**: 16 combinations of four input groups on 186 nights, June to December. Main effects on MAE: regional weather −14.2%, market data −1.9%, system data −0.6%, gas −0.1%. Weather and market data pass the rule set in advance. No interaction exceeds 1%. In that period `WM` has MAE 26.6 and `C_all` 31.4.
+- **What the groups are**: weather is 8 means over 28 series in NL, Germany, Belgium, Denmark and the North Sea; market is the German price and the load and wind power forecasts of NL and Germany, known up to about `t0`.
+- **Gas was the wrong guess**: it does not lower the error of the day means either. A possible reason, not tested: recent power prices already carry it.
+- **Spikes stay unsolved**: above 300 EUR/MWh `WM` is still about 100 too low (MAE 111 against 121).
+- **Next**: a live arm for `WM`, in a new entry with its own review and go. The dashboard doesn't change.
+
+## 2026-12-30 — EXP-050 replay: Chronos-2 with weather beats LEAR, the published baseline
 
 - **Result**, exploratory, on 81 of EXP-047's 83 vintages: `C_all` has MAE 39.1 EUR/MWh over three days, LEAR with weather (`E_wx`) 46.5, Chronos-Bolt 51.6, LEAR on prices only (`E_px`) 55.1. `C_all` is 16% below `E_wx`, and 15% to 17% below it on each day (DM p 0.012 and 0.020).
 - **LEAR forecasts too low**: bias −16 with weather and −25 without. The monthly mean price rose from 75 to 233 EUR/MWh between August 2025 and November 2026, and the bias grows with the training window: −13 at 56 days, −41 at 728 (`E_px`, every fifth vintage). So the replay says little about LEAR in a steady market. In December (8 vintages) `E_wx` equals `C_all`.

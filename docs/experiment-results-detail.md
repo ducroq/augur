@@ -2,7 +2,7 @@
 
 **Generated file — do not edit.** Rendered from `experiments/registry.jsonl` by `scripts/render_results.py`. Decision state is in `experiment-results.md`. Grep this file by id.
 
-Registry state: **45 entries**, rendered at `fbe746e`.
+Registry state: **47 entries**, rendered at `93a2342`.
 
 ## Summary
 
@@ -53,6 +53,8 @@ Registry state: **45 entries**, rendered at `fbe746e`.
 | EXP-049 | 2026-12-27 | parked | — | Shifting the profile rule to the last known price, fading over a day, cuts first-day MAE by 22% (54.7 to 42.9) but ranks its cheap hours slightly worse (k6 6.32 vs 6.12), so it is parked |
 | EXP-050 | 2026-12-30 | **kept** | — | Offline replay: Chronos-2 with weather has 16% lower three-day MAE than LEAR with the same weather (39.1 vs 46.5), the standard published baseline; LEAR forecasts too low while prices rise |
 | EXP-051 | 2026-12-29 | **kept** | — | Offline replay: Chronos-3-small has 4% lower three-day MAE than Chronos-2 on the same weather inputs (37.4 vs 38.9), not significant, and 27% lower than Chronos-Bolt; the live arm may start |
+| EXP-052 | 2026-12-30 | **kept** | — | Factorial screening of extra inputs for Chronos-2: weather from the whole region lowers MAE by 14%, market data by 2%; gas and system data do nothing measurable |
+| EXP-053 | 2026-12-30 | **kept** | — | Confirmed on 128 spring nights: Chronos-2 with regional weather and market data has 12% lower three-day MAE than with one weather point per variable (17.1 vs 19.4), and 32% lower than Chronos-Bolt |
 
 ## EXP-001 — Initial ARF warmup baseline (pre-backfill)
 
@@ -1891,5 +1893,83 @@ Registry state: **45 entries**, rendered at `fbe746e`.
 **Artifacts.** `ml/shadow/exp051_chronos3/summary.json` · `ml/shadow/exp051_chronos3/harness.json` · `scripts/exp051_chronos3_replay.py`
 
 **Commits.** `d658c1d`
+
+---
+
+## EXP-052 — Factorial screening of extra inputs for Chronos-2: weather from the whole region lowers MAE by 14%, market data by 2%; gas and system data do nothing measurable
+
+****kept**** · 2026-12-30 · model: amazon/chronos-2 revision 29ec3766, zero-shot
+
+**Hypothesis.** Pre-committed 2026-12-30 (pin in PRECOMMIT_REV_BY_ID). Four groups of inputs on top of C_all, all 16 combinations on 186 nights that were read before. Position: gas and regional weather each lower MAE by at least 1%. It chooses a candidate and confirms nothing.
+
+**Outcome.** W and M pass the pinned rule (at least 1% lower MAE in summer and in autumn); G and S do not. Candidate: WM. The half of the Position about gas is wrong, and Alternative 3 fires: gas does not lower the error of the day means. No interaction is larger than 1%.
+
+<details><summary>All recorded metrics (15)</summary>
+
+| metric | value |
+|---|---|
+| `n_nights` | 186 |
+| `mae_C_all` | 31.372 |
+| `mae_WM` | 26.589 |
+| `mae_W` | 27.057 |
+| `mae_WGMS` | 26.282 |
+| `main_effect_pct_W_summer_autumn_all` | [-16.251, -13.182, -14.217] |
+| `ci95_pct_lag14_W` | [-18.39, -10.04] |
+| `main_effect_pct_G_summer_autumn_all` | [0.665, -0.441, -0.074] |
+| `ci95_pct_lag14_G` | [-0.77, 0.62] |
+| `main_effect_pct_M_summer_autumn_all` | [-1.475, -2.163, -1.934] |
+| `ci95_pct_lag14_M` | [-3.19, -0.68] |
+| `main_effect_pct_S_summer_autumn_all` | [-0.597, -0.572, -0.58] |
+| `ci95_pct_lag14_S` | [-2.6, 1.43] |
+| `level_mae_effect_pct_W_G` | [-19.525, 0.327] |
+| `mae_above_300_C_all_WM` | [120.794, 110.528] |
+
+</details>
+
+**Caveats.** The nights chose the arm, so its gain here (15%) is flattered; EXP-053 has the fair figure. WGMS has the lowest MAE of all 16, 1.2% below WM; under the pinned rule that is recorded, not chosen. S makes hours above 300 EUR/MWh worse (+3.6%). Forecasts: ~/lab/augur/shadow/exp052_factorial/.
+
+**Artifacts.** `ml/shadow/exp052_factorial/summary.json` · `ml/shadow/exp052_factorial/harness.json` · `scripts/exp052_factorial.py` · `scripts/build_asof_wide.py`
+
+**Commits.** `a4ab07c`
+
+---
+
+## EXP-053 — Confirmed on 128 spring nights: Chronos-2 with regional weather and market data has 12% lower three-day MAE than with one weather point per variable (17.1 vs 19.4), and 32% lower than Chronos-Bolt
+
+****kept**** · 2026-12-30 · model: amazon/chronos-2 revision 29ec3766, zero-shot
+
+**Hypothesis.** Pre-committed 2026-12-30, before EXP-052 ran (pin in PRECOMMIT_REV_BY_ID). EXP-052's candidate, WM, beats C_all on nights that played no part in the choice.
+
+**Outcome.** G1 and G2 pass, no alternative fires. The same added series from a week earlier make C_all worse, so the gain comes from their content. By the pinned outcome WM gets a live arm, in a new entry with its own review and go.
+
+<details><summary>All recorded metrics (17)</summary>
+
+| metric | value |
+|---|---|
+| `n_nights` | 128 |
+| `ratio_WM_vs_C_all` | 0.8802 |
+| `ratio_WM_vs_C_all_by_day` | [0.8853, 0.8687, 0.8868] |
+| `ratio_WM_vs_B` | 0.6752 |
+| `mae_WM` | 17.057 |
+| `mae_by_day_WM` | [15.346, 17.075, 18.749] |
+| `mae_C_all` | 19.377 |
+| `mae_by_day_C_all` | [17.334, 19.655, 21.143] |
+| `mae_B` | 25.261 |
+| `mae_by_day_B` | [21.514, 26.586, 27.683] |
+| `mae_X_placebo` | 20.601 |
+| `mae_by_day_X_placebo` | [18.235, 21.144, 22.424] |
+| `dm_X_vs_C_all_p_lag5_lag14` | [2.9220130106397426e-09, 9.085031967999837e-08] |
+| `dm_X_vs_X_placebo_p_lag5_lag14` | [7.991573435066918e-14, 3.539613113656329e-13] |
+| `dm_X_vs_B_p_lag5_lag14` | [4.511365677878686e-12, 8.662347336935399e-10] |
+| `quantile_score_WM_C_all` | [5.802, 6.606] |
+| `coverage_lower_upper_WM` | [0.862, 0.867] |
+
+</details>
+
+**Caveats.** WM is better in each of the six months. Spring was cheap and calm: on the few hours above 300 EUR/MWh every arm is about 165 to 171 too low, so this says nothing good about price spikes. W and M were not separated here. Offline; only a live read counts for the dashboard. Forecasts: ~/lab/augur/shadow/exp053_confirm/.
+
+**Artifacts.** `ml/shadow/exp053_confirm/summary.json` · `scripts/exp053_confirm.py`
+
+**Commits.** `29ee588`
 
 ---
