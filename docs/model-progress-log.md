@@ -4,9 +4,9 @@ Dated investigation log tracking Augur's ML forecasting model performance, diagn
 
 ---
 
-## 2026-12-30 — EXP-054 drafted and its nightly step built, not live
+## 2026-12-30 — EXP-054: regional weather and market data join the nightly job
 
-- **New step** `ml/shadow/update_wm.py`: `C_all`'s stored inputs of the night, plus the regional weather and market data of EXP-052. It writes to `ml/shadow/exp054_live/`. It starts on the engineer's go.
+- **New step** `ml/shadow/update_wm.py`: `C_all`'s stored inputs of the night, plus the regional weather and market data of EXP-052. It writes to `ml/shadow/exp054_live/`. Approved and merged on 2026-12-30; first nightly run planned for 2026-12-31. The dashboard doesn't change.
 - **Same inputs as offline.** For three past nights (March, July, December) its tables equal the ones EXP-052 and EXP-053 used, all 140,580 values. A test compares the model input with that of EXP-052's runner.
 - **Cost.** A trial on sadalsuud took 15 seconds and 1.1 GB. It reads only the EDH files of the last 72 days before `tau`.
 - **Time limits.** The nightly limits already filled the 90 minutes that `wait_for_edh.sh` reserves. The Chronos-2 step's limit went from 15 to 10 minutes (a normal run takes under a minute), and the new step got 5.
