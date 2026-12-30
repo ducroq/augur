@@ -1,0 +1,10 @@
+{
+  "revision": "29ec3766d36d6f73f0696f85560a422f50e8498c",
+  "n_hours": 5976,
+  "mean_abs_diff": 0.0,
+  "max_abs_diff": 3.1e-05,
+  "finite": true,
+  "arms_checked": 16,
+  "every_arm_differs": true,
+  "pass": true
+}
