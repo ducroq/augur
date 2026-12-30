@@ -62,6 +62,12 @@ One readable file per `t0`, `<t0>Z.parquet`, written once (EXP-051). Writer: `ml
 
 Metadata: `schema_version`, `experiment` (`EXP-051`), `columns`, `interval`, `t0`, `tau`, `made_at` and `cqr` as above; `models` also names the package version; `inputs_sha256` is the checksum of the inputs file it read. `scripts/vintage_counts.py` skips a night where that file has since been rebuilt.
 
+## LEAR archive: `ml/shadow/exp050_live/`
+
+One readable file per `t0`, `<t0>Z.parquet`, written once (EXP-050). Writer: `ml/shadow/update_lear.py`. Schema version 1. Columns: `timestamp_utc`, `h` (1 to 72), `E_px` (LEAR on prices and calendar) and `E_wx` (plus weather). Point forecasts, no band. An hour whose inputs were incomplete is empty; so is `h` 72 on the three nights before the spring clock change.
+
+Metadata: `schema_version`, `experiment` (`EXP-050`), `columns`, `interval`, `t0`, `tau`, `made_at`, `models` and `weather_newest_file` as above; `weather_days` is the number of training days with complete weather, tonight's three forecast days counted as one; `older_prices_sha256` is the checksum of the SMARD price file. The inputs aren't stored: they are rebuilt from EDH's git history, the prices and that file.
+
 ## Regional arm archive: `ml/shadow/exp054_live/`
 
 Chronos-2 with `C_all`'s inputs plus regional weather and market data (EXP-054). Writer: `ml/shadow/update_wm.py`. Two files per `t0`, written once, schema version 1:

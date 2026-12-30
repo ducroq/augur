@@ -271,7 +271,7 @@ if [ $SHADOW_CONSOLIDATE_RC -eq 0 ] && [ $DEP_PROBE_OK -eq 1 ]; then
         # runs in this one. Not run when that step archived nothing.
         case "$C2_RC" in 0|3|4)
             echo "Running Chronos-3 arm (EXP-051)..."
-            HF_HUB_OFFLINE=1 timeout -k 30 600 "$AUGUR_DIR/local/venv-chronos3/bin/python" -m ml.shadow.update_c3
+            HF_HUB_OFFLINE=1 timeout -k 30 300 "$AUGUR_DIR/local/venv-chronos3/bin/python" -m ml.shadow.update_c3
             C3_RC=$?
             if [ $C3_RC -ne 0 ]; then
                 echo "WARN: Chronos-3 arm exit $C3_RC — continuing"
@@ -285,6 +285,14 @@ if [ $SHADOW_CONSOLIDATE_RC -eq 0 ] && [ $DEP_PROBE_OK -eq 1 ]; then
                 echo "WARN: regional arm exit $WM_RC — continuing"
             fi ;;
         esac
+        # EXP-050: LEAR, the published baseline. It needs only t0, so it runs also
+        # when the Chronos-2 step failed. Exit 3 = archived, with hours missing.
+        echo "Running LEAR arms (EXP-050)..."
+        OMP_NUM_THREADS=1 timeout -k 30 300 python -m ml.shadow.update_lear --data-dir $DATAHUB_DIR/data
+        LEAR_RC=$?
+        if [ $LEAR_RC -ne 0 ]; then
+            echo "WARN: LEAR arms exit $LEAR_RC — continuing"
+        fi
     else
         echo "WARN: shadow update failed (rc=$SHADOW_UPDATE_RC) — dashboard forecast will be stale"
     fi
@@ -586,6 +594,10 @@ for WM_FILE in ml/shadow/exp054_live/*Z.parquet ml/shadow/exp054_live/*.enc; do
     [ -f "$WM_FILE" ] && git add "$WM_FILE"
 done
 
+for LEAR_FILE in ml/shadow/exp050_live/*Z.parquet; do
+    [ -f "$LEAR_FILE" ] && git add "$LEAR_FILE"
+done
+
 # Compose status string from per-step return codes — replaces the
 # hardcoded status message that hid the May 1-7 silent failures. "skip" indicates the step was gated off by an earlier failure.
 SHADOW_STATUS="shadow rc=${SHADOW_UPDATE_RC:-skip}/eval rc=${SHADOW_EVAL_RC:-skip}"
@@ -672,6 +684,15 @@ case "${C2_RC:-skipped}" in
             *) WM_MARKER=" [ALARM: regional arm failed exit ${WM_RC:-skipped}]" ;;
         esac ;;
 esac
+# EXP-050. A skipped step is an alarm too, after a good shadow run.
+LEAR_MARKER=""
+if [ "${SHADOW_UPDATE_RC:-1}" -eq 0 ]; then
+    case "${LEAR_RC:-skipped}" in
+        0) : ;;
+        3) LEAR_MARKER=" [ALARM: LEAR forecast incomplete]" ;;
+        *) LEAR_MARKER=" [ALARM: LEAR arms failed exit ${LEAR_RC:-skipped}]" ;;
+    esac
+fi
 SMOKE_MARKER=""
 [ "${SMOKE_OK:-1}" = "0" ] && SMOKE_MARKER=" [ALARM: smoke tests failed]"
 
@@ -694,7 +715,7 @@ fi
 if git diff --cached --quiet; then
     echo "No artifact changes; committing the run's status anyway"
 fi
-git commit --allow-empty -m "Daily update $(date -u '+%Y-%m-%d') — ${SHADOW_STATUS}${STALE_MARKER}${DEP_MARKER}${SMOKE_MARKER}${REGRET_MARKER}${PROFILE_MARKER}${FM_MARKER}${C2_MARKER}${C3_MARKER}${WM_MARKER}${SURCHARGE_MARKER}${EVAL_STALE_MARKER}${NAIVE_MARKER}${T0_MARKER}${EDH_MARKER}"
+git commit --allow-empty -m "Daily update $(date -u '+%Y-%m-%d') — ${SHADOW_STATUS}${STALE_MARKER}${DEP_MARKER}${SMOKE_MARKER}${REGRET_MARKER}${PROFILE_MARKER}${FM_MARKER}${C2_MARKER}${C3_MARKER}${WM_MARKER}${LEAR_MARKER}${SURCHARGE_MARKER}${EVAL_STALE_MARKER}${NAIVE_MARKER}${T0_MARKER}${EDH_MARKER}"
 git push
 
 echo "Done!"

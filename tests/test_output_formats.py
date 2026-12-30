@@ -8,6 +8,7 @@ import pytest
 
 from ml.shadow import update_c2 as c2
 from ml.shadow import update_c3 as c3
+from ml.shadow import update_lear
 from ml.shadow import update_wm as wm
 
 REPO = Path(__file__).resolve().parents[1]
@@ -27,6 +28,10 @@ def test_archive_columns_and_attrs():
 
 def test_chronos3_columns():
     assert not undocumented(c3.COLUMNS)
+
+
+def test_lear_columns():
+    assert not undocumented(update_lear.COLUMNS)
 
 
 def test_regional_arm_columns():

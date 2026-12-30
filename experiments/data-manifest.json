@@ -615,6 +615,42 @@
   "bytes": 265096,
   "sha256": "022dba545d35dfc1664f13aea23a81e2f30d115367d9431150992680550f79c8"
  },
+ "models/chronos-2/29ec3766d36d6f73f0696f85560a422f50e8498c/config.json": {
+  "bytes": 1067,
+  "sha256": "ef1143bfdc9c0376d9a056eefca46cb4b1ec3d0ffacd541ff56feb40fb708031"
+ },
+ "models/chronos-2/29ec3766d36d6f73f0696f85560a422f50e8498c/model.safetensors": {
+  "bytes": 477930472,
+  "sha256": "ddcda3c7508bf2528087723e98a20707cc04b7f370ae275a9fd88078ddba4f42"
+ },
+ "models/chronos-3-small/970fce788f2d59b637d65c748afc6e6ee580a14c/.gitattributes": {
+  "bytes": 1519,
+  "sha256": "11ad7efa24975ee4b0c3c3a38ed18737f0658a5f75a0a96787b576a78a023361"
+ },
+ "models/chronos-3-small/970fce788f2d59b637d65c748afc6e6ee580a14c/README.md": {
+  "bytes": 8354,
+  "sha256": "f27bfa4d4857c7b8fce37b98ece73057edcc8a1bb05adf232d8b7b17446a1691"
+ },
+ "models/chronos-3-small/970fce788f2d59b637d65c748afc6e6ee580a14c/TRAINING_DATA.md": {
+  "bytes": 15454,
+  "sha256": "06ce0ffa4f1a46a8833b284e973e201e9dc1537f796ab1bf4699c01ee6b5ce54"
+ },
+ "models/chronos-3-small/970fce788f2d59b637d65c748afc6e6ee580a14c/config.json": {
+  "bytes": 2222,
+  "sha256": "a250272645e33769f07cd73f9c4abd369c95abad4f6dc07f1481bf0f6ea8dd5b"
+ },
+ "models/chronos-3-small/970fce788f2d59b637d65c748afc6e6ee580a14c/model.safetensors": {
+  "bytes": 311325628,
+  "sha256": "db823149c223b1c164acac77a93ad1878589a5ba95d89d74ca56c6f2e97dd6d4"
+ },
+ "models/chronos-bolt-base/5d9f166d69f47aef3401367a7b842e78fe97b121/config.json": {
+  "bytes": 1123,
+  "sha256": "46f7e7e695569f67b06178faa4f236c281392945aa2d1bdf844442e57155530b"
+ },
+ "models/chronos-bolt-base/5d9f166d69f47aef3401367a7b842e78fe97b121/model.safetensors": {
+  "bytes": 821203576,
+  "sha256": "31f875483a3215bc6880a0837ea608a13ce55f88ad90538c3cdd0b29aeb60b36"
+ },
  "shadow/exp018_stage0/predictions.parquet": {
   "bytes": 8964175,
   "sha256": "8aae0d10b40b9d083134507790e7e5fe154e3c0823a57a0fd01ca70b56d8280e"

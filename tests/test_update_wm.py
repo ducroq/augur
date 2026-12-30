@@ -198,7 +198,7 @@ def test_the_step_runs_after_the_chronos2_step_under_a_limit(tmp_path, c2_rc, ru
               'timeout() { echo "limit $1 $2 $3"; shift 3; "$@"; }\n')
     out = run_block(tmp_path, 'case "$C2_RC" in 0|3|4)', "\n        esac", before).stdout
     assert ("arm -m ml.shadow.update_wm --data-dir /edh/data offline=1" in out) is runs
-    assert ("limit -k 30 300" in out) is runs and ("regional arm exit 5" in out) is runs
+    assert (out.count("limit -k 30 300") == 2) is runs and ("regional arm exit 5" in out) is runs
 
 
 def test_both_files_are_staged_and_nothing_else(tmp_path):
