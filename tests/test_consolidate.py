@@ -722,3 +722,24 @@ class TestUnreadableFiles:
             out = self._run(monkeypatch, tmp_path, "260608")
         assert list(pd.read_parquet(out)["price_eur_mwh"]) == [50.0]
         assert any("Failed to parse 260608" in r.message for r in caplog.records)
+
+    def test_a_reader_without_gzip_support_stops_on_a_real_compressed_file(self, monkeypatch, tmp_path):
+        """What a pre-augur#56 reader did with EDH's compressed files, end to end."""
+        import os
+        from utils.secure_data_handler import SecureDataHandler
+
+        class OldReader(SecureDataHandler):
+            def _unpad(self, data):  # the old code decoded the bytes as they came
+                json.loads(super()._unpad(data).decode("utf-8"))
+        keys = os.urandom(32), os.urandom(32)
+        payload = {"metadata": {}, "data": self.INNER}
+        (tmp_path / "260609_180000_energy_price_forecast.json").write_text(
+            SecureDataHandler(*keys).encrypt_and_sign(payload, compress=True))
+        out = tmp_path / "hist.parquet"
+        monkeypatch.setattr(consolidate, "_get_handler", lambda: OldReader(*keys))
+        with pytest.raises(RuntimeError, match="UnicodeDecodeError"):
+            consolidate.consolidate(tmp_path, out)
+        assert not out.exists()
+        monkeypatch.setattr(consolidate, "_get_handler", lambda: SecureDataHandler(*keys))
+        consolidate.consolidate(tmp_path, out)
+        assert list(pd.read_parquet(out)["price_eur_mwh"]) == [50.0]

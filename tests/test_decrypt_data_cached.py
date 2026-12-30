@@ -54,19 +54,37 @@ def test_a_readable_file_replaces_the_cached_one(handler, cached, monkeypatch, c
     assert json.loads(cached.read_text()) == NEW
 
 
-def test_a_downloaded_but_unreadable_file_is_a_failure_despite_the_cache(handler, cached, monkeypatch):
+def test_a_downloaded_but_unreadable_file_raises_despite_the_cache(handler, cached, monkeypatch):
     serve(monkeypatch, unreadable(handler))
-    assert ddc.decrypt_single_file(handler, NAME, force_refresh=True) is False
-    # Nothing old left for the site build, or for a later run without --force.
-    assert not cached.exists()
-    assert ddc.decrypt_single_file(handler, NAME) is False
+    with pytest.raises(ddc.UnreadableFile, match=NAME):
+        ddc.decrypt_single_file(handler, NAME, force_refresh=True)
 
 
-def test_an_unreadable_price_file_fails_the_whole_run(handler, cached, monkeypatch):
+def test_one_unreadable_secondary_feed_stops_the_whole_run(handler, cached, monkeypatch):
     monkeypatch.setenv("ENCRYPTION_KEY_B64", base64.b64encode(handler.encryption_key).decode())
     monkeypatch.setenv("HMAC_KEY_B64", base64.b64encode(handler.hmac_key).decode())
-    serve(monkeypatch, unreadable(handler))
-    assert ddc.fetch_and_decrypt_all_data(force_refresh=True) is False
+    good, bad = handler.encrypt_and_sign(NEW), unreadable(handler)
+    monkeypatch.setattr(ddc, "fetch_with_retry",
+                        lambda url, **kwargs: bad if url.endswith("wind_forecast.json") else good)
+    with pytest.raises(ddc.UnreadableFile, match="wind_forecast.json"):
+        ddc.fetch_and_decrypt_all_data(force_refresh=True)
+
+
+def test_a_garbled_download_falls_back_to_the_cache(handler, cached, monkeypatch):
+    serve(monkeypatch, "abc")  # not base64: cut off on the way
+    assert ddc.decrypt_single_file(handler, NAME, force_refresh=True) is True
+    assert json.loads(cached.read_text()) == OLD
+
+
+def test_a_failed_write_leaves_the_cached_copy_whole(handler, cached, monkeypatch):
+    serve(monkeypatch, handler.encrypt_and_sign(NEW))
+
+    def disk_full(obj, f, **kwargs):
+        f.write('{"da')
+        raise OSError("disk full")
+    monkeypatch.setattr(ddc.json, "dump", disk_full)
+    assert ddc.decrypt_single_file(handler, NAME, force_refresh=True) is True
+    assert json.loads(cached.read_text()) == OLD
 
 
 def test_a_failed_download_still_falls_back_to_the_cache(handler, cached, monkeypatch):
