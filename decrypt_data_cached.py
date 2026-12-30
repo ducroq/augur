@@ -303,7 +303,17 @@ def decrypt_single_file(handler, filename, force_refresh=False):
 
         # Decrypt the data
         logger.info(f"  Decrypting {filename}...")
-        decrypted = handler.decrypt_and_verify(encrypted_data)
+        try:
+            decrypted = handler.decrypt_and_verify(encrypted_data)
+        except cryptography.exceptions.InvalidSignature:
+            raise
+        except Exception as e:
+            # Not a transient error: the file arrived, but this code can't read it.
+            # The cache would hide that and report success on old data, so it goes too.
+            logger.error(f"  ✗ {filename}: downloaded but unreadable: {type(e).__name__}: {e}")
+            for stale in (output_path, metadata_path):
+                Path(stale).unlink(missing_ok=True)
+            return False
 
         # Save decrypted data
         with open(output_path, 'w') as f:
@@ -331,7 +341,7 @@ def decrypt_single_file(handler, filename, force_refresh=False):
     except Exception as e:
         logger.error(f"  ✗ {filename}: {e}")
 
-        # If we have cached data, use it as fallback (only for transient errors)
+        # If we have cached data, use it as fallback (failed download, or the new file could not be saved)
         if os.path.exists(output_path):
             age_hours = get_file_age_hours(output_path)
             logger.warning(f"  Using cached {filename} as fallback (age: {age_hours:.1f}h)")

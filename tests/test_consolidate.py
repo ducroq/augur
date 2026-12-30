@@ -690,3 +690,35 @@ class TestConsolidateEndToEnd:
             self._run(monkeypatch, tmp_path, inner)
         assert any("price provenance" in r.message and "NOT fully ENTSO-E" in r.message
                    for r in caplog.records)
+
+
+class TestUnreadableFiles:
+    """An unreadable newest price file stops the run; an older one is only a warning."""
+
+    INNER = {"entsoe": {"metadata": {"units": "EUR/MWh"},
+                        "data": {"2026-06-09T00:00:00+00:00": 50.0}}}
+
+    def _run(self, monkeypatch, tmp_path, unreadable):
+        for day in ("260608", "260609"):
+            (tmp_path / f"{day}_180000_energy_price_forecast.json").write_text("{}")
+
+        def load(path):
+            if path.name.startswith(unreadable):
+                raise UnicodeDecodeError("utf-8", b"\x1f\x8b", 1, 2, "invalid start byte")
+            return {"data": self.INNER}
+        monkeypatch.setattr(consolidate, "load_json_file", load)
+        out = tmp_path / "hist.parquet"
+        out.write_bytes(b"previous")
+        consolidate.consolidate(tmp_path, out)
+        return out
+
+    def test_newest_unreadable_raises_and_keeps_the_old_output(self, monkeypatch, tmp_path):
+        with pytest.raises(RuntimeError, match="260609_180000_energy_price_forecast.json"):
+            self._run(monkeypatch, tmp_path, "260609")
+        assert (tmp_path / "hist.parquet").read_bytes() == b"previous"
+
+    def test_older_unreadable_is_a_warning(self, monkeypatch, tmp_path, caplog):
+        with caplog.at_level(logging.WARNING):
+            out = self._run(monkeypatch, tmp_path, "260608")
+        assert list(pd.read_parquet(out)["price_eur_mwh"]) == [50.0]
+        assert any("Failed to parse 260608" in r.message for r in caplog.records)
