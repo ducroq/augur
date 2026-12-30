@@ -4,6 +4,12 @@ Dated investigation log tracking Augur's ML forecasting model performance, diagn
 
 ---
 
+## 2026-12-30 — Gas prices don't explain `WM`'s remaining error (exploratory)
+
+- **Question (engineer):** could economic information lower the error further? EXP-052 gave the model the TTF gas price without effect. This checks whether the error still follows it.
+- **Result** (`scripts/gas_residual_check.py`, 306 nights already read): the correlation between `WM`'s mean error per day and the gas price change over 7 or 28 days, or its level against the context, is 0.07 at most. A linear correction fitted on earlier nights makes MAE 0.5% to 1.0% worse.
+- **Not tested:** CO2 (EDH's series was stuck for most of the period), power futures (not collected), and monthly indicators (56 days hold about two values).
+
 ## 2026-12-30 — EXP-050: LEAR joins the nightly job; older weather table checked
 
 - **New step** `ml/shadow/update_lear.py`: `E_px` and `E_wx` on production's `t0`, archived in `ml/shadow/exp050_live/`. It rebuilds the weather of every training day each night. A trial on sadalsuud took 41 seconds and 0.3 GB. Approved and merged on 2026-12-30; first nightly run planned for 2026-12-31. It needs the SMARD price file, now in `local/smard/` there.
