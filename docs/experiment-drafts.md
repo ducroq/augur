@@ -10,68 +10,155 @@ EXP-051 was drafted on 2026-12-29 and approved by the engineer that day, without
 
 EXP-050 was drafted on 2026-12-29 and approved by the engineer that day, without an outside review of its Method.
 
-EXP-052 was drafted on 2026-12-30 and waits for the engineer's approval. No outside review yet.
+EXP-052 and EXP-053 were drafted on 2026-12-30 and wait for the engineer's approval. No outside review yet. An earlier draft of EXP-052 that day tested regional weather only; the engineer asked for the other EDH inputs, more nights and a designed experiment.
 
 ---
 
-## EXP-052 — Weather from the whole region lowers Chronos-2's price error one to three days ahead
+## EXP-052 — Which extra inputs lower Chronos-2's price error: a factorial screening of weather, gas, market and system data
 
-**Drafted 2026-12-30, before any model was run on these inputs.** Offline first, then a live arm beside EXP-047's. The dashboard does not change under this entry, and the running arms stay as they are.
+**Drafted 2026-12-30, before any model was run on these inputs.** Offline, on nights that have been read before. It picks one candidate and proves nothing: EXP-053 tests that candidate on other nights. No live arm and no change to the dashboard under this entry.
 
-**Why.** Chronos-2's weather inputs are one point each: wind at Borssele, sun in Rotterdam, temperature in Arnhem. Dutch prices also depend on wind and sun elsewhere in the Netherlands and in Germany. EDH has collected those places since December 2025.
+**Why.** `C_all` (EXP-047) reads past prices, the calendar and three weather points: wind at Borssele, sun in Rotterdam, temperature in Arnhem. EDH holds much more. Chronos-2 can also read a series that is known only up to now, and no arm has used one yet.
 
 **What is known before writing, so this is part-blind.**
 
-1. On EXP-047's 83 scored vintages `C_all` has MAE 38.9 EUR/MWh. With every 24-hour block's mean corrected it would be 24.8, with every block's shape corrected 33.1. So the price level is the larger part of the error.
-2. Hours above 300 EUR/MWh are 11% of those hours and 29% of the error, with a bias of −87. The day that starts at 2026-12-03 has MAE 303.
-3. Better timed weather hardly matters: `C_late` has 38.4.
-4. Residual load, wind and sun in MW for the own market and Germany gave 5% to 7% on days 1 to 3 in a Swedish project (`docs/sota-2026-12.md`, not checked by us). ENTSO-E's wind forecast in MW reaches about one day ahead in our files, so it cannot serve here.
-5. A coverage count without scoring: on 78 of the 83 vintages all 28 series below are complete for all 72 hours. `C_all`'s own three are complete on 78 to 80. In the development window temperature and land wind miss 22% of the context hours.
+1. On EXP-047's 83 scored vintages `C_all` has MAE 38.9 EUR/MWh. With every 24-hour block's mean corrected it would be 24.8, with every block's shape corrected 33.1. The price level is the larger part of the error.
+2. Hours above 300 EUR/MWh are 11% of those hours and 29% of the error, with a bias of −87.
+3. Over the nights of 2026 the gas price in our files ran from 27 to 104 EUR/MWh.
+4. Gas, load and residual load did not help LightGBM (EXP-018, EXP-020), and gas made it worse. Seven extra inputs, load and wind and solar output among them, did help Chronos-2 on 77 summer vintages (EXP-028), but their values had been overwritten by later forecasts.
+5. Coverage was counted without scoring (table under Data).
 
-**Questions.** (a) Does Chronos-2 predict prices better with weather from the region than with one point per variable? (b) Does it then predict the expensive hours better?
+**Question.** Which of four groups of inputs lowers `C_all`'s error, and do they strengthen or weaken each other?
 
-**Position (provisional).** (a) Yes, by about 5% pooled. (b) Partly: scarcity also depends on gas prices and on power plants that are out of service, and no arm sees those.
+**Position (provisional).** Gas (G) and regional weather (W) each lower the MAE by at least 1%. Market (M) and system (S) add less, because recent prices already contain most of what they say.
 
-**Definitions.** `t0`, `τ`, block, context, calendar inputs, pooled MAE and the test (one-sided p < 0.05 at `hac_lags` 5 and 14) are EXP-047's. Weather is read as known at `τ`.
+### Design
 
-- **The 28 series.** Wind at 80 m at nine points at sea: Borssele, HollandseKust, IJmuidenVer, NorthSeaBE, Gemini, BorkumRiffgrund, HelgolandCluster, HornsRev, DoggerBank. Wind at 10 m and temperature at six points on land: Arnhem, IJmuiden, Brussels, Hamburg, Munich, Esbjerg. Sun at seven points: Rotterdam, Eindhoven, Lelystad, Groningen, Antwerp, Munich, Stuttgart.
-- **`P28`**: `C_all`'s calendar with all 28 series, in place of its three weather inputs.
-- **`P8`**: the calendar with eight plain means of those series:
-  - sea wind south (the first four points) and north (the other five);
-  - land wind, and temperature, each west (Arnhem, IJmuiden, Brussels) and east (Hamburg, Munich, Esbjerg);
-  - sun north (the first five points) and south (Munich, Stuttgart).
-  A mean is missing when one of its points is missing. A missing value stays NaN.
-- **`C_wide` (PRIMARY)**: `P8` or `P28`, chosen in Step 1.
-- **`T_wide`**: Chronos-3-small, EXP-051's revision and environment, on `C_wide`'s inputs. Reported, not gated.
-- **Models**: EXP-047's Chronos-2 revision and EXP-051's Chronos-3 revision, zero-shot. No other input set is tried under this entry.
+A full two-level factorial design: four factors, each off or on, in all 2⁴ = 16 combinations.
+
+| Factor | On means these series are added | Known until |
+|---|---|---|
+| **W** regional weather | 8 means: sea wind south and north, land wind west and east, temperature west and east, sun north and south | 96 hours after `τ` |
+| **G** gas | 1: the TTF price, last close | about two days before `t0` (the last close) |
+| **M** market | 5: German day-ahead price; load forecast NL and Germany; wind power forecast NL and Germany (MW) | about `t0` |
+| **S** system | 13: gas, coal and nuclear output NL; gas and coal output Germany; gas output Belgium; nuclear output and availability France; net flow of NL with Belgium, Germany, Denmark and Great Britain; imbalance price | about two days before `t0` |
+
+- **The arm with everything off is `C_all`**, rerun. Every other arm is `C_all` plus its groups. Arms are named by their letters: `WG` has weather and gas.
+- **Why all 16.** The model is not trained, so a run costs minutes and a fraction of the design would save nothing that matters.
+- **Why a factorial and not one group at a time.** Each factor's effect is averaged over eight pairs of arms that differ in that factor only. It also shows interactions: whether gas helps more, or less, when German weather is there too.
+- **The night is the block**, in the design's sense of the word: all 16 arms forecast the same nights, and every effect is computed within a night first.
+- **What the design does not give.** The forecasts have no random error of their own, so 16 arms are not 16 times the data. The uncertainty comes from the nights.
+
+**Definitions.** `t0`, `τ`, context (56 days, prices as production reads them), calendar inputs and pooled MAE are EXP-047's. A "block" of 24 forecast hours is called a **day** here, to keep it apart from the design's block.
+
+- **W's means.** Sea wind (80 m) south: Borssele, HollandseKust, IJmuidenVer, NorthSeaBE. North: Gemini, BorkumRiffgrund, HelgolandCluster, HornsRev, DoggerBank. Land wind (10 m) and temperature, west: Arnhem, IJmuiden, Brussels. East: Hamburg, Munich, Esbjerg. Sun north: Rotterdam, Eindhoven, Lelystad, Groningen, Antwerp. South: Munich, Stuttgart. A mean is missing when one of its points is.
+- **Only what had arrived.** Every series is read as known at `τ`, from files whose commit in EDH is not later. W has values for the forecast hours. G, M and S are given for the context only, as past-only inputs.
+- **Gas** counts from the Dutch date after its close and keeps its value until the next close. An hour takes the last close dated before its own date.
+- **Missing values** stay NaN. No night is dropped for one.
+- **Left out on purpose.** The flow with Norway (about a quarter of the hours in summer and autumn) and Belgian nuclear output (zero more than half the time, not explained). CO2: stuck on most nights from 2026-03-20 to 2026-12-28. NED's extended forecast: two days of history. City weather for demand, gas storage and gas flows: a next round, if W or G passes.
+- **Model.** Chronos-2 at EXP-047's revision and package version, zero-shot. No other group, series or setting is tried under this entry.
+
+### Nights
+
+`t0` 2026-06-06 to 2026-12-08: 186 nights in two periods, **summer** (to 2026-08-24, 80 nights) and **autumn** (106 nights).
+
+- EXP-047 scored 83 nights of autumn, because a day without ENTSO-E price in our file takes up to three nights with it. Here a missing ENTSO-E hour is scored with the SMARD price, which equals ENTSO-E's within 0.01 EUR/MWh on at least 99.6% of the hours in every shared month (EXP-050's addendum). The context is not filled, so the model reads what production read.
+- These nights have been read before, by EXP-028, 047, 050 and 051. That is why they serve to choose and not to confirm.
+
+### Method
+
+1. **Harness check.** The arm with everything off reproduces EXP-047's stored `C_all` on its 83 vintages within 0.5 EUR/MWh mean absolute difference, and all 16 arms are finite on five nights. No error is printed. A mismatch stops the run until its cause is written down.
+2. **One run** of all 16 arms on the 186 nights.
+3. **Main effect** of a factor: the mean MAE of the eight arms that have it, minus that of the eight that don't, as a percentage of the latter. Computed per period and over all nights.
+4. **Interaction** of two factors: half the difference between the effect of the first with the second on and with the second off. Six pairs. Three-way and four-way terms are reported as one figure, their largest.
+5. **Uncertainty.** Each effect is computed per night first. Its standard error over the nights is the one in `diebold_mariano`, at `hac_lags` 5 and 14. The intervals are reported and decide nothing.
+
+**Selection rule, fixed here.**
+
+- **A factor passes** if its main effect is −1% or lower in summer and in autumn.
+- **The candidate** is the arm with exactly the passing factors on.
+- **Check for interactions.** If switching off one or more of the candidate's factors gives an arm whose MAE over all nights is lower than the candidate's by more than 1%, the best of those arms becomes the candidate.
+- **No factor passes:** no candidate, EXP-053 does not run, and `C_all` stays as it is.
+- An arm that has a non-passing factor and still does best is recorded. It is a reason for a new entry, never the candidate here.
 
 **Alternatives (falsification signals).** Every signal that fires is recorded.
 
-1. **One point is enough.** **Signal:** `C_wide`'s pooled MAE is not below `C_all`'s.
-2. **It helps only on ordinary days.** **Signal:** `C_wide`'s MAE is below `C_all`'s over all hours and not below it on the hours with a price above 300 EUR/MWh.
-3. **More series, not more weather.** **Signal:** in Step 2, `C_wide` is not below `C_wide_placebo`: the same arm with each future value outside `C_all`'s own three points replaced by the one 168 hours earlier.
+1. **`C_all` has what it needs.** **Signal:** no factor passes.
+2. **More inputs, more noise.** **Signal:** `WGMS` has a higher MAE than `C_all`.
+3. **The level is not in the fuel.** **Signal:** G's effect on the error of the day means is not below zero.
+4. **It depends on the season.** **Signal:** a factor's main effect is −1% or lower in one period and above zero in the other.
 
-**Method.**
+**Reported, not gated.** For every arm: MAE and bias per day ahead, per period and for prices above 300 and below 50 EUR/MWh; the error split into day mean and shape; quantile score and raw coverage. Main effects for each of those. All 16 arms are published in the summary, the bad ones too.
 
-- **Step 1, choice of inputs.** `P8` and `P28` run on EXP-047's development window (`t0` 2026-06-06 to 2026-08-21, all vintages with 72 known prices). `P28` becomes `C_wide` if its pooled MAE is more than 1% below `P8`'s, otherwise `P8`. The window lies in summer, so the choice may not hold in winter. It is made once. `C_all` runs there too, for the report.
-- **Step 2, offline replay, exploratory.** `C_wide`, `C_wide_placebo` and `T_wide` run once on EXP-047's 83 scored vintages, against the stored `C_all`, Chronos-Bolt and `T_all`. That window has been read three times, so the replay confirms nothing. The replay reports the gain that 90 vintages can detect with 80% power.
-- **Start rule.** The live arms start if `C_wide`'s pooled MAE is below `C_all`'s. Otherwise the entry ends there.
-- **Step 3, live.** A nightly step after the Chronos arms with its own time limit and alarm, under 10 minutes and under 8 GB. It stores forecasts readable and inputs encrypted (ADR-011), once per `t0`, in `ml/shadow/exp052_live/`. The step has its own review and the engineer's go. Models, inputs and context do not change; a change is a new arm.
-- **Vintage.** One unique `t0` that qualifies for EXP-047 Stage 2, with a finite `C_wide` forecast of 72 hours made before `t0`.
-- **Read once**, at the first 90 qualifying vintages. No interim read of price error decides anything.
-- **G1.** `C_wide`'s pooled MAE is below `C_all`'s, and the test passes.
-- **G2.** For each block, `C_wide`'s MAE is at most 2% above `C_all`'s.
-- **G3, against the dashboard.** `C_wide`'s pooled MAE is at least 5% below Chronos-Bolt's, and the test passes.
-- **Guardrail for the dashboard.** The CQR band's coverage is at most 0.02 worse than Chronos-Bolt's on either side, over vintages with at least 3 calibration days in both arms.
-- **If a test fails while the MAE is lower**, that question is inconclusive, not refuted.
-- **Reported, not gated.** Every arm per block, per month and for prices above 300 and below 50 EUR/MWh: MAE, bias, quantile score, coverage before and after CQR. The error split into block mean and shape, as in point 1. Holidays apart.
+**What can be detected.** EXP-051's replay put the smallest gain that 90 nights can show at 5% to 7%. If the variance is the same, 186 nights show 3.5% to 5%. An effect of 1% to 3% can therefore pass the rule by chance. EXP-053 exists for that reason.
 
-**Data for Steps 1 and 2.** EXP-047's price file. Weather: `~/lab/augur/data/asof/asof_wide_h96_2026-12-08.parquet` (sha256 `a2a4ed70740d9d2cb155098728054bb1ee50e7a28a8523254a9350f7db637ea6`), built by `scripts/build_asof_wide.py`. For Borssele, Rotterdam and Arnhem it equals EXP-047's table.
+**Data.** All in `~/lab/augur/data`, built on 2026-12-30 by `scripts/build_asof_wide.py`; the runner verifies the checksums.
+
+| File | sha256 |
+|---|---|
+| `training_history_2026-12-12.parquet` (prices) and EXP-047's as-of weather | as in EXP-047 |
+| `asof/asof_wide_h96_2026-12-08.parquet` (W) | `a2a4ed70740d9d2cb155098728054bb1ee50e7a28a8523254a9350f7db637ea6` |
+| `asof/asof_market_h96_2026-12-08.parquet` (G, M, S) | `3de6f5aac2fa804e2a67f27a0bf14df013b2b85109ffa6903b6807a5037048d4` |
+| `smard/nl_day_ahead_2026-12-30.parquet` (scoring) | `5cc3de6a2fcf532b0e470f628553d34fc50399c2f8668931dd4383675725b5be` |
+
+Share of the context hours that have a value, averaged over the nights (counted with period limits that differ by up to three nights from the ones above):
+
+| Series | Spring (EXP-053) | Summer | Autumn |
+|---|---|---|---|
+| M: German price, load, wind power | 93–99% | 97–100% | 92–95% |
+| S: plant output NL, Germany, Belgium | 30–31% | 93% | 86% |
+| S: French nuclear | 67% | 75% | 70% |
+| S: flows with Belgium, Germany, Denmark, Great Britain | 92% | 93% | 85–86% |
+| S: imbalance price | 89% | 63% | 86% |
+
+G has a close on 306 of the 315 nights counted. S ends about two days before `t0`, which costs it 3 to 4 points.
+
+**Outcome.** One candidate, or none. A registry row either way.
+
+**Cost.** 2,976 forecasts on situla's CPU. At EXP-047's speed that is about 25 minutes; more inputs per forecast will make it slower (unmeasured).
+
+---
+
+## EXP-053 — The inputs chosen in EXP-052 lower Chronos-2's price error on nights nobody chose them on
+
+**Drafted 2026-12-30, before EXP-052 was run.** Offline, read once. It runs only if EXP-052 gives a candidate. The dashboard does not change under this entry.
+
+**Why.** EXP-052 picks the best of several options on nights that were read before, so its gain is flattered. This entry tests one arm on nights that played no part in the choice.
+
+**What is known before writing.** On these nights EXP-047 made holiday tables for Chronos-Bolt, `C` and `C_all`, for the holidays from 2026-04-03 to 2026-05-25. Nothing else on them has been scored for a Chronos-2 arm. Chronos-2's weights date from 2025-10-30, before the first night.
+
+**Question.** Does the candidate predict prices better than `C_all` on these nights?
+
+**Position (provisional).** Yes, by less than EXP-052 shows.
+
+**Definitions.** EXP-052's.
+
+- **Nights**: `t0` 2026-01-29 to 2026-06-05, 128 nights. Stored weather starts in December 2025 and the context takes 56 days, so there are no earlier ones. On 101 of them the regional weather is complete for all 72 hours.
+- **`X`**: EXP-052's candidate, unchanged. **`C_all`**: the arm with everything off.
+- **`X_placebo`**: `X`, with every added series replaced by its own values from 168 hours earlier. The inputs that `C_all` has stay right.
+- **The test**: EXP-047's, `diebold_mariano` on each night's mean absolute error, one-sided p < 0.05 at `hac_lags` 5 and 14.
+
+**Alternatives (falsification signals).**
+
+1. **Chosen by luck.** **Signal:** `X`'s pooled MAE is not below `C_all`'s.
+2. **Any extra series would do.** **Signal:** `X`'s pooled MAE is not below `X_placebo`'s.
+3. **First day only.** **Signal:** `X`'s MAE is below `C_all`'s on the first day and not on at least one of the other two.
+
+**Method.** One run of the three arms, read once.
+
+- **G1.** `X`'s pooled MAE is below `C_all`'s, and the test passes.
+- **G2.** For each day ahead, `X`'s MAE is at most 2% above `C_all`'s.
+- **If the test fails while the MAE is lower**, the result is inconclusive, not refuted. With 128 nights the smallest gain that shows is about 4% to 6%, on the same assumption as in EXP-052.
+- **Reported, not gated.** As in EXP-052, plus Chronos-Bolt on the same nights.
+
+**Limits, known in advance.**
+
+- Spring was calmer and cheaper than autumn: monthly mean prices of 85 to 108 EUR/MWh from January to May, against 153 to 234 from September to November. This entry says little about price spikes.
+- If the candidate contains S: plant output is stored from 2026-03-27, so most of these nights have little of it. The result then also gets reported for the nights with at least half of the context filled, and only the live arm can settle S.
 
 **Outcome.**
 
-- G1, G2, G3 and the guardrail pass: `C_wide` is the candidate for the dashboard, the engineer's call, in a new ADR.
-- G1 or G2 fails: `C_all` keeps its place, because it needs fewer inputs.
-- `T_wide` has a lower MAE than `C_wide`: a reason for a new entry, no decision here.
+- **G1 and G2 pass, or inconclusive with G2 passed:** the candidate gets a live arm beside EXP-047's, in a new entry with its own gates against `C_all` and Chronos-Bolt, review and go. Only a live read counts for the dashboard.
+- **Alternative 1 or 2 fires, or G2 fails:** no live arm. The factor that led to the candidate is not tried again without a new reason.
 
-**Cost.** Steps 1 and 2 are CPU runs on situla. Step 3 adds one nightly step and one encrypted input file a night.
+**Cost.** 512 forecasts, minutes on situla's CPU.
