@@ -11,6 +11,7 @@ Dated investigation log tracking Augur's ML forecasting model performance, diagn
 - **Cost.** A trial on sadalsuud took 15 seconds and 1.1 GB. It reads only the EDH files of the last 72 days before `tau`.
 - **Time limits.** The nightly limits already filled the 90 minutes that `wait_for_edh.sh` reserves. The Chronos-2 step's limit went from 15 to 10 minutes (a normal run takes under a minute), and the new step got 5.
 - **A failure** costs only this arm's night, and alarms as `[ALARM: regional arm failed exit N]`.
+- **The planning numbers in the entry** (gain per window and per month, detectable gain) come from `scripts/exp054_power.py`.
 
 ## 2026-12-30 (latest) — EXP-052 and EXP-053: weather from the whole region lowers Chronos-2's error by 12%
 
