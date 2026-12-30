@@ -440,6 +440,10 @@ class TestFailedSendAcrossEpisodes:
          ["EXP-047) were NOT archived", "steps below aside"], ["dashboard's forecast, was NOT"]),
         ("rc=0/eval rc=0 [ALARM: Chronos-3 arm failed exit 127]",
          ["EXP-051) was NOT archived", "steps below aside"], ["dashboard's forecast, was NOT", "EXP-047"]),
+        ("rc=0/eval rc=0 [ALARM: regional arm failed exit 124]",
+         ["EXP-054) was NOT archived", "steps below aside"], ["dashboard's forecast, was NOT", "EXP-047"]),
+        ("rc=0/eval rc=0 [ALARM: regional weather incomplete]",
+         ["the output was produced"], ["steps below aside", "EXP-054"]),
         ("rc=0/eval rc=0 [ALARM: t0 jumped 2d]",
          ["the output was produced"], ["steps below aside", "NOT produced", "EXP-047)"]),
     ])

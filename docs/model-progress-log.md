@@ -4,6 +4,14 @@ Dated investigation log tracking Augur's ML forecasting model performance, diagn
 
 ---
 
+## 2026-12-30 — EXP-054 drafted and its nightly step built, not live
+
+- **New step** `ml/shadow/update_wm.py`: `C_all`'s stored inputs of the night, plus the regional weather and market data of EXP-052. It writes to `ml/shadow/exp054_live/`. It starts on the engineer's go.
+- **Same inputs as offline.** For three past nights (March, July, December) its tables equal the ones EXP-052 and EXP-053 used, all 140,580 values. A test compares the model input with that of EXP-052's runner.
+- **Cost.** A trial on sadalsuud took 15 seconds and 1.1 GB. It reads only the EDH files of the last 72 days before `tau`.
+- **Time limits.** The nightly limits already filled the 90 minutes that `wait_for_edh.sh` reserves. The Chronos-2 step's limit went from 15 to 10 minutes (a normal run takes under a minute), and the new step got 5.
+- **A failure** costs only this arm's night, and alarms as `[ALARM: regional arm failed exit N]`.
+
 ## 2026-12-30 (latest) — EXP-052 and EXP-053: weather from the whole region lowers Chronos-2's error by 12%
 
 - **Confirmed result (EXP-053)**: on 128 spring nights that played no part in the choice, Chronos-2 with regional weather and market data (`WM`) has MAE 17.1 EUR/MWh over three days, `C_all` 19.4, Chronos-Bolt 25.3. `WM` is 12% below `C_all` (DM p below 0.001), 11% to 13% on each day ahead, and better in every month. The added series taken from a week earlier make `C_all` worse, so their content does the work.

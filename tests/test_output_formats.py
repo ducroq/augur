@@ -8,6 +8,7 @@ import pytest
 
 from ml.shadow import update_c2 as c2
 from ml.shadow import update_c3 as c3
+from ml.shadow import update_wm as wm
 
 REPO = Path(__file__).resolve().parents[1]
 NAMED = set(re.findall(r"`([^`\s]+)`", (REPO / "docs/output-formats.md").read_text()))
@@ -26,6 +27,10 @@ def test_archive_columns_and_attrs():
 
 def test_chronos3_columns():
     assert not undocumented(c3.COLUMNS)
+
+
+def test_regional_arm_columns():
+    assert not undocumented([*wm.COLUMNS, *wm.INPUTS])
 
 
 @pytest.mark.parametrize("name", ["fm", "profile", "shadow"])
