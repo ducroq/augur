@@ -82,6 +82,9 @@ PRECOMMIT_REV_BY_ID = {
     "EXP-050": "ff1f802",
     # Before any LEAR forecast of a Dutch price; the source change was foreseen in the queue.
     "EXP-050/addendum-2026-12-30": "ea5561e",
+    # Approved by the engineer 2026-12-30, moved unedited from the drafts file.
+    "EXP-052": "33e44c9",
+    "EXP-053": "33e44c9",
 }
 BACKLOG = "docs/experiment-backlog.md"
 # Executed entries retire here, bytes unchanged. It is a location for HEAD and
