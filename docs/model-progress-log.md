@@ -12,6 +12,12 @@ Dated investigation log tracking Augur's ML forecasting model performance, diagn
 - **Settings stay as pinned**, and the live arms start whatever this shows. The nightly step isn't built; one night takes 25 s on one core.
 - **Correction to the addendum**: it says 5 replay vintages lack complete weather. It's 2. The other 3 miss only the doubled hour of 2026-10-25, which the Method averages.
 
+## 2026-12-30 — An unreadable newest price file stops the run
+
+- **Why**: energyDataHub compresses its files from slot 2026-12-30 (energyDataHub#9). In a test on copies, a reader from before augur#56 lost the last day, or every row with the whole archive compressed, and still exited 0. The nightly job was never affected.
+- **Change**: `consolidate` now fails, and keeps the old parquet, when it can't read the newest price file. `decrypt_data_cached.py` no longer falls back to its cache when a downloaded file is unreadable; it removes the cached copy and counts the feed as failed.
+- **Rerunning a commit from before augur#56** needs the current `utils/secure_data_handler.py` copied in.
+
 ## 2026-12-29 — Nightly steps leave without Python's shutdown
 
 - **Change**: every nightly step and the smoke gate end through `ml/step_exit.py`, because a finished step could hang while Python shut down. Every step now has a time limit; together they fit the 90 minutes reserved for the run. `consolidate` replaces the parquet in one move, so a killed run leaves the old one whole.

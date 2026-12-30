@@ -502,8 +502,29 @@ def glob_sorted(data_dir: Path, pattern: str) -> list[Path]:
     return sorted(data_dir.glob(pattern))
 
 
+def _require_readable(path: Path):
+    """Stop when the newest price file can't be read.
+
+    An unreadable file is otherwise a warning, and the dataset just ends earlier:
+    a reader older than EDH's compressed files loses the last day, or every row
+    once the whole archive is compressed, and exits 0 (energyDataHub#9, measured
+    on test copies 2026-12-30). An older damaged file
+    stays a warning.
+    """
+    try:
+        _unwrap_v22_envelope(load_json_file(path))
+    except Exception as e:
+        raise RuntimeError(
+            f"cannot read the newest price file {path.name} ({type(e).__name__}: {e}); "
+            "no dataset written. Is utils/secure_data_handler.py up to date?"
+        ) from e
+
+
 def consolidate(data_dir: Path, output: Path):
-    """Build consolidated training dataset from energyDataHub historical files."""
+    """Build consolidated training dataset from energyDataHub historical files.
+
+    Raises, and leaves an existing output alone, when the newest price file is unreadable.
+    """
     data_dir = Path(data_dir)
     if not data_dir.exists():
         raise FileNotFoundError(f"Data directory not found: {data_dir}")
@@ -521,6 +542,8 @@ def consolidate(data_dir: Path, output: Path):
     }
 
     price_files = glob_sorted(data_dir, "*_energy_price_forecast.json")
+    if price_files:
+        _require_readable(price_files[-1])
     prices, source = _combine_prices(price_files)
     logger.info(f"price_eur_mwh: {len(prices)} data points from {len(price_files)} files")
     all_series = {
