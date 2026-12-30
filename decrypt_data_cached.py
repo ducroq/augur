@@ -13,6 +13,7 @@ import os
 import sys
 import json
 import base64
+import binascii
 import gzip
 import urllib.request
 import time
@@ -51,6 +52,10 @@ DATA_FILES = [
     'ned_production.json',
     'generation_forecast.json',
 ]
+
+
+class UnreadableFile(Exception):
+    """A correctly signed file this code can't read. Stops the run, like a bad signature."""
 
 
 def json_serializer(obj):
@@ -305,19 +310,16 @@ def decrypt_single_file(handler, filename, force_refresh=False):
         logger.info(f"  Decrypting {filename}...")
         try:
             decrypted = handler.decrypt_and_verify(encrypted_data)
-        except cryptography.exceptions.InvalidSignature:
-            raise
+        except (cryptography.exceptions.InvalidSignature, binascii.Error):
+            raise  # tampering, or a garbled download (that one may use the cache)
         except Exception as e:
-            # Not a transient error: the file arrived, but this code can't read it.
-            # The cache would hide that and report success on old data, so it goes too.
-            logger.error(f"  ✗ {filename}: downloaded but unreadable: {type(e).__name__}: {e}")
-            for stale in (output_path, metadata_path):
-                Path(stale).unlink(missing_ok=True)
-            return False
+            # Signed by EDH, but this code can't read it: the cache would hide that.
+            raise UnreadableFile(f"{filename}: {type(e).__name__}: {e}") from e
 
-        # Save decrypted data
-        with open(output_path, 'w') as f:
+        # Save decrypted data, in one move so a failed write leaves the cached copy whole
+        with open(output_path + '.tmp', 'w') as f:
             json.dump(decrypted, f, indent=2, default=json_serializer)
+        os.replace(output_path + '.tmp', output_path)
 
         logger.info(f"  ✓ {filename} ({len(encrypted_data)} bytes)")
 
@@ -338,10 +340,14 @@ def decrypt_single_file(handler, filename, force_refresh=False):
         logger.error(f"  ✗ {filename}: HMAC verification FAILED — possible data tampering")
         raise
 
+    except UnreadableFile as e:
+        logger.error(f"  ✗ downloaded but unreadable: {e}")
+        raise
+
     except Exception as e:
         logger.error(f"  ✗ {filename}: {e}")
 
-        # If we have cached data, use it as fallback (failed download, or the new file could not be saved)
+        # If we have cached data, use it as fallback (failed or garbled download, or a failed write)
         if os.path.exists(output_path):
             age_hours = get_file_age_hours(output_path)
             logger.warning(f"  Using cached {filename} as fallback (age: {age_hours:.1f}h)")

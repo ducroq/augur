@@ -80,7 +80,7 @@ Thinned 2026-11-10. Each row's history and incident dates are in `docs/archive/r
 | Symptom | Likely cause | Fix |
 |---------|-------------|-----|
 | Build fails with a decryption error | Missing or wrong keys | Netlify env vars must match energyDataHub's keys. |
-| Build log says `downloaded but unreadable` | EDH's file format is newer than `utils/secure_data_handler.py`. The cached copy is removed, not used; for the price file the build fails | Update the handler from energyDataHub. |
+| Build log says `downloaded but unreadable` | EDH's file format is newer than `utils/secure_data_handler.py`, or `ENCRYPTION_KEY_B64` is wrong while the HMAC key is right. Any feed stops the build; the site keeps its last deploy | Update the handler from energyDataHub; check the key. |
 | Chart renders but no live data | Energy Zero down, or CORS | Browser console; the client falls back to yesterday. |
 | Times off by an hour in winter | A hardcoded +2h offset | `Intl.DateTimeFormat` with `timeZone: 'Europe/Amsterdam'` (ADR-008). |
 
