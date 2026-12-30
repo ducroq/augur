@@ -15,7 +15,7 @@ Dated investigation log tracking Augur's ML forecasting model performance, diagn
 ## 2026-12-30 — An unreadable newest price file stops the run
 
 - **Why**: energyDataHub compresses its files from slot 2026-12-30 (energyDataHub#9). In a test on copies, a reader from before augur#56 lost the last day, or every row with the whole archive compressed, and still exited 0. The nightly job was never affected.
-- **Change**: `consolidate` now fails, and keeps the old parquet, when it can't read the newest price file. `decrypt_data_cached.py` no longer falls back to its cache when a correctly signed file is unreadable; it stops the build, as a bad signature does. Failed and garbled downloads still use the cache.
+- **Change**: `consolidate` now fails, and keeps the old parquet, when the newest price file is unreadable or holds no wholesale price. `decrypt_data_cached.py` no longer falls back to its cache when a correctly signed file is unreadable; it stops the build, as a bad signature does. Failed and garbled downloads still use the cache.
 - **Rerunning a commit from before augur#56** needs the current `utils/secure_data_handler.py` copied in.
 
 ## 2026-12-29 — Nightly steps leave without Python's shutdown

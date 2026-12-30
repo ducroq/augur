@@ -717,6 +717,22 @@ class TestUnreadableFiles:
             self._run(monkeypatch, tmp_path, "260609")
         assert (tmp_path / "hist.parquet").read_bytes() == b"previous"
 
+    @pytest.mark.parametrize("inner", [{}, {"entsoe": {"data": {}}}, {"energy_zero": {"data": {"2026-06-09T00:00:00+00:00": 0.3}}}])
+    def test_newest_without_wholesale_prices_raises(self, monkeypatch, tmp_path, inner):
+        (tmp_path / "260609_180000_energy_price_forecast.json").write_text("{}")
+        monkeypatch.setattr(consolidate, "load_json_file", lambda _: {"data": inner})
+        out = tmp_path / "hist.parquet"
+        out.write_bytes(b"previous")
+        with pytest.raises(RuntimeError, match="holds no wholesale price"):
+            consolidate.consolidate(tmp_path, out)
+        assert out.read_bytes() == b"previous"
+
+    def test_newest_with_only_a_fallback_source_still_runs(self, monkeypatch, tmp_path):
+        (tmp_path / "260609_180000_energy_price_forecast.json").write_text("{}")
+        monkeypatch.setattr(consolidate, "load_json_file", lambda _: {"data": {"elspot": self.INNER["entsoe"]}})
+        consolidate.consolidate(tmp_path, tmp_path / "hist.parquet")
+        assert len(pd.read_parquet(tmp_path / "hist.parquet")) == 1
+
     def test_older_unreadable_is_a_warning(self, monkeypatch, tmp_path, caplog):
         with caplog.at_level(logging.WARNING):
             out = self._run(monkeypatch, tmp_path, "260608")
