@@ -22,3 +22,10 @@ Residuals of entries archived 2026-11-06, as recorded then and not re-checked: d
 |---|---|---|---|
 | 2026-06-12 | rc=0 is not output quality. Assert on the output artifact at the step that owns it, and ship the assertion with its reader. | **7** — 05-08, 06-06, 06-12, 08-28, 08-31 (×2), 11-07 (24 of 72 h at rc=0), 11-08 (unset rc read as OK). **The promotion did not take.** | `scripts/daily_update.sh` post-run guards; reader: `heartbeat_check.sh` |
 | 2026-11-28 | **A number derived from another component's timing goes stale when that timing moves.** When a job or an upstream changes when it runs, grep for every threshold, hold and grace derived from it. | **4** — 11-28, 12-04, 12-08, 12-10 (the 05:00 move: 4h/8h holds outlast a 1–2h window, the 20h heartbeat went slack; found by review, augur#49) | `tests/test_daily_slot_done.py::test_timer_fires_at_the_guards_slot`; `TestAgeThreshold` |
+
+## Cut 2026-12-30 (both held, and the code enforces them)
+
+| Date | Gotcha | Occurrences | Promoted to |
+|------|--------|-------------|-------------|
+| 2026-07-03 | A demoted/backup component must NEVER abort or gate the production path. When demoting, audit every `set -e`, "must succeed" and import-probe site. | 2, last 2026-07-03 | `scripts/daily_update.sh`: every step under `set +e` with rc in the commit subject; dep-probe is lightgbm/pandas only (ARF itself left the job 2026-12-12) |
+| 2026-08-28 | A data-derived cursor needs an assertion on its rate AND its place: a check on the delta cannot see a constant offset (augur#34). | 1, last 2026-08-28. Took; limit found 2026-09-14 | `ml/shadow/update_shadow.py:classify_t0_advance` + `scripts/daily_update.sh` t0 marker; place is only probed by hand: `scripts/check_gate_lag.sh` compares report timestamps, not `t0` |

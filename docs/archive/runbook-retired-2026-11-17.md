@@ -12,3 +12,9 @@ Moved verbatim from `docs/RUNBOOK.md` to keep the live read surface under its ce
 |---------|-------------|-----|
 | Every marker clean, run ends ~16:35, but the forecast is anchored a day back | Gate lag (augur#34): consuming yesterday's unconsumed publish. Every guard reads green. Should be unreachable since clause (c), 2026-09-14. | `scripts/check_gate_lag.sh` prints CURRENT or LAGGED. If LAGGED, clause (c) is off or broken: check `EDH_STALE_GRACE_HOURS`, and that the gate on the box is the committed one (`ExecStartPre` runs before the pull). |
 | 72h forecast shows only a short stub; `WARNING ENTSO-E data missing` while EDH is healthy | An EDH schema bump; parsers read the old shape. | Audit `ml/data/consolidate.py`, `data-processor.js`, `tab-charts.js` for top-level `data['<source>']` access; add a `data.get('data', data)` shim. `memory/data-formats.md`. |
+
+## Retired 2026-12-30
+
+| Symptom | Likely cause | Fix |
+|---------|-------------|-----|
+| `[ALARM: EDH publish FAILED upstream — repo#N]` | Retired 2026-12-13 (augur#49): the gate's publish-failure probe is gone, so this marker is no longer emitted. It can still appear in commits before that date. | Nothing in Augur; the issue number is the diagnosis. |

@@ -20,12 +20,9 @@ Every move is the whole section, bytes unchanged, made with `scripts/move_backlo
 | EXP-040 TabPFN-2/3 (with its 2026-10-29 addendum) | GPU min–h (unverified) | b650-gpu | Parked file. Not run; license and feasibility checks first |
 | EXP-045 LightGBM ordering blended with the profile | minutes | CPU, situla | Parked file. Pinned, not run; it tests cheap-hour ranking, and the criterion is price error now |
 | EXP-046 hourly wind and sun correction of the profile | minutes | CPU, situla | Parked file. As EXP-045 |
-| EXP-047 Chronos-2 with weather and calendar | minutes to an hour, then nightly | CPU, situla; then sadalsuud | Run file. Pinned. Stage 1 read 2026-12-27, passes. Stage 2 runs nightly from 2026-12-29 (`ml/shadow/update_c2.py`); read once, at 90 vintages |
-| EXP-050 LEAR, the published baseline (with its 2026-12-30 addendum) | 25 s a night on one core | situla; then sadalsuud | Run file. Pinned. Offline replay read 2026-12-30: Chronos-2 16% below LEAR. Runs nightly from 2026-12-31 (`ml/shadow/update_lear.py`); read once, at 90 vintages |
-| EXP-051 Chronos-3-small with the same inputs | CPU, unmeasured; then nightly | situla; then sadalsuud | Run file. Pinned. Offline replay read 2026-12-29: 4% below Chronos-2, inconclusive; the start rule passes. Runs nightly from 2026-12-30 (`ml/shadow/update_c3.py`); read once, at 90 vintages |
-| EXP-052 factorial screening of weather, gas, market and system inputs | 80 min, CPU | situla | Run file. Pinned. Read 2026-12-30: regional weather and market data pass, gas and system data don't |
-| EXP-053 its candidate on 128 spring nights | 20 min, CPU | situla | Run file. Pinned. Read 2026-12-30: confirmed, 12% below `C_all`. Its live arm is EXP-054 |
 | EXP-054 its live arm: Chronos-2 with regional weather and market data | 16 s a night, CPU | sadalsuud | This file. Pinned. Runs nightly from 2026-12-31 (`ml/shadow/update_wm.py`); read once, at 90 vintages |
+
+Running arms with their section in the run file (EXP-047, EXP-050, EXP-051) and their read dates: `docs/hypothesis-log.md`. Finished experiments: `docs/experiment-results.md`.
 
 ---
 

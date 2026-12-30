@@ -1,0 +1,83 @@
+# Model progress log, 2026-12-19 to 2026-12-29
+
+Moved verbatim from `docs/model-progress-log.md` on 2026-12-30.
+
+## 2026-12-29 — Nightly steps leave without Python's shutdown
+
+- **Change**: every nightly step and the smoke gate end through `ml/step_exit.py`, because a finished step could hang while Python shut down. Every step now has a time limit; together they fit the 90 minutes reserved for the run. `consolidate` replaces the parquet in one move, so a killed run leaves the old one whole.
+- **No effect on forecasts**: on sadalsuud old and new code gave identical forecasts, score logs, state and parquet, timestamps aside. `update_c2` went from 14 of 150 runs over 12 s to none.
+
+## 2026-12-29 — EXP-051: Chronos-3 joins the nightly job
+
+- **New step** `ml/shadow/update_c3.py`, after the Chronos-2 arms and on their stored inputs, archived in `ml/shadow/exp051_live/`. First nightly run planned for 2026-12-30. The dashboard doesn't change.
+- **Its own environment**, `local/venv-chronos3`, so the arms of EXP-047 keep the package versions they started with.
+- **What counts as a vintage**: one that counts for EXP-047, with a finite `T_all` made before `t0` from the same inputs file (`scripts/vintage_counts.py`). Fixed before the first night.
+- **A failure** costs only this arm's night, takes at most 10.5 minutes, and alarms as `[ALARM: Chronos-3 arm failed exit N]`.
+
+## 2026-12-29 — EXP-051 replay: Chronos-3-small is a little better than Chronos-2, not proven
+
+- **Result**, exploratory, on EXP-047's 83 vintages with the same inputs: MAE 30.6 / 38.8 / 42.8 EUR/MWh on days 1 / 2 / 3, against Chronos-2's 32.4 / 41.1 / 43.4 and Chronos-Bolt's 37.0 / 53.9 / 62.7. Pooled 4% below Chronos-2 (DM p 0.088 and 0.027, so not passed) and 27% below Chronos-Bolt.
+- **The start rule passes**, so the live arm may start once its nightly step is reviewed and approved.
+- **Power**: 90 live vintages detect a gain over Chronos-2 of 5% to 7%. If the true gain is 4%, the live read will probably be inconclusive on that question.
+- **Environment**: `requirements-chronos3.lock` (`chronos-forecasting` 3.0.0), in `local/venv-chronos3` on situla and sadalsuud. The nightly job's environment is unchanged.
+
+## 2026-12-29 — Weather inputs pinned to one location each (augur#55)
+
+- **Change**: wind is always `Borssele_NL`, solar `Rotterdam_NL`, temperature `Arnhem_NL` (`ml/data/consolidate.py`). Before, the parsers took the first Dutch location in the file, so a failed location was silently replaced by the next one. Now that file is skipped for the column, with a warning in the log, and the hours keep the value of an earlier file.
+- **Effect on history**, measured on all EDH files: temperature 0 hours changed, wind 382 of 9599 (last on 2026-05-20), solar 146 of 9575 (last on 2026-04-26). No hours lost. EXP-047's inputs start later, so its arms and Stage 1 result are unchanged. Offline experiments on older data won't reproduce exactly from a rebuilt parquet.
+
+## 2026-12-28 — EXP-047 Stage 2 joins the nightly job
+
+- **New step** `ml/shadow/update_c2.py`, after Chronos-Bolt: `C` and `C_all` on production's `t0`, archived in `ml/shadow/exp047_live/`. First nightly run planned for 2026-12-29. The dashboard doesn't change.
+- **Feasibility, measured on sadalsuud**: both arms together 23 s and 1.1 GB, against limits of 10 minutes and 8 GB.
+- **Same inputs as Stage 1**: on five past `t0` (2026-09-05 to 11-20) the live code built identical `C_all` inputs, and both arms' medians matched the stored ones within 0.001 EUR/MWh.
+- **What counts as a vintage**: `t0` at 23:00 Amsterdam, forecast made before `t0`, all three arms finite, 72 ENTSO-E prices (`scripts/vintage_counts.py`). Fixed before the first night.
+- **Output format** written down in `docs/output-formats.md`. The archive carries a schema version and is checked before it is saved. It also keeps the night's benchmarks: the profile rule, LightGBM and the last-known-day price.
+- **Public and encrypted**: forecasts are readable; inputs and actual prices are encrypted (ADR-011). An input outside wide limits raises an alarm and the night is still saved.
+- **Alarms** (augur#54): a skipped Chronos-Bolt step now alarms, and the heartbeat says when the dashboard's forecast is missing.
+
+## 2026-12-28 — Three overdue reads done; the cheap-hour experiments are parked
+
+- **Band fix [2026-11-06]: holds, narrowly.** Coverage 0.757 on 28 live vintages (limits 0.75 to 0.85). The upper side stays low, 0.844 against 0.90.
+- **Cheap-hour criterion [2026-10-28]: fails at 28 vintages**, on day 3 only (k6 8.34 against 7.93), within the noise. It no longer decides the dashboard (ADR-010).
+- **EDH on sadalsuud [2026-12-11]: 12 of 14 slots, one short of the bar.** ENTSO-E itself had no prices on both missed nights. The move stands.
+- **EXP-045 and EXP-046 parked unread.** Both test cheap-hour ranking.
+- **Alarm of 12-28 (`t0 jumped 2d`)**: the recovery after EDH's late slot of 12-26. One vintage was lost.
+
+## 2026-12-27 — EXP-047 Stage 1: weather forecasts make Chronos-2 a much better predictor
+
+**Result.** On 83 vintages (t0 2026-08-25..12-08), with weather as known the evening before the run, Chronos-2 with weather and calendar has MAE 32.4 / 41.1 / 43.4 EUR/MWh on days 1 / 2 / 3. Chronos-Bolt has 37.0 / 53.9 / 62.7, the profile rule 55.7 / 62.0 / 64.7. All three gates pass (DM p 0.006 and 0.008 against Chronos-Bolt).
+
+**Where it comes from.** The weather. Chronos-2 without inputs has pooled MAE 48.1, with the calendar alone 48.3, with weather alone 38.6, with both 38.9. Last week's weather makes it worse (55.4). This is the first weather gain here on forecasts as they were known at the time.
+
+**Holidays.** None in the window. On the spring 2026 holidays (not gated) MAE is 24.9 against 33.0.
+
+**Correction.** Chronos-2's weights date from 2025-10-30, not 2026-06-05: that change was a README edit. EXP-028's contamination caveat was stricter than needed.
+
+**Next.** Stage 2 runs `C` and `C_all` nightly, on the engineer's go. Amazon released Chronos-3 on 2026-12-06; it would be a new arm with its own entry.
+
+## 2026-12-27 — EXP-049: a fading shift to the last known price improves the price line, not the cheap hours
+
+**Result.** `S24` adds the profile rule's miss on the last known hour, fading over 24 hours. On t0 2026-08-25..12-08 its MAE is 42.9 / 56.3 / 59.8 EUR/MWh (h1_24 / h25_48 / h49_72) against the rule's 54.7 / 59.3 / 60.5. The first-day gain is 22% (DM p < 0.001 at both lags) and holds in every month. Cheap-hour regret (k6) on h1_24 is 6.32 against 6.12, and equal pooled. G1 and G2 pass, G3 fails: parked, as pre-committed.
+
+**What it leaves open.** `C50`, half the miss as a constant over all 72 hours, was reported and not gated. It cannot change the order of the hours, and its MAE is 44.4 / 55.4 / 60.0. On the discovery window it cost 3-4% on the later days; here it gained there too. The size of the miss follows the price regime, so a new entry should judge it on t0 after 2026-12-08.
+
+**Same day: the engineer made price accuracy the criterion**, in place of cheap-hour regret. `scripts/live_accuracy_compare.py` (descriptive, no gate) scores the live arms on the same 38-39 vintages per block, t0 2026-11-08..12-25. MAE h1_24 / h25_48 / h49_72: profile rule 66.4 / 74.4 / 72.0, `S24` 53.3 / 71.0 / 71.1, LightGBM 51.3 / 66.5 / 70.4, Chronos-Bolt 39.4 / 64.9 / 72.7. Chronos-Bolt against the rule on h1_24: DM p < 0.001, lower on 87% of vintages; on h25_48 p 0.09; on h49_72 no difference.
+
+**The dashboard switched to Chronos-Bolt** (ADR-010), with the profile rule as fallback, chosen in `static/js/modules/forecast-source.js`.
+
+**Not changed.** The nightly job and every pinned Method.
+
+## 2026-12-19 — Price fallback: the best source wins, not the last file (augur#51 item 1)
+
+**What happened.** ENTSO-E published no NL day-ahead prices for delivery day 2026-12-19 (EDH confirmed it with a direct query). Augur filled the day from `epex`, which is the Austrian price: mean 180 EUR/MWh against `elspot`'s 124. It went into LightGBM's target and lags and the FM context. The dashboard's profile rule and all scoring skip fallback hours, so neither was affected.
+
+**What changed.** `ml/data/consolidate.py` ranks `epex` < `elspot` < `entsoe`, within a file and across files (`_combine_prices`). A later file replaces a price only if its source ranks at least as high. Reordering alone was not enough: with a simulated 12-20 file, 12-19 went back to the Austrian price.
+
+**Effect on a full rebuild** (archive plus that simulated file, old code against new): 187 of 10,580 hours change price, none of which had a full ENTSO-E price before. 48 hours (2026-02-15/16 and 03-01/02) move from a fallback to ENTSO-E and become scoreable. Against ENTSO-E's hourly mean, `elspot` has MAE 10.0 and `epex` 26.5 EUR/MWh; `elspot` carries only the first quarter of each hour. LightGBM and FM inputs shift from the 12-20 run on (11-20/21 and 12-19 are in their windows).
+
+**Still open.** EDH fetches `elspot` for the run day only (energydatahub#34), so `epex` can still fill the second day of a slot published before midnight.
+
+**Not changed.** The forecasters, the dashboard's forecast, the gate and every pinned Method.
+
+**Same day, two decisions by the engineer.** The dashboard no longer draws the `epex` trace (augur#23). EXP-045 and EXP-046 are approved and pinned (c932260); neither has run.
