@@ -81,3 +81,16 @@ Every move is the whole section, bytes unchanged, made with `scripts/move_backlo
 - Anything else is recorded as it is. The arms go on.
 
 **Cost.** Code for the model and its check, CPU only. The nightly run is 504 small regressions; the time is unmeasured. A one-time download of prices from Energy-Charts.
+
+---
+
+## Addendum 2026-12-30 to EXP-050 — the price source, and hours the Method leaves open
+
+Written before any LEAR forecast of a Dutch price existed. The section above stays unedited; where the two conflict, this one wins. Gates, alternatives, arms, windows and vintages do not change.
+
+1. **Price source.** energy-charts.info gave no answer on 2026-12-29 and 2026-12-30, from situla or sadalsuud. Older prices come from SMARD instead (Bundesnetzagentur, filter 256, hourly), which Energy-Charts names as its own source. The pinned check passes: within 0.01 EUR/MWh of our ENTSO-E prices on 99.6% of the 716 shared hours of October 2025, and on every hour of the other months up to 2026-12-12. The file is `~/lab/augur/data/smard/nl_day_ahead_2026-12-30.parquet` (sha256 `5cc3de6a2fcf532b0e470f628553d34fc50399c2f8668931dd4383675725b5be`), outside git, 2024-06-03 to 2026-12-30. It is downloaded once.
+2. **Prices since 2025-09-28.** LEAR reads the price column that the Chronos arms read, fallback prices included, so that all arms know the same prices. Known before writing: that column misses 178 hours up to 2026-12-12, mostly whole days, and holds a fallback price on 259 others. A missing hour is filled from the SMARD file. An hour missing in both stays missing: a training day that needs it is left out, and a forecast that needs it is not made. Scoring uses ENTSO-E prices only, as in EXP-047.
+3. **Windows.** A window of N days is the N days before `D`. As in Step 1, the lags lie inside it, so its first week serves only as lags. `D` in the price inputs is the first forecast day of a training row too: a row for lead 2 has the prices of the days before its own first day, and its target two days later. Every target lies before `D`. For `E_wx`'s longest window, only the weather sets the start.
+4. **Scaling.** As in Step 1, each price column and each target hour has its own median and deviation. All other inputs, dummies included, are standardised.
+5. **Missing weather.** If the weather for the target dates is incomplete, `E_wx` makes no forecast. Known before writing: this holds for 5 of the 83 replay vintages. The replay compares all arms on the vintages where every arm has 72 hours, and reports `E_px` on all 83 as well.
+6. **Clock change in spring.** Three Dutch days then have 71 hours, so hour 72 falls outside `D+2` and gets no forecast. Those vintages do not qualify.
