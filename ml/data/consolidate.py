@@ -503,7 +503,7 @@ def glob_sorted(data_dir: Path, pattern: str) -> list[Path]:
 
 
 def _require_readable(path: Path):
-    """Stop when the newest price file can't be read.
+    """Stop when the newest price file can't be read, or holds no wholesale price.
 
     An unreadable file is otherwise a warning, and the dataset just ends earlier:
     a reader older than EDH's compressed files loses the last day, or every row
@@ -518,12 +518,15 @@ def _require_readable(path: Path):
             f"cannot read the newest price file {path.name} ({type(e).__name__}: {e}); "
             "no dataset written. Is utils/secure_data_handler.py up to date?"
         ) from e
+    if not _combine_prices([path])[0]:
+        raise RuntimeError(f"the newest price file {path.name} holds no wholesale price; no dataset written")
 
 
 def consolidate(data_dir: Path, output: Path):
     """Build consolidated training dataset from energyDataHub historical files.
 
-    Raises, and leaves an existing output alone, when the newest price file is unreadable.
+    Raises, and leaves an existing output alone, when the newest price file is unreadable
+    or holds no wholesale price.
     """
     data_dir = Path(data_dir)
     if not data_dir.exists():
