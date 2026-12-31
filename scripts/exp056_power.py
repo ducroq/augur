@@ -5,7 +5,7 @@
 
 Against WM and against Chronos-Bolt (B): the gain in every 90-night window, and the gain
 that 90 nights show with 80% power (one-sided 5%). B is stored for 128 spring nights
-(EXP-053) and 83 autumn ones (EXP-047). Written before any live T_WM forecast; the entry
+(EXP-053) and 106 autumn ones (EXP-047). Written before any live T_WM forecast; the entry
 quotes the output. Needs the forecasts under lab/shadow/ (`scripts/link_lab.sh`).
 """
 import sys

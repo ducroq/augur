@@ -442,6 +442,8 @@ class TestFailedSendAcrossEpisodes:
          ["EXP-051) was NOT archived", "steps below aside"], ["dashboard's forecast, was NOT", "EXP-047"]),
         ("rc=0/eval rc=0 [ALARM: regional arm failed exit 124]",
          ["EXP-054) was NOT archived", "steps below aside"], ["dashboard's forecast, was NOT", "EXP-047"]),
+        ("rc=0/eval rc=0 [ALARM: combined arm failed exit 1]",
+         ["EXP-056) was NOT archived", "steps below aside"], ["dashboard's forecast, was NOT", "EXP-054"]),
         ("rc=0/eval rc=0 [ALARM: LEAR arms failed exit 1]",
          ["EXP-050) were NOT archived", "steps below aside"], ["dashboard's forecast, was NOT", "EXP-054"]),
         ("rc=0/eval rc=0 [ALARM: regional weather incomplete]",

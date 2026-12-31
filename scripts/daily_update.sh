@@ -245,7 +245,7 @@ if [ $SHADOW_CONSOLIDATE_RC -eq 0 ] && [ $DEP_PROBE_OK -eq 1 ]; then
         # reach the network. Regret is skipped on a failed night only; the
         # next run scores whatever is pending.
         echo "Running FM shadow (Chronos-Bolt, EXP-021a Stage 3)..."
-        HF_HUB_OFFLINE=1 timeout -k 30 900 python -m ml.shadow.update_fm
+        HF_HUB_OFFLINE=1 timeout -k 30 480 python -m ml.shadow.update_fm
         FM_UPDATE_RC=$?
         if [ $FM_UPDATE_RC -eq 0 ]; then
             timeout -k 30 300 python -m ml.shadow.regret --state $AUGUR_DIR/ml/models/shadow/fm_state.json \
@@ -283,7 +283,17 @@ if [ $SHADOW_CONSOLIDATE_RC -eq 0 ] && [ $DEP_PROBE_OK -eq 1 ]; then
             WM_RC=$?
             if [ $WM_RC -ne 0 ]; then
                 echo "WARN: regional arm exit $WM_RC — continuing"
-            fi ;;
+            fi
+            # EXP-056: Chronos-3 on the inputs both steps above archived. Not run
+            # when the regional step archived nothing.
+            case "$WM_RC" in 0|3|4)
+                echo "Running combined arm (EXP-056)..."
+                HF_HUB_OFFLINE=1 timeout -k 30 300 "$AUGUR_DIR/local/venv-chronos3/bin/python" -m ml.shadow.update_c3_wm
+                C3_WM_RC=$?
+                if [ $C3_WM_RC -ne 0 ]; then
+                    echo "WARN: combined arm exit $C3_WM_RC — continuing"
+                fi ;;
+            esac ;;
         esac
         # EXP-050: LEAR, the published baseline. It needs only t0, so it runs also
         # when the Chronos-2 step failed. Exit 3 = archived, with hours missing.
@@ -594,6 +604,10 @@ for WM_FILE in ml/shadow/exp054_live/*Z.parquet ml/shadow/exp054_live/*.enc; do
     [ -f "$WM_FILE" ] && git add "$WM_FILE"
 done
 
+for C3_WM_FILE in ml/shadow/exp056_live/*Z.parquet; do
+    [ -f "$C3_WM_FILE" ] && git add "$C3_WM_FILE"
+done
+
 for LEAR_FILE in ml/shadow/exp050_live/*Z.parquet; do
     [ -f "$LEAR_FILE" ] && git add "$LEAR_FILE"
 done
@@ -684,6 +698,11 @@ case "${C2_RC:-skipped}" in
             *) WM_MARKER=" [ALARM: regional arm failed exit ${WM_RC:-skipped}]" ;;
         esac ;;
 esac
+# EXP-056. Silent when the regional step archived nothing: that has its own alarm.
+C3_WM_MARKER=""
+case "${WM_RC:-skipped}" in
+    0|3|4) [ "${C3_WM_RC:-skipped}" = "0" ] || C3_WM_MARKER=" [ALARM: combined arm failed exit ${C3_WM_RC:-skipped}]" ;;
+esac
 # EXP-050. A skipped step is an alarm too, after a good shadow run.
 LEAR_MARKER=""
 if [ "${SHADOW_UPDATE_RC:-1}" -eq 0 ]; then
@@ -715,7 +734,7 @@ fi
 if git diff --cached --quiet; then
     echo "No artifact changes; committing the run's status anyway"
 fi
-git commit --allow-empty -m "Daily update $(date -u '+%Y-%m-%d') — ${SHADOW_STATUS}${STALE_MARKER}${DEP_MARKER}${SMOKE_MARKER}${REGRET_MARKER}${PROFILE_MARKER}${FM_MARKER}${C2_MARKER}${C3_MARKER}${WM_MARKER}${LEAR_MARKER}${SURCHARGE_MARKER}${EVAL_STALE_MARKER}${NAIVE_MARKER}${T0_MARKER}${EDH_MARKER}"
+git commit --allow-empty -m "Daily update $(date -u '+%Y-%m-%d') — ${SHADOW_STATUS}${STALE_MARKER}${DEP_MARKER}${SMOKE_MARKER}${REGRET_MARKER}${PROFILE_MARKER}${FM_MARKER}${C2_MARKER}${C3_MARKER}${WM_MARKER}${C3_WM_MARKER}${LEAR_MARKER}${SURCHARGE_MARKER}${EVAL_STALE_MARKER}${NAIVE_MARKER}${T0_MARKER}${EDH_MARKER}"
 git push
 
 echo "Done!"

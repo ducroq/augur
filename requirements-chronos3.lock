@@ -1,7 +1,7 @@
-# EXP-051 only (docs/experiment-backlog.md): the environment of the Chronos-3 arm.
+# EXP-051 and EXP-056 only (docs/experiment-backlog.md): the environment of the Chronos-3 arm.
 # Equal to requirements.lock of 2026-12-29 except chronos-forecasting. It is an
 # environment of its own because EXP-047 fixes what the nightly job's arms run on.
-# The pins are part of EXP-051's Method: don't bump them while the arm runs.
+# The pins are part of EXP-051's Method: don't bump them while either arm runs.
 --extra-index-url https://download.pytorch.org/whl/cpu
 accelerate==1.15.0
 altair==6.2.2

@@ -27,7 +27,7 @@ def test_exit_code_and_output_survive_a_stuck_thread(body, rc, err):
 
 
 def test_the_steps_are_found():
-    assert len(STEPS) == 11
+    assert len(STEPS) == 12
 
 
 @pytest.mark.parametrize("module", STEPS)
@@ -38,7 +38,7 @@ def test_every_step_leaves_through_exit_now(module):
 
 def test_every_step_and_the_probes_have_a_time_limit():
     runs = [line for line in LINES if re.search(r'python"? -m ml|pytest(;|")|LGBMRegressor', line) and "echo" not in line]
-    assert len(runs) == 15
+    assert len(runs) == 16
     limits = [re.search(r"timeout -k 30 (\d+) ", line) for line in runs]
     assert all(limits), runs
     seconds = [int(m.group(1)) for m in limits]

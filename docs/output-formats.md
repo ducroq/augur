@@ -62,6 +62,12 @@ One readable file per `t0`, `<t0>Z.parquet`, written once (EXP-051). Writer: `ml
 
 Metadata: `schema_version`, `experiment` (`EXP-051`), `columns`, `interval`, `t0`, `tau`, `made_at` and `cqr` as above; `models` also names the package version; `inputs_sha256` is the checksum of the inputs file it read. `scripts/vintage_counts.py` skips a night where that file has since been rebuilt.
 
+## Combined arm archive: `ml/shadow/exp056_live/`
+
+One readable file per `t0`, `<t0>Z.parquet`, written once (EXP-056). Writer: `ml/shadow/update_c3_wm.py`. Its inputs are the ones in EXP-047's and EXP-054's `<t0>Z.inputs.enc`, so they aren't stored again. Schema version 1. Columns: `timestamp_utc`, `h` (1 to 72) and `T_WM_p10`, `T_WM_p50`, `T_WM_p90`: Chronos-3-small with regional weather and market data, sorted quantiles **without** the CQR widening.
+
+Metadata: `schema_version`, `experiment` (`EXP-056`), `columns`, `interval`, `t0`, `tau`, `made_at`, `models`, `cqr` and `inputs_sha256` as for the Chronos-3 archive; `added_inputs_sha256` is the checksum of EXP-054's inputs file.
+
 ## LEAR archive: `ml/shadow/exp050_live/`
 
 One readable file per `t0`, `<t0>Z.parquet`, written once (EXP-050). Writer: `ml/shadow/update_lear.py`. Schema version 1. Columns: `timestamp_utc`, `h` (1 to 72), `E_px` (LEAR on prices and calendar) and `E_wx` (plus weather). Point forecasts, no band. An hour whose inputs were incomplete is empty; so is `h` 72 on the three nights before the spring clock change.

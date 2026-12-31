@@ -4,6 +4,14 @@ Dated investigation log tracking Augur's ML forecasting model performance, diagn
 
 ---
 
+## 2026-12-31 — EXP-056: Chronos-3 with `WM`'s inputs, the nightly step
+
+- **New step** `ml/shadow/update_c3_wm.py`, after the regional one and on the inputs both earlier steps stored. It writes to `ml/shadow/exp056_live/`. A failure costs only this arm's night, and alarms as `[ALARM: combined arm failed exit N]`. The dashboard doesn't change.
+- **Same forecasts as offline.** On three past nights (March, July, November) the step gives exactly EXP-055's forecasts (`scripts/exp056_check.py`).
+- **Cost.** A trial on sadalsuud took 11 seconds and 1.5 GB.
+- **Start.** Approved, reviewed and merged on 2026-12-31. The night of 2026-12-31 was run by hand that day, before `t0`, from the inputs stored at 05:00, so it counts. The first nightly run is that of 2027-01-01.
+- **Time limits.** Chronos-Bolt's went from 15 to 8 minutes (it took 10 seconds on 2026-12-31), and the new step got 5. All limits together leave 2 of the 90 minutes.
+
 ## 2026-12-31 — EXP-055: Chronos-3 with `WM`'s inputs is 5% better than `WM`, but not in autumn
 
 - **Result.** On 208 nights from January to August, Chronos-3-small with regional weather and market data (`T_WM`) has MAE 17.4 EUR/MWh over three days, `WM` 18.3 (95% interval of the gain: 2% to 8%; DM p below 0.001). The gain is 6% on day 1 and 5% on days 2 and 3. All three gates pass.

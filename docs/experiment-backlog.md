@@ -21,7 +21,7 @@ Every move is the whole section, bytes unchanged, made with `scripts/move_backlo
 | EXP-045 LightGBM ordering blended with the profile | minutes | CPU, situla | Parked file. Pinned, not run; it tests cheap-hour ranking, and the criterion is price error now |
 | EXP-046 hourly wind and sun correction of the profile | minutes | CPU, situla | Parked file. As EXP-045 |
 | EXP-054 its live arm: Chronos-2 with regional weather and market data | 16 s a night, CPU | sadalsuud | This file. Pinned. Runs nightly from 2026-12-31 (`ml/shadow/update_wm.py`); read once, at 90 vintages |
-| EXP-056 its live arm: Chronos-3 with the same inputs | about 10 s a night, CPU | sadalsuud | This file. Pinned; the nightly step isn't live yet |
+| EXP-056 its live arm: Chronos-3 with the same inputs | 11 s a night, CPU | sadalsuud | This file. Pinned. First night 2026-12-31, by hand; nightly from 2027-01-01 (`ml/shadow/update_c3_wm.py`); read once, at 90 vintages |
 
 Running arms with their section in the run file (EXP-047, EXP-050, EXP-051) and their read dates: `docs/hypothesis-log.md`. Finished experiments: `docs/experiment-results.md`.
 
