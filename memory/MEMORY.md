@@ -6,7 +6,7 @@ Last audit: 2026-12-12 (clean; 3 stale placeholder markers in the gotcha log fix
      Rewritten lean 2026-10-16 (was 46.6k chars); the previous text is verbatim in
      memory/archive/memory-index-2026-10-16.md. Do not grow narrative back here. -->
 
-## ON "CONTINUE" — the queue (updated 2026-12-30)
+## ON "CONTINUE" — the queue (updated 2026-12-31)
 
 **Price accuracy is the criterion** (engineer, 2026-12-27), not cheap-hour regret; pinned Methods stay as written. The dashboard shows Chronos-Bolt (ADR-010), and it's the bar for a challenger. Aim: experiments that could carry a paper, `docs/paper-direction.md`.
 
@@ -14,8 +14,8 @@ Start with `git pull`, the last `Daily update` subjects (`git log origin/main --
 
 **Where we stand**: Chronos-2 with regional weather and market data (`WM`) is the best model, 12% below `C_all` offline (EXP-053) and live from the night of 2026-12-31 (EXP-054). Four arms run until their read (`docs/hypothesis-log.md`): EXP-047, EXP-050 (LEAR), EXP-051 (Chronos-3), EXP-054. Until then their errors decide nothing and don't go on the dashboard. The engineer favours arms running in parallel. Findings of 2026-12-30: `docs/model-progress-log.md`.
 
-1. **Check the first night of the two new arms** (run of 2026-12-31, 05:00): `ml/shadow/exp054_live/` has two files, `ml/shadow/exp050_live/` one, and the commit subject has no `regional` or `LEAR` marker. If it has: `docs/RUNBOOK.md`, "Experiment arms".
-2. **Draft EXP-055: Chronos-3 with `WM`'s inputs**, in `docs/experiment-drafts.md`, for the engineer's approval; then test it on past nights. Yes to the draft: 2026-12-30.
+1. **Engineer decides: EXP-055** (Chronos-3 with `WM`'s inputs), drafted 2026-12-31 in `docs/experiment-drafts.md`. After the go: move it to the backlog, pin it, then write the runner.
+2. The first night of EXP-050 and EXP-054 (2026-12-31) was checked: files complete, no markers. Nothing to do.
 3. **What do the bidders know that `WM` doesn't?** Plant outages and cross-border capacity (augur#57). First find out whether ENTSO-E still gives past reports as they were published. The engineer approved a few read-only requests with EDH's ENTSO-E key (2026-12-30). If past versions can't be had, ask EDH in an issue to collect them from now on. No paid futures data (engineer, 2026-12-30). Hours above 300 EUR/MWh are the open problem.
 4. **Record for a paper** (`docs/paper-logging-fmea.md`): list lost nights with their reason; a nightly line with code commit and package versions; EDH commit times saved monthly. For the engineer: how the best method is chosen (March 2027, before the first read; `docs/paper-direction.md`).
 5. **Later**, in the order of `docs/sota-2026-12.md`: residual load (about three months of EDH's `*_ned_forecast_extended.json`; first file 2026-12-28, contents not checked yet, format in `memory/data-formats.md`), a holiday correction, gas and CO2 as a LEAR arm (Yahoo has the history). EXP-048 (ensemble, augur#9) looks unpromising with today's members. A scoreboard in place of the hidden Model tab (augur#45; retires `static/data/augur_forecast.json`), filled after the first read.
