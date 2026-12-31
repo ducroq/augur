@@ -2,7 +2,7 @@
 
 **Generated file — do not edit.** Rendered from `experiments/registry.jsonl` and the `summary.json` artifacts it references, by `scripts/render_results.py`. Regenerate after appending to the registry; `--check` fails if this file is stale. The summary table and per-experiment sections (every metric, caveat, artifact, commit) are in `experiment-results-detail.md`: grep it by id rather than reading it whole.
 
-Registry state: **47 entries**, rendered at `93a2342`. Integrity of the underlying record is verified separately by `scripts/audit_registry.py` (schema, id order, artifact existence, number traceability, and sha256 proof that no pre-committed Method was edited after its result landed).
+Registry state: **48 entries**, rendered at `c66120b`. Integrity of the underlying record is verified separately by `scripts/audit_registry.py` (schema, id order, artifact existence, number traceability, and sha256 proof that no pre-committed Method was edited after its result landed).
 
 Decision values: `kept` (evidence stands / in production) · `parked` (works, not adopted, revisit) · `rejected` (does not work) · `rolled_back` · `superseded`.
 
@@ -76,4 +76,5 @@ The registry records *what was found*; the **revisit trigger and review-by date 
 | EXP-051 | Offline replay |
 | EXP-052 | Factorial screening of extra inputs for Chronos-2 |
 | EXP-053 | Confirmed on 128 spring nights |
+| EXP-055 | Chronos-3-small with regional weather and market data has 5% lower three-day MAE than Chronos-2 with the same inputs on 208 nights (17.4 vs 18.3), but only 1% lower in the expensive autumn |
 | EXP-001 | Initial ARF warmup baseline (pre-backfill) |

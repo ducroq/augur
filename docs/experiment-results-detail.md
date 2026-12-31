@@ -2,7 +2,7 @@
 
 **Generated file — do not edit.** Rendered from `experiments/registry.jsonl` by `scripts/render_results.py`. Decision state is in `experiment-results.md`. Grep this file by id.
 
-Registry state: **47 entries**, rendered at `93a2342`.
+Registry state: **48 entries**, rendered at `c66120b`.
 
 ## Summary
 
@@ -55,6 +55,7 @@ Registry state: **47 entries**, rendered at `93a2342`.
 | EXP-051 | 2026-12-29 | **kept** | — | Offline replay: Chronos-3-small has 4% lower three-day MAE than Chronos-2 on the same weather inputs (37.4 vs 38.9), not significant, and 27% lower than Chronos-Bolt; the live arm may start |
 | EXP-052 | 2026-12-30 | **kept** | — | Factorial screening of extra inputs for Chronos-2: weather from the whole region lowers MAE by 14%, market data by 2%; gas and system data do nothing measurable |
 | EXP-053 | 2026-12-30 | **kept** | — | Confirmed on 128 spring nights: Chronos-2 with regional weather and market data has 12% lower three-day MAE than with one weather point per variable (17.1 vs 19.4), and 32% lower than Chronos-Bolt |
+| EXP-055 | 2026-12-31 | **kept** | — | Chronos-3-small with regional weather and market data has 5% lower three-day MAE than Chronos-2 with the same inputs on 208 nights (17.4 vs 18.3), but only 1% lower in the expensive autumn |
 
 ## EXP-001 — Initial ARF warmup baseline (pre-backfill)
 
@@ -1971,5 +1972,51 @@ Registry state: **47 entries**, rendered at `93a2342`.
 **Artifacts.** `ml/shadow/exp053_confirm/summary.json` · `scripts/exp053_confirm.py`
 
 **Commits.** `29ee588`
+
+---
+
+## EXP-055 — Chronos-3-small with regional weather and market data has 5% lower three-day MAE than Chronos-2 with the same inputs on 208 nights (17.4 vs 18.3), but only 1% lower in the expensive autumn
+
+****kept**** · 2026-12-31 · model: amazon/chronos-3-small revision 970fce78, chronos-forecasting 3.0.0, zero-shot
+
+**Hypothesis.** Pre-committed 2026-12-31 (pin in PRECOMMIT_REV_BY_ID). With WM's inputs, Chronos-3-small has lower MAE than Chronos-2 on nights Chronos-3 was not scored on, by 2% to 6%.
+
+**Outcome.** G1, G2 and G3 pass. By the pinned outcome the arm gets a live arm, in a new entry with its own gates, review and go. Alternative 2 fires by a small margin: the added inputs help Chronos-3 slightly less than Chronos-2. Alternatives 1 and 3 do not fire.
+
+<details><summary>All recorded metrics (23)</summary>
+
+| metric | value |
+|---|---|
+| `n_nights_new_autumn` | [208, 106] |
+| `mae_new_T_WM` | 17.403 |
+| `mae_new_WM` | 18.332 |
+| `mae_new_T_all` | 20.022 |
+| `mae_new_C_all` | 21.271 |
+| `mae_autumn_T_WM` | 30.94 |
+| `mae_autumn_WM` | 31.281 |
+| `mae_autumn_T_all` | 35.729 |
+| `mae_autumn_C_all` | 36.707 |
+| `mae_new_by_day_T_WM` | [15.574, 17.229, 19.406] |
+| `mae_new_by_day_WM` | [16.546, 18.099, 20.35] |
+| `ratio_new_T_WM_vs_WM` | 0.9493 |
+| `ratio_new_T_WM_vs_WM_by_day` | [0.9412, 0.9519, 0.9536] |
+| `dm_new_T_WM_vs_WM_p_lag5_lag14` | [0.0006499138297344463, 0.0001498908103122171] |
+| `ci95_pct_new_lag5` | [-8.16, -1.98] |
+| `ratio_autumn_T_WM_vs_WM` | 0.9891 |
+| `dm_autumn_T_WM_vs_WM_p_lag5_lag14` | [0.3097989246068924, 0.3077018041275599] |
+| `ratio_new_T_WM_vs_T_all` | 0.8692 |
+| `ratio_new_WM_vs_C_all` | 0.8618 |
+| `quantile_score_new_T_WM_WM` | [5.882, 6.227] |
+| `coverage_new_lower_upper_T_WM` | [0.879, 0.879] |
+| `bias_new_T_WM_WM` | [-1.452, -0.102] |
+| `mae_above_300_autumn_T_WM_WM` | [96.326, 97.278] |
+
+</details>
+
+**Caveats.** The gates use the 208 nights before 2026-08-25. On the 106 autumn nights, read before for Chronos-3, the gain is 1% and not significant. Not better in every month: worse than WM in October and on the 3 January nights. Without the 17 nights with a wrong weather location the result is the same. Offline; only a live read counts for the dashboard. Forecasts: ~/lab/augur/shadow/exp055_chronos3_wm/.
+
+**Artifacts.** `ml/shadow/exp055_chronos3_wm/summary.json` · `ml/shadow/exp055_chronos3_wm/harness.json` · `scripts/exp055_chronos3_wm.py`
+
+**Commits.** `b2611e6`
 
 ---

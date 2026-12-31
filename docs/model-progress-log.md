@@ -4,6 +4,14 @@ Dated investigation log tracking Augur's ML forecasting model performance, diagn
 
 ---
 
+## 2026-12-31 — EXP-055: Chronos-3 with `WM`'s inputs is 5% better than `WM`, but not in autumn
+
+- **Result.** On 208 nights from January to August, Chronos-3-small with regional weather and market data (`T_WM`) has MAE 17.4 EUR/MWh over three days, `WM` 18.3 (95% interval of the gain: 2% to 8%; DM p below 0.001). The gain is 6% on day 1 and 5% on days 2 and 3. All three gates pass.
+- **Autumn: no measurable gain.** On the 106 nights from 25 August to 8 December it is 30.9 against 31.3, 1% lower (p 0.31). In October `T_WM` is worse (28.2 against 26.7).
+- **The gains add up.** Against `C_all` on the 208 nights: the inputs alone give 14%, the newer model alone 6%, both together 18%.
+- **Spikes stay unsolved.** Above 300 EUR/MWh in autumn: MAE 96 against 97.
+- **Next**: a live arm, in a new entry with its own review and go. The dashboard doesn't change.
+
 ## 2026-12-31 — ENTSO-E still gives past outage reports as they were published (augur#57)
 
 - **Result.** Yes, for plant outages. Twelve read-only requests with EDH's key. A search by zone and period (`documentType=A80`, `BiddingZone_Domain`) gives only the last version of each report. The same request with the report's id (`mRID`) gives all versions, each with its publish time (`createdDateTime`). Checked on one Dutch report (4 versions) and one German (5 versions), both of March 2026.

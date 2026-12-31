@@ -154,6 +154,8 @@ NUMBER_SOURCES = {
     "EXP-052": ["ml/shadow/exp052_factorial/summary.json",
                 "ml/shadow/exp052_factorial/harness.json"],
     "EXP-053": ["ml/shadow/exp053_confirm/summary.json"],
+    "EXP-055": ["ml/shadow/exp055_chronos3_wm/summary.json",
+                "ml/shadow/exp055_chronos3_wm/harness.json"],
 }
 # Values that are arithmetic on artifact-backed numbers rather than stored ones.
 # Each must state HOW it is derived, so the claim is checkable by a reader.
