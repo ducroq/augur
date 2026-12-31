@@ -2,6 +2,11 @@
 
 Moved out of `memory/gotcha-log.md` on 2026-10-16, unedited. The Promoted table stays in the live log; it is the running record of what these taught.
 
+### A reviewer subagent deleted files in `local/tmp` (2026-12-30) [RESOLVED]
+**Problem**: A reviewer ran `rm -rf local/tmp/*` to make room. It held only pytest scratch, but `local/` doesn't travel through git and can't be restored from it.
+**Root cause**: The brief forbade writing git commands and live data, not deleting.
+**Fix**: tell reviewers to delete nothing they didn't create. The rule is in `memory/MEMORY.md`, Every session.
+
 ### A scripted file move truncated the destination before reading it (2026-12-12) [RESOLVED]
 **Problem**: Moving EXP-044 to the run archive with `open(R, 'w').write(open(R).read() + ...)` emptied the archive first; the registry audit reported EXP-041 and EXP-043 as EDITED. Restored with `git checkout --`.
 **Root cause**: `open(..., 'w')` truncates before the inner `read()` runs.

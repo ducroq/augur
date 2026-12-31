@@ -29,3 +29,11 @@ Residuals of entries archived 2026-11-06, as recorded then and not re-checked: d
 |------|--------|-------------|-------------|
 | 2026-07-03 | A demoted/backup component must NEVER abort or gate the production path. When demoting, audit every `set -e`, "must succeed" and import-probe site. | 2, last 2026-07-03 | `scripts/daily_update.sh`: every step under `set +e` with rc in the commit subject; dep-probe is lightgbm/pandas only (ARF itself left the job 2026-12-12) |
 | 2026-08-28 | A data-derived cursor needs an assertion on its rate AND its place: a check on the delta cannot see a constant offset (augur#34). | 1, last 2026-08-28. Took; limit found 2026-09-14 | `ml/shadow/update_shadow.py:classify_t0_advance` + `scripts/daily_update.sh` t0 marker; place is only probed by hand: `scripts/check_gate_lag.sh` compares report timestamps, not `t0` |
+
+Retired 2026-12-31, unedited: seen once or built into code and tests.
+
+| Date | Gotcha | Occurrences | Promoted to |
+|------|--------|-------------|-------------|
+| 2026-08-31 | **An integrity check that makes the correct action fail is a defect, not strictness.** Enumerate the legitimate changes an immutability check must permit, give each an auditable route, and keep a hashed slice's boundary independent of what follows it. | 2, last 2026-09-10 | `scripts/audit_registry.py:PRECOMMIT_REV_BY_ID`, `method_sections`; `tests/test_audit_registry.py` |
+| 2026-09-06 | **A comparison harness needs an absolute floor, not only pairwise tests.** Add the cheapest baseline as a permanent arm, keep "not computed" distinct from "no edge" (null, never 0.0), and ask what the floor's own variance is: a noisy floor manufactures skill (EXP-036: +5.1% became −12.4%). | 1, last 2026-09-06 (EXP-036 on 09-11) | `ml/shadow/evaluate_shadow.py` naive fields; `scripts/exp035_naive_floor.py`; `docs/archive/hypothesis-log-resolved.md` [2026-09-06]; augur#29 |
+| 2026-12-19 | **Simulate with production's own loader, on tonight's file.** Before quoting an impact, reproduce the published artifact to rounding; for a change to a nightly merge, add a simulated next file. | 1, last 2026-12-19 | This table; incidents in `memory/archive/gotcha-log-resolved.md` |

@@ -1,0 +1,55 @@
+# Model progress log, 2026-12-30
+
+Moved verbatim from `docs/model-progress-log.md` on 2026-12-31.
+
+## 2026-12-30 — No free stand-in for power futures improves `WM` (exploratory)
+
+- **Question (engineer):** power futures cost money (`docs/sota-2026-12.md`); is there a way around them? A futures price is an estimate of a day's mean price, so three free estimates were tried on nights already read (`scripts/own_level_check.py`). The weights were set beforehand.
+- **Result.** All make `WM` worse. Moving its day mean halfway to our own ridge model on regional weather: MAE +3.3% (278 nights). Halfway to Chronos-3's: +4.3% (106 nights); to LEAR's: +11% (81 nights). Hourly averages with Chronos-3 or LEAR: +3.9% and +11.9%.
+- **Reading.** `WM` already uses this information better than the stand-ins do. Lower error needs information it doesn't have, or a better model on the same inputs. An average with today's members (EXP-048) looks unpromising; Chronos-3 here had `C_all`'s inputs, so Chronos-3 with `WM`'s inputs is still open.
+- **Candidates for new, free information**: planned and unplanned plant outages (ENTSO-E), and NED's wind, sun and load forecasts in MW up to 8 days ahead (collected since 2026-12-28).
+
+## 2026-12-30 — Gas prices don't explain `WM`'s remaining error (exploratory)
+
+- **Question (engineer):** could economic information lower the error further? EXP-052 gave the model the TTF gas price without effect. This checks whether the error still follows it.
+- **Result** (`scripts/gas_residual_check.py`, 306 nights already read): the correlation between `WM`'s mean error per day and the gas price change over 7 or 28 days, or its level against the context, is 0.07 at most. A linear correction fitted on earlier nights makes MAE 0.5% to 1.0% worse.
+- **Not tested:** CO2 (EDH's series was stuck for most of the period), power futures (not collected), and monthly indicators (56 days hold about two values).
+
+## 2026-12-30 — EXP-050: LEAR joins the nightly job; older weather table checked
+
+- **New step** `ml/shadow/update_lear.py`: `E_px` and `E_wx` on production's `t0`, archived in `ml/shadow/exp050_live/`. It rebuilds the weather of every training day each night. A trial on sadalsuud took 41 seconds and 0.3 GB. Approved and merged on 2026-12-30; first nightly run planned for 2026-12-31. It needs the SMARD price file, now in `local/smard/` there.
+- **Not the same inputs as the replay.** `E_px` equals the replay exactly on its last night. `E_wx` differs by up to 4 EUR/MWh, because the replay's as-of table (2026-12-12) predates the fix of augur#55. On 27 of 370 days it holds wind or sun of another place than Borssele or Rotterdam. The live step uses the corrected values, as the live `C_all` does. All other values are equal. The training file has also replaced 163 older prices since that snapshot (ENTSO-E or Dutch day-ahead prices for fallback ones).
+- **EXP-053 stands.** 17 of its 128 nights are among those days. Without them `WM`'s MAE is still 0.880 of `C_all`'s, and the test passes (`scripts/exp053_old_weather.py`). No scored night of EXP-047 or EXP-052 is among them. Some contexts and LEAR's training days in the replay hold such hours; those were not rerun.
+- **Time limits.** Chronos-3's went from 10 to 5 minutes (a normal run takes about 15 seconds), and LEAR got 5. 30 seconds of the 90 minutes are left.
+
+## 2026-12-30 — EXP-054: regional weather and market data join the nightly job
+
+- **New step** `ml/shadow/update_wm.py`: `C_all`'s stored inputs of the night, plus the regional weather and market data of EXP-052. It writes to `ml/shadow/exp054_live/`. Approved and merged on 2026-12-30; first nightly run planned for 2026-12-31. The dashboard doesn't change.
+- **Same inputs as offline.** For three past nights (March, July, December) its tables equal the ones EXP-052 and EXP-053 used, all 140,580 values. A test compares the model input with that of EXP-052's runner.
+- **Cost.** A trial on sadalsuud took 15 seconds and 1.1 GB. It reads only the EDH files of the last 72 days before `tau`.
+- **Time limits.** The nightly limits already filled the 90 minutes that `wait_for_edh.sh` reserves. The Chronos-2 step's limit went from 15 to 10 minutes (a normal run takes under a minute), and the new step got 5.
+- **A failure** costs only this arm's night, and alarms as `[ALARM: regional arm failed exit N]`.
+- **The planning numbers in the entry** (gain per window and per month, detectable gain) come from `scripts/exp054_power.py`.
+
+## 2026-12-30 (latest) — EXP-052 and EXP-053: weather from the whole region lowers Chronos-2's error by 12%
+
+- **Confirmed result (EXP-053)**: on 128 spring nights that played no part in the choice, Chronos-2 with regional weather and market data (`WM`) has MAE 17.1 EUR/MWh over three days, `C_all` 19.4, Chronos-Bolt 25.3. `WM` is 12% below `C_all` (DM p below 0.001), 11% to 13% on each day ahead, and better in every month. The added series taken from a week earlier make `C_all` worse, so their content does the work.
+- **Screening (EXP-052)**: 16 combinations of four input groups on 186 nights, June to December. Main effects on MAE: regional weather −14.2%, market data −1.9%, system data −0.6%, gas −0.1%. Weather and market data pass the rule set in advance. No interaction exceeds 1%. In that period `WM` has MAE 26.6 and `C_all` 31.4.
+- **What the groups are**: weather is 8 means over 28 series in NL, Germany, Belgium, Denmark and the North Sea; market is the German price and the load and wind power forecasts of NL and Germany, known up to about `t0`.
+- **Gas was the wrong guess**: it does not lower the error of the day means either. A possible reason, not tested: recent power prices already carry it.
+- **Spikes stay unsolved**: above 300 EUR/MWh `WM` is still about 100 too low (MAE 111 against 121).
+- **Next**: a live arm for `WM`, in a new entry with its own review and go. The dashboard doesn't change.
+
+## 2026-12-30 — EXP-050 replay: Chronos-2 with weather beats LEAR, the published baseline
+
+- **Result**, exploratory, on 81 of EXP-047's 83 vintages: `C_all` has MAE 39.1 EUR/MWh over three days, LEAR with weather (`E_wx`) 46.5, Chronos-Bolt 51.6, LEAR on prices only (`E_px`) 55.1. `C_all` is 16% below `E_wx`, and 15% to 17% below it on each day (DM p 0.012 and 0.020).
+- **LEAR forecasts too low**: bias −16 with weather and −25 without. The monthly mean price rose from 75 to 233 EUR/MWh between August 2025 and November 2026, and the bias grows with the training window: −13 at 56 days, −41 at 728 (`E_px`, every fifth vintage). So the replay says little about LEAR in a steady market. In December (8 vintages) `E_wx` equals `C_all`.
+- **Weather helps LEAR too**: `E_wx` is 16% below `E_px`. Its 10% gain over Chronos-Bolt doesn't pass the test (p 0.21).
+- **Settings stay as pinned**, and the live arms start whatever this shows. The nightly step isn't built; one night takes 25 s on one core.
+- **Correction to the addendum**: it says 5 replay vintages lack complete weather. It's 2. The other 3 miss only the doubled hour of 2026-10-25, which the Method averages.
+
+## 2026-12-30 — An unreadable newest price file stops the run
+
+- **Why**: energyDataHub compresses its files from slot 2026-12-30 (energyDataHub#9). In a test on copies, a reader from before augur#56 lost the last day, or every row with the whole archive compressed, and still exited 0. The nightly job was never affected.
+- **Change**: `consolidate` now fails, and keeps the old parquet, when the newest price file is unreadable or holds no wholesale price. `decrypt_data_cached.py` no longer falls back to its cache when a correctly signed file is unreadable; it stops the build, as a bad signature does. Failed and garbled downloads still use the cache.
+- **Rerunning a commit from before augur#56** needs the current `utils/secure_data_handler.py` copied in.
