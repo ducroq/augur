@@ -20,6 +20,7 @@ import pandas as pd
 
 MODELS = {"B": "augur-chronos_bolt", "C": "augur-chronos_2", "C_all": "augur-chronos_2_weather",
           "T_all": "augur-chronos_3_small_weather", "T_WM": "augur-chronos_3_small_regional",
+          "WM": "augur-chronos_2_regional",
           "R": "augur-day_type_profile", "L": "augur-lightgbm", "N": "augur-last_known_day"}
 LEVELS = {"p10": 0.1, "p50": 0.5, "p90": 0.9}
 POINT = {"R_p50": "mean", "N_p50": "median"}

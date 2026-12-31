@@ -42,7 +42,7 @@ from ml.shadow.update_shadow import DEFAULT_SHADOW_DIR, SHADOW_STATE_FILENAME, c
 
 logger = logging.getLogger(__name__)
 
-# Pinned by EXP-051: a change is a new arm.
+# Pinned by EXP-051 and EXP-056: a change is a new arm.
 C3_ID, C3_REVISION = "amazon/chronos-3-small", "970fce788f2d59b637d65c748afc6e6ee580a14c"
 C3_PACKAGE = "3.0.0"
 DEFAULT_ARCHIVE = c2.DEFAULT_ARCHIVE.with_name("exp051_live")
@@ -57,7 +57,7 @@ Forecaster = Callable[[dict], np.ndarray]
 
 def load_c3_forecaster() -> Forecaster:
     if version("chronos-forecasting") != C3_PACKAGE:
-        raise ValueError(f"chronos-forecasting is {version('chronos-forecasting')}, EXP-051 fixes {C3_PACKAGE}")
+        raise ValueError(f"chronos-forecasting is {version('chronos-forecasting')}, EXP-051 and EXP-056 fix {C3_PACKAGE}")
     import torch
     from chronos import Chronos3Pipeline
 

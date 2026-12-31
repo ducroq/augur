@@ -138,3 +138,5 @@ def test_converts_to_the_common_layout(both, arm):
     both()
     rows = to_hubverse(pd.read_parquet(arm()[1]))
     assert len(rows) == 3 * 72 and set(rows["model_id"]) == {"augur-chronos_3_small_regional"}
+    regional = to_hubverse(pd.read_parquet(c2.archive_path(both.archive, T0)))
+    assert len(regional) == 3 * 72 and set(regional["model_id"]) == {"augur-chronos_2_regional"}
