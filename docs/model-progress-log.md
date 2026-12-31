@@ -9,6 +9,7 @@ Dated investigation log tracking Augur's ML forecasting model performance, diagn
 - **New step** `ml/shadow/update_c3_wm.py`, after the regional one and on the inputs both earlier steps stored. It writes to `ml/shadow/exp056_live/`. A failure costs only this arm's night, and alarms as `[ALARM: combined arm failed exit N]`. The dashboard doesn't change.
 - **Same forecasts as offline.** On three past nights (March, July, November) the step gives exactly EXP-055's forecasts (`scripts/exp056_check.py`).
 - **Cost.** A trial on sadalsuud took 11 seconds and 1.5 GB.
+- **Start.** Approved, reviewed and merged on 2026-12-31. The night of 2026-12-31 was run by hand that day, before `t0`, from the inputs stored at 05:00, so it counts. The first nightly run is that of 2027-01-01.
 - **Time limits.** Chronos-Bolt's went from 15 to 8 minutes (it took 10 seconds on 2026-12-31), and the new step got 5. All limits together leave 2 of the 90 minutes.
 
 ## 2026-12-31 — EXP-055: Chronos-3 with `WM`'s inputs is 5% better than `WM`, but not in autumn
