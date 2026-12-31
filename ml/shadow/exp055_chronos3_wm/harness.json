@@ -1,0 +1,10 @@
+{
+  "revision": "970fce788f2d59b637d65c748afc6e6ee580a14c",
+  "package": "3.0.0",
+  "n_T_all": 22,
+  "n_T_WM": 5,
+  "T_all_vs_stored_max_diff": 0.0,
+  "T_WM_two_runs_max_diff": 0.0,
+  "finite": true,
+  "pass": true
+}
