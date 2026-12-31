@@ -4,6 +4,14 @@ Dated investigation log tracking Augur's ML forecasting model performance, diagn
 
 ---
 
+## 2026-12-31 — ENTSO-E still gives past outage reports as they were published (augur#57)
+
+- **Result.** Yes, for plant outages. Twelve read-only requests with EDH's key. A search by zone and period (`documentType=A80`, `BiddingZone_Domain`) gives only the last version of each report. The same request with the report's id (`mRID`) gives all versions, each with its publish time (`createdDateTime`). Checked on one Dutch report (4 versions) and one German (5 versions), both of March 2026.
+- **The period must cover the whole report.** With one day as the period, versions 1 and 2 of the Dutch report were missing, because their expected end lay before that day.
+- **Consequence.** What was known on a past night can be rebuilt: first a list of ids per zone, then one request per id. `periodStartUpdate` filters on the last version only when no id is given, so it can't replace that.
+- **Cross-border capacity: not usable this way.** `documentType=A61` gives day-ahead values for NL-GB and NL-DE, but its `createdDateTime` is the time of the request. When a value was published, or whether it was changed, can't be seen.
+- **Open.** How many reports there are per zone over the test period, whether withdrawn reports keep their earlier versions, and why one request (all Dutch reports of one day) gave HTTP 599. ENTSO-E's bulk files were not checked: their guide refused automated reading.
+
 ## 2026-12-30 — No free stand-in for power futures improves `WM` (exploratory)
 
 - **Question (engineer):** power futures cost money (`docs/sota-2026-12.md`); is there a way around them? A futures price is an estimate of a day's mean price, so three free estimates were tried on nights already read (`scripts/own_level_check.py`). The weights were set beforehand.
