@@ -18,7 +18,8 @@ Dated investigation log tracking Augur's ML forecasting model performance, diagn
 - **The period must cover the whole report.** With one day as the period, versions 1 and 2 of the Dutch report were missing, because their expected end lay before that day.
 - **Consequence.** What was known on a past night can be rebuilt: first a list of ids per zone, then one request per id. `periodStartUpdate` filters on the last version only when no id is given, so it can't replace that.
 - **Cross-border capacity: not usable this way.** `documentType=A61` gives day-ahead values for NL-GB and NL-DE, but its `createdDateTime` is the time of the request. When a value was published, or whether it was changed, can't be seen.
-- **Open.** How many reports there are per zone over the test period, whether withdrawn reports keep their earlier versions, and why one request (all Dutch reports of one day) gave HTTP 599. ENTSO-E's bulk files were not checked: their guide refused automated reading.
+- **Size.** 13,499 reports overlap December 2025 to December 2026 in six zones (Germany 9,157); 10,066 have more than one version. A request by id may span at most a year.
+- **Open.** Whether withdrawn reports keep their earlier versions. ENTSO-E's bulk files were not checked: their guide refused automated reading.
 
 ## 2026-12-30 — No free stand-in for power futures improves `WM` (exploratory)
 

@@ -3,19 +3,22 @@
 
     python3 scripts/fetch_entsoe_outages.py list --zones NL BE DE_LU
     python3 scripts/fetch_entsoe_outages.py count
-    python3 scripts/fetch_entsoe_outages.py versions --zones NL BE DE_LU
+    python3 scripts/fetch_entsoe_outages.py versions --zones DE_LU --fuels B02 B03 B04 B05 B06 B14
 
 list      asks per zone and per 4 weeks for the reports (documentType A80, generation units)
           that overlap it, active, cancelled and withdrawn. ENTSO-E then gives the last
           version of each.
 count     prints reports and versions per zone, from what is on disk. No requests.
 versions  asks by id for all versions of each report whose last version is not 1.
-          The period covers the whole span, because a version whose own period lies
-          outside the requested one is left out.
+          A version whose own period lies outside the requested one is left out, and a
+          period of more than a year is refused, so it asks for 180 days on both sides
+          of the report's start. `count` shows how many histories are incomplete.
+          --fuels keeps only reports of those types (B02 lignite, B03 coal gas, B04 gas,
+          B05 hard coal, B06 oil, B14 nuclear; B10 and B12 are hydro).
 
 Each response is kept as it came in ~/lab/augur/data/entsoe_outages/, written once, so a
 stopped run goes on where it was. A failed request is reported and left for the next run
-(exit 1). Read-only. The key is energyDataHub's: requests start at most once per
+(exit 1). After GIVE_UP failures in a row the rest is skipped. Read-only. The key is energyDataHub's: requests start at most once per
 --interval seconds, and none starts from 19:00 to 08:00 Dutch time, when its nightly
 collection may run. The key is never printed: it is part of the URL, so errors are
 reported by type and status only. A normal answer takes 5 to 20 seconds, and HTTP 599 is
@@ -47,6 +50,7 @@ ZONES = {"NL": "10YNL----------L", "BE": "10YBE----------2", "DE_LU": "10Y1001A1
 SPAN = (datetime(2025, 12, 1), datetime(2026, 12, 13))     # the 314 nights with their 56 days of context
 STATUSES = ("A05", "A09", "A13")                           # active, cancelled, withdrawn
 PAGE, MAX_PAGES, WORKERS = 200, 24, 4
+GIVE_UP, AROUND = 20, timedelta(days=180)
 NO_DATA = "No matching data found"
 _lock, _next = threading.Lock(), [0.0]
 
@@ -89,11 +93,14 @@ def request(params: dict, key: str, interval: float) -> bytes:
                 return body
             if NO_DATA.encode() in body:
                 return b""
-            why = "unexpected answer"
+            raise Refused(f"answer: {reason(body)}")
         except urllib.error.HTTPError as e:
-            if NO_DATA.encode() in e.read():
+            body = e.read()
+            if NO_DATA.encode() in body:
                 return b""
             why = f"HTTP {e.code}"
+            if 400 <= e.code < 500 and e.code != 429:      # asking again gives the same answer
+                raise Refused(f"{why}: {reason(body)}") from None
         except (urllib.error.URLError, TimeoutError, OSError) as e:
             why = type(e).__name__
         time.sleep(5 * (attempt + 1))
@@ -110,6 +117,11 @@ def documents(body: bytes) -> list[str]:
 def tag(name: str, xml: str) -> str | None:
     m = re.search(rf"<{name}>([^<]*)<", xml)
     return m[1] if m else None
+
+
+def reason(body: bytes) -> str:
+    text = body.decode("utf-8", "replace")
+    return (tag("text", text) or "no reason given")[:200]
 
 
 def save(path: Path, body: bytes) -> None:
@@ -146,13 +158,15 @@ def list_period(zone, status, period, key, interval) -> None:
     raise Refused(f"more than {MAX_PAGES} pages")
 
 
-def listed(zone: str) -> dict[str, int]:
-    """id -> number of its last version."""
-    out: dict[str, int] = {}
+def listed(zone: str, fuels: list[str] | None = None) -> dict[str, tuple[int, datetime]]:
+    """id -> number and start of its last version."""
+    out: dict[str, tuple[int, datetime]] = {}
     for path in sorted((STORE / "list" / zone).glob("*.zip")):
         for xml in documents(path.read_bytes()):
-            i = tag("mRID", xml)
-            out[i] = max(out.get(i, 0), int(tag("revisionNumber", xml)))
+            if fuels and tag(r"production_RegisteredResource\.pSRType\.psrType", xml) not in fuels:
+                continue
+            i, start = tag("mRID", xml), datetime.strptime(tag("start", xml), "%Y-%m-%dT%H:%MZ")
+            out[i] = max(out.get(i, (0, start)), (int(tag("revisionNumber", xml)), start))
     return out
 
 
@@ -160,24 +174,30 @@ def version_path(zone: str, report: str) -> Path:
     return STORE / "versions" / zone / f"{report}.zip"     # ENTSO-E's ids are url-safe base64
 
 
-def fetch_versions(zone, report, key, interval) -> None:
+def fetch_versions(zone, report, start, key, interval) -> None:
     if not re.fullmatch(r"[\w-]+", report):
         raise Refused("odd id")
     body = request({"documentType": "A80", "BiddingZone_Domain": ZONES[zone], "mRID": report,
-                    "periodStart": stamp(SPAN[0]), "periodEnd": stamp(SPAN[1])}, key, interval)
+                    "periodStart": stamp(start - AROUND), "periodEnd": stamp(start + AROUND)}, key, interval)
     save(version_path(zone, report), body)
 
 
 def run(jobs: dict, what: str) -> int:
     """jobs: label -> callable. Reports progress and failures; 0 if all succeeded."""
-    start, failed, done = time.monotonic(), {}, 0
+    start, failed, done, row = time.monotonic(), {}, 0, 0
     with ThreadPoolExecutor(WORKERS) as pool:
         for label, future in [(k, pool.submit(f)) for k, f in jobs.items()]:
             try:
                 future.result()
+                row = 0
             except Refused as e:
                 failed[label] = str(e)
+                row += 1
             done += 1
+            if row >= GIVE_UP:
+                pool.shutdown(wait=False, cancel_futures=True)
+                print(f"stopped after {row} failures in a row; the last: {failed[label]}")
+                return 1
             if done % 100 == 0:
                 print(f"{done}/{len(jobs)} {what}, {len(failed)} failed, {time.monotonic() - start:.0f}s", flush=True)
     print(f"{len(jobs)} {what} in {time.monotonic() - start:.0f}s, {len(failed)} failed: {dict(list(failed.items())[:10])}")
@@ -188,22 +208,24 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("mode", choices=["list", "count", "versions"])
     ap.add_argument("--zones", nargs="+", choices=list(ZONES), default=list(ZONES))
+    ap.add_argument("--fuels", nargs="+", help="psrType codes; default all")
     ap.add_argument("--interval", type=float, default=0.7, help="seconds between requests")
     a = ap.parse_args()
     if a.mode == "count":
         for z in a.zones:
-            r = listed(z)
+            r = {i: n for i, (n, _) in listed(z, a.fuels).items()}
             more = [i for i, n in r.items() if n > 1]
+            got = {i: len(documents(version_path(z, i).read_bytes())) for i in more if version_path(z, i).exists()}
             print(f"{z}: {len(r)} reports, {sum(r.values())} versions, {len(more)} with more than one, "
-                  f"{sum(version_path(z, i).exists() for i in more)} of those fetched")
+                  f"{len(got)} of those fetched, {sum(n < r[i] for i, n in got.items())} incomplete")
         return 0
     key = load_key()
     if a.mode == "list":
         jobs = {f"{z} {w[0]:%Y-%m-%d} {s}": (lambda z=z, w=w, s=s: list_period(z, s, w, key, a.interval))
                 for z in a.zones for w in periods() for s in STATUSES}
     else:
-        jobs = {f"{z} {i}": (lambda z=z, i=i: fetch_versions(z, i, key, a.interval))
-                for z in a.zones for i, n in listed(z).items() if n > 1 and not version_path(z, i).exists()}
+        jobs = {f"{z} {i}": (lambda z=z, i=i, s=s: fetch_versions(z, i, s, key, a.interval))
+                for z in a.zones for i, (n, s) in listed(z, a.fuels).items() if n > 1 and not version_path(z, i).exists()}
     return run(jobs, "requests" if a.mode == "versions" else "periods")
 
 
