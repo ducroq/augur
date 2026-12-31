@@ -61,6 +61,7 @@ sadalsuud — augur-daily.timer 05:00 Dutch time, ExecStartPre=scripts/wait_for_
     ├── python -m ml.shadow.update_c2       → Chronos-2 arms, archive only (EXP-047 Stage 2; NON-FATAL)
     ├── python -m ml.shadow.update_c3       → Chronos-3 on the same stored inputs, archive only (EXP-051; own venv `local/venv-chronos3`; NON-FATAL)
     ├── python -m ml.shadow.update_wm       → Chronos-2 on those inputs + regional weather and market data, archive only (EXP-054; NON-FATAL)
+    ├── python -m ml.shadow.update_c3_wm    → Chronos-3 on that arm's inputs, archive only (EXP-056; NON-FATAL)
     ├── python -m ml.shadow.update_lear     → LEAR, the published baseline, archive only (EXP-050; needs `local/smard/`; NON-FATAL)
     └── git push augur                    → Netlify rebuild
         Every alarm rides in the COMMIT SUBJECT: [ALARM: …] = fault, [NOTE: …] = result.

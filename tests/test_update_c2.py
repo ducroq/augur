@@ -313,7 +313,7 @@ def test_a_frame_that_fails_the_check_is_not_saved(night, monkeypatch):
 def test_hubverse_export(good, night):
     from scripts.archive_to_hubverse import MODELS, to_hubverse
     long = to_hubverse(good)
-    assert set(long["model_id"]) == set(MODELS.values()) - {"augur-chronos_3_small_weather"}
+    assert set(long["model_id"]) == set(MODELS.values()) - {"augur-chronos_3_small_weather", "augur-chronos_3_small_regional"}
     # 5 models x 3 values and 1 x 1, for 72 hours, less the 2 holes in R's upper band.
     assert len(long) == 16 * 72 - 2
     row = long[(long["model_id"] == "augur-chronos_2") & (long["horizon"] == 24)

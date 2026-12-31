@@ -136,6 +136,7 @@ marker_kinds() {
         s/.*Chronos-2 +arms +failed.*/c2-arms/
         s/.*Chronos-3 +arm +failed.*/c3-arm/
         s/.*regional +arm +failed.*/wm-arm/
+        s/.*combined +arm +failed.*/c3-wm-arm/
         s/.*LEAR +arms +failed.*/lear-arms/
         s/^ *rc=skip *$/rc-skip/
         s/^ *rc=[0-9]+ *$/rc-nonzero/
@@ -193,8 +194,9 @@ if [ -n "$ALARM_HIT" ]; then
     C2_HIT=$(printf '%s' "$ALARM_HIT" | grep -cE 'Chronos-2 +arms +failed' || true)
     C3_HIT=$(printf '%s' "$ALARM_HIT" | grep -cE 'Chronos-3 +arm +failed' || true)
     WM_HIT=$(printf '%s' "$ALARM_HIT" | grep -cE 'regional +arm +failed' || true)
+    C3_WM_HIT=$(printf '%s' "$ALARM_HIT" | grep -cE 'combined +arm +failed' || true)
     LEAR_HIT=$(printf '%s' "$ALARM_HIT" | grep -cE 'LEAR +arms +failed' || true)
-    if [ "$FM_HIT$C2_HIT$C3_HIT$WM_HIT$LEAR_HIT" != "00000" ]; then
+    if [ "$FM_HIT$C2_HIT$C3_HIT$WM_HIT$C3_WM_HIT$LEAR_HIT" != "000000" ]; then
         WHAT=$(printf '%s' "$WHAT" | sed 's/the output was produced, and/the steps below aside, the output was produced, and/')
     fi
     if [ "$FM_HIT" != "0" ]; then
@@ -220,6 +222,10 @@ if [ -n "$ALARM_HIT" ]; then
     if [ "$WM_HIT" != "0" ]; then
         WHAT="${WHAT}
     The regional arm (EXP-054) was NOT archived; the dashboard doesn't use it."
+    fi
+    if [ "$C3_WM_HIT" != "0" ]; then
+        WHAT="${WHAT}
+    The combined arm (EXP-056) was NOT archived; the dashboard doesn't use it."
     fi
     if [ "$LEAR_HIT" != "0" ]; then
         WHAT="${WHAT}
