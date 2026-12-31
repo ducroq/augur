@@ -27,7 +27,8 @@ Dated investigation log tracking Augur's ML forecasting model performance, diagn
 - **Consequence.** What was known on a past night can be rebuilt: first a list of ids per zone, then one request per id. `periodStartUpdate` filters on the last version only when no id is given, so it can't replace that.
 - **Cross-border capacity: not usable this way.** `documentType=A61` gives day-ahead values for NL-GB and NL-DE, but its `createdDateTime` is the time of the request. When a value was published, or whether it was changed, can't be seen.
 - **Size.** 13,499 reports overlap December 2025 to December 2026 in six zones (Germany 9,157); 10,066 have more than one version. A request by id may span at most a year.
-- **Open.** Whether withdrawn reports keep their earlier versions. ENTSO-E's bulk files were not checked: their guide refused automated reading.
+- **Withdrawn reports** keep their earlier versions, but a request by id leaves out the withdrawal itself; the search with `docStatus=A13` has it.
+- **Open.** ENTSO-E's bulk files were not checked: their guide refused automated reading.
 
 ---
 
