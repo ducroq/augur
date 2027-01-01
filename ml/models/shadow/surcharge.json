@@ -1,6 +1,6 @@
 {
-  "value_eur_mwh": 110.85,
-  "source": "261230_183333_energy_price_forecast.json",
-  "derived_at": "2026-12-31T04:00:47.009666+00:00",
-  "last_updated": "2026-12-31T04:00:47.009666+00:00"
+  "value_eur_mwh": 108.68,
+  "source": "261231_183438_energy_price_forecast.json",
+  "derived_at": "2027-01-01T04:00:40.488631+00:00",
+  "last_updated": "2027-01-01T04:00:40.488631+00:00"
 }
