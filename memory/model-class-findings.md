@@ -23,6 +23,8 @@ Moved out of `memory/MEMORY.md` on 2026-09-11 when the index passed its 50k ceil
 
 **The newer model adds to that (EXP-055, 2026-12-31).** Chronos-3-small with the same regional inputs has 5% lower MAE than Chronos-2 on 208 nights from January to August, offline. In the expensive autumn the gain is 1% and not significant, and spikes are no better.
 
+**Plant outages add nothing (EXP-057, 2027-01-01).** Capacity out of service in NL, BE and DE_LU, as known the evening before, leaves Chronos-3's MAE the same on 314 nights and makes Chronos-2's 1.4% higher. Above 300 EUR/MWh it makes no difference either.
+
 **Live decisions**: `docs/hypothesis-log.md`, Open. Parked: the 112-day window (EXP-023; EXP-032 failed to reproduce it). Chronos-Bolt beat LightGBM (EXP-042) and drives the dashboard on price error (ADR-010); on cheap-hour ranking it can't be told apart from the profile rule at 28 vintages.
 
 **Numbers not to requote:** the FM's calibration edge is **0.811 vs lean+CQR 0.788**, *not* vs the pre-conformal 0.611 (EXP-025). And EXP-021's stated mechanism (level drift) was **wrong** — it is a pretrained distributional prior plus a feature-row information bottleneck (EXP-022).

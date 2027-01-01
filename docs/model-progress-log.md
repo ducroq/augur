@@ -4,6 +4,15 @@ Dated investigation log tracking Augur's ML forecasting model performance, diagn
 
 ---
 
+## 2027-01-01 — EXP-057: knowing which plants are out of service doesn't lower the price error (augur#57)
+
+- **Result.** On 314 nights, Chronos-3 with regional weather and market data has MAE 22.1 EUR/MWh over three days with outages added (`T_WMO`) and 22.0 without (95% interval of the change: 0.7% lower to 2.0% higher). With the outages of another night it is 22.1 too, so their content adds nothing.
+- **Chronos-2** gets 1.4% worse with them (23.0 against 22.7).
+- **Spikes.** Above 300 EUR/MWh: MAE 110.1 against 110.6. Outages are not the answer there.
+- **One difference.** The forecasts are less too low on average (1.9 EUR/MWh, was 3.6), but no more accurate.
+- **The input.** MW out of service at thermal and nuclear plants in NL, BE and DE_LU, one total per zone, from reports published by 19:30 the evening before (`scripts/build_asof_outages.py`).
+- **Consequence.** No live arm. energyDataHub collects outages anyway (energydatahub#112), on the engineer's wish.
+
 ## 2026-12-31 — EXP-056: Chronos-3 with `WM`'s inputs, the nightly step
 
 - **New step** `ml/shadow/update_c3_wm.py`, after the regional one and on the inputs both earlier steps stored. It writes to `ml/shadow/exp056_live/`. A failure costs only this arm's night, and alarms as `[ALARM: combined arm failed exit N]`. The dashboard doesn't change.

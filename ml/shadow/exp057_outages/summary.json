@@ -1,0 +1,1045 @@
+{
+  "precommit": "docs/experiment-backlog.md EXP-057",
+  "runner": "scripts/exp057_outages.py",
+  "models": [
+    [
+      "amazon/chronos-3-small",
+      "970fce788f2d59b637d65c748afc6e6ee580a14c",
+      "3.0.0"
+    ],
+    [
+      "amazon/chronos-2",
+      "29ec3766d36d6f73f0696f85560a422f50e8498c"
+    ]
+  ],
+  "data_sha256": {
+    "training_history_2026-12-12.parquet": "45e7292d91cd923ce4a61ca1457c5f7b6950d7b17f2058de61a23d0d7d3fb4de",
+    "asof_commit_h96_2026-12-12.parquet": "cabced385698375959cb769e5a9b19478f3562ed4d1e84bb7042bb5e72c5095d",
+    "asof_wide_h96_2026-12-08.parquet": "a2a4ed70740d9d2cb155098728054bb1ee50e7a28a8523254a9350f7db637ea6",
+    "asof_market_h96_2026-12-08.parquet": "3de6f5aac2fa804e2a67f27a0bf14df013b2b85109ffa6903b6807a5037048d4",
+    "nl_day_ahead_2026-12-30.parquet": "5cc3de6a2fcf532b0e470f628553d34fc50399c2f8668931dd4383675725b5be",
+    "asof_outages_h96_2026-12-08.parquet": "0786d09e8a8fbecb506aea41d8d55cc2d18867fb2298c669f8bba90fa21e0b54"
+  },
+  "forecasts_sha256": {
+    "exp057_outages/forecasts_c3.parquet": "31bc72304991ababc316937c2c9b8bbf66e453c1bf9e1a9f310cc275452d9fc5",
+    "exp057_outages/forecasts_c2.parquet": "0213f380c01d7b1b9dc5592cae13e98012bfae1a7abbf3262d4bc2be5e2ccc5c",
+    "exp055_chronos3_wm/forecasts.parquet": "404c504db5061b578976e1e505dc8856a2993516733bf132c05e1ce227eddf42",
+    "exp052_factorial/forecasts_score.parquet": "026827500a89b1ae49930b1153f018441a5169054ea377ff020e7c551bca1306",
+    "exp053_confirm/forecasts.parquet": "6383f9d76bc195078f5717cf7374d1bfbceab35b1f187ffa1b887e87ceea6f78"
+  },
+  "n_nights": 314,
+  "G1": false,
+  "G2": true,
+  "G3": false,
+  "G1_inconclusive": false,
+  "gain_pct": -0.64,
+  "live_arm_once_EDH_has_outages": false,
+  "ratio_by_day": {
+    "day1": 0.9988,
+    "day2": 1.0064,
+    "day3": 1.0123
+  },
+  "T_WMO_vs_T_WM": {
+    "ratio": 1.0064,
+    "lag5": {
+      "mean_diff": 0.1408,
+      "p": 0.8249870523816277
+    },
+    "lag14": {
+      "mean_diff": 0.1408,
+      "p": 0.8715375243637684
+    },
+    "pass": false,
+    "ci95_pct_lag5": [
+      -0.7,
+      1.99
+    ],
+    "ci95_pct_lag14": [
+      -0.47,
+      1.75
+    ]
+  },
+  "T_WMO_vs_placebo": {
+    "ratio": 0.9996,
+    "lag5": {
+      "mean_diff": -0.0091,
+      "p": 0.4823366863539878
+    },
+    "lag14": {
+      "mean_diff": -0.0091,
+      "p": 0.4800632490178176
+    },
+    "pass": false,
+    "ci95_pct_lag5": [
+      -1.87,
+      1.79
+    ],
+    "ci95_pct_lag14": [
+      -1.66,
+      1.58
+    ]
+  },
+  "placebo_vs_T_WM": {
+    "ratio": 1.0068,
+    "lag5": {
+      "mean_diff": 0.15,
+      "p": 0.9302331293885092
+    },
+    "lag14": {
+      "mean_diff": 0.15,
+      "p": 0.9532500002309392
+    },
+    "pass": false,
+    "ci95_pct_lag5": [
+      -0.22,
+      1.59
+    ],
+    "ci95_pct_lag14": [
+      -0.12,
+      1.48
+    ]
+  },
+  "WMO_vs_WM": {
+    "ratio": 1.0145,
+    "lag5": {
+      "mean_diff": 0.329,
+      "p": 0.9766818610784946
+    },
+    "lag14": {
+      "mean_diff": 0.329,
+      "p": 0.9986903969134612
+    },
+    "pass": false,
+    "ci95_pct_lag5": [
+      0.02,
+      2.88
+    ],
+    "ci95_pct_lag14": [
+      0.51,
+      2.39
+    ]
+  },
+  "T_WMO_vs_T_WM_before_0825": {
+    "ratio": 1.0068,
+    "lag5": {
+      "mean_diff": 0.1181,
+      "p": 0.8972466183911643
+    },
+    "lag14": {
+      "mean_diff": 0.1181,
+      "p": 0.8645276514795632
+    },
+    "pass": false,
+    "ci95_pct_lag5": [
+      -0.37,
+      1.73
+    ],
+    "ci95_pct_lag14": [
+      -0.53,
+      1.89
+    ]
+  },
+  "T_WMO_vs_T_WM_from_0825": {
+    "ratio": 1.006,
+    "lag5": {
+      "mean_diff": 0.1855,
+      "p": 0.6753379756886182
+    },
+    "lag14": {
+      "mean_diff": 0.1855,
+      "p": 0.7336553143270994
+    },
+    "pass": false,
+    "ci95_pct_lag5": [
+      -1.98,
+      3.18
+    ],
+    "ci95_pct_lag14": [
+      -1.28,
+      2.48
+    ]
+  },
+  "above_300": {
+    "n_hours": 723,
+    "mae": {
+      "T_WM": 110.58,
+      "T_WMO": 110.12,
+      "T_WMO_placebo": 112.86,
+      "WM": 111.75,
+      "WMO": 111.76
+    }
+  },
+  "alternatives": {
+    "1_price_history_says_it": true,
+    "2_any_series_would_do": false,
+    "3_no_help_above_300": false,
+    "4_only_chronos3": false
+  },
+  "arms": {
+    "T_WM": {
+      "all": {
+        "mae": 21.973,
+        "bias": -3.573,
+        "level_mae": 17.036,
+        "shape_mae": 16.817,
+        "quantile_score": 7.479,
+        "cov_lower": 0.883,
+        "cov_upper": 0.864
+      },
+      "day1": {
+        "mae": 19.109,
+        "bias": -2.208,
+        "level_mae": 14.282,
+        "shape_mae": 15.573,
+        "quantile_score": 6.426,
+        "cov_lower": 0.881,
+        "cov_upper": 0.877
+      },
+      "day2": {
+        "mae": 22.289,
+        "bias": -3.751,
+        "level_mae": 17.318,
+        "shape_mae": 16.936,
+        "quantile_score": 7.59,
+        "cov_lower": 0.887,
+        "cov_upper": 0.868
+      },
+      "day3": {
+        "mae": 24.52,
+        "bias": -4.759,
+        "level_mae": 19.509,
+        "shape_mae": 17.943,
+        "quantile_score": 8.42,
+        "cov_lower": 0.882,
+        "cov_upper": 0.846
+      },
+      "before_0825": {
+        "mae": 17.403,
+        "bias": -1.452,
+        "level_mae": 12.607,
+        "shape_mae": 14.738,
+        "quantile_score": 5.882,
+        "cov_lower": 0.879,
+        "cov_upper": 0.879
+      },
+      "from_0825": {
+        "mae": 30.94,
+        "bias": -7.735,
+        "level_mae": 25.728,
+        "shape_mae": 20.898,
+        "quantile_score": 10.613,
+        "cov_lower": 0.892,
+        "cov_upper": 0.834
+      },
+      "2026-01": {
+        "mae": 5.585,
+        "bias": -2.306,
+        "level_mae": 4.35,
+        "shape_mae": 4.028,
+        "quantile_score": 1.833,
+        "cov_lower": 0.963,
+        "cov_upper": 0.898
+      },
+      "2026-02": {
+        "mae": 10.877,
+        "bias": 3.612,
+        "level_mae": 7.345,
+        "shape_mae": 8.822,
+        "quantile_score": 3.562,
+        "cov_lower": 0.805,
+        "cov_upper": 0.926
+      },
+      "2026-03": {
+        "mae": 18.86,
+        "bias": -3.337,
+        "level_mae": 13.294,
+        "shape_mae": 14.508,
+        "quantile_score": 6.07,
+        "cov_lower": 0.886,
+        "cov_upper": 0.844
+      },
+      "2026-04": {
+        "mae": 20.13,
+        "bias": 5.609,
+        "level_mae": 12.881,
+        "shape_mae": 19.22,
+        "quantile_score": 7.278,
+        "cov_lower": 0.874,
+        "cov_upper": 0.908
+      },
+      "2026-05": {
+        "mae": 15.988,
+        "bias": -5.515,
+        "level_mae": 12.04,
+        "shape_mae": 12.83,
+        "quantile_score": 5.317,
+        "cov_lower": 0.919,
+        "cov_upper": 0.862
+      },
+      "2026-06": {
+        "mae": 24.626,
+        "bias": -7.602,
+        "level_mae": 20.207,
+        "shape_mae": 22.143,
+        "quantile_score": 8.739,
+        "cov_lower": 0.862,
+        "cov_upper": 0.837
+      },
+      "2026-07": {
+        "mae": 14.29,
+        "bias": 1.623,
+        "level_mae": 8.929,
+        "shape_mae": 12.152,
+        "quantile_score": 4.619,
+        "cov_lower": 0.915,
+        "cov_upper": 0.923
+      },
+      "2026-08": {
+        "mae": 18.827,
+        "bias": -4.894,
+        "level_mae": 14.961,
+        "shape_mae": 14.431,
+        "quantile_score": 6.111,
+        "cov_lower": 0.877,
+        "cov_upper": 0.828
+      },
+      "2026-09": {
+        "mae": 25.907,
+        "bias": -8.512,
+        "level_mae": 20.406,
+        "shape_mae": 19.551,
+        "quantile_score": 8.481,
+        "cov_lower": 0.892,
+        "cov_upper": 0.808
+      },
+      "2026-10": {
+        "mae": 28.19,
+        "bias": -6.091,
+        "level_mae": 23.063,
+        "shape_mae": 17.366,
+        "quantile_score": 9.141,
+        "cov_lower": 0.909,
+        "cov_upper": 0.845
+      },
+      "2026-11": {
+        "mae": 31.815,
+        "bias": -5.317,
+        "level_mae": 27.108,
+        "shape_mae": 20.827,
+        "quantile_score": 11.095,
+        "cov_lower": 0.873,
+        "cov_upper": 0.87
+      },
+      "2026-12": {
+        "mae": 65.373,
+        "bias": -22.106,
+        "level_mae": 58.956,
+        "shape_mae": 44.932,
+        "quantile_score": 25.796,
+        "cov_lower": 0.903,
+        "cov_upper": 0.826
+      },
+      "above_300": {
+        "mae": 110.58,
+        "bias": -100.395,
+        "level_mae": 59.01,
+        "shape_mae": 62.721,
+        "quantile_score": 44.239,
+        "cov_lower": 0.999,
+        "cov_upper": 0.473
+      }
+    },
+    "T_WMO": {
+      "all": {
+        "mae": 22.114,
+        "bias": -1.856,
+        "level_mae": 17.172,
+        "shape_mae": 16.862,
+        "quantile_score": 7.515,
+        "cov_lower": 0.875,
+        "cov_upper": 0.878
+      },
+      "day1": {
+        "mae": 19.086,
+        "bias": -1.547,
+        "level_mae": 14.241,
+        "shape_mae": 15.613,
+        "quantile_score": 6.423,
+        "cov_lower": 0.876,
+        "cov_upper": 0.886
+      },
+      "day2": {
+        "mae": 22.432,
+        "bias": -1.78,
+        "level_mae": 17.464,
+        "shape_mae": 16.964,
+        "quantile_score": 7.653,
+        "cov_lower": 0.879,
+        "cov_upper": 0.883
+      },
+      "day3": {
+        "mae": 24.823,
+        "bias": -2.239,
+        "level_mae": 19.811,
+        "shape_mae": 18.009,
+        "quantile_score": 8.471,
+        "cov_lower": 0.872,
+        "cov_upper": 0.866
+      },
+      "before_0825": {
+        "mae": 17.521,
+        "bias": -0.58,
+        "level_mae": 12.75,
+        "shape_mae": 14.801,
+        "quantile_score": 5.924,
+        "cov_lower": 0.874,
+        "cov_upper": 0.888
+      },
+      "from_0825": {
+        "mae": 31.126,
+        "bias": -4.359,
+        "level_mae": 25.849,
+        "shape_mae": 20.907,
+        "quantile_score": 10.638,
+        "cov_lower": 0.878,
+        "cov_upper": 0.859
+      },
+      "2026-01": {
+        "mae": 5.386,
+        "bias": -1.37,
+        "level_mae": 4.002,
+        "shape_mae": 4.038,
+        "quantile_score": 1.834,
+        "cov_lower": 0.958,
+        "cov_upper": 0.931
+      },
+      "2026-02": {
+        "mae": 11.111,
+        "bias": 4.166,
+        "level_mae": 7.627,
+        "shape_mae": 8.943,
+        "quantile_score": 3.662,
+        "cov_lower": 0.789,
+        "cov_upper": 0.932
+      },
+      "2026-03": {
+        "mae": 18.89,
+        "bias": -3.735,
+        "level_mae": 13.328,
+        "shape_mae": 14.471,
+        "quantile_score": 6.058,
+        "cov_lower": 0.889,
+        "cov_upper": 0.844
+      },
+      "2026-04": {
+        "mae": 20.045,
+        "bias": 5.478,
+        "level_mae": 12.717,
+        "shape_mae": 19.234,
+        "quantile_score": 7.259,
+        "cov_lower": 0.874,
+        "cov_upper": 0.912
+      },
+      "2026-05": {
+        "mae": 15.394,
+        "bias": -3.589,
+        "level_mae": 11.096,
+        "shape_mae": 12.742,
+        "quantile_score": 5.161,
+        "cov_lower": 0.911,
+        "cov_upper": 0.885
+      },
+      "2026-06": {
+        "mae": 25.049,
+        "bias": -6.419,
+        "level_mae": 20.998,
+        "shape_mae": 22.066,
+        "quantile_score": 8.888,
+        "cov_lower": 0.85,
+        "cov_upper": 0.838
+      },
+      "2026-07": {
+        "mae": 14.832,
+        "bias": 3.402,
+        "level_mae": 9.663,
+        "shape_mae": 12.598,
+        "quantile_score": 4.839,
+        "cov_lower": 0.909,
+        "cov_upper": 0.937
+      },
+      "2026-08": {
+        "mae": 19.097,
+        "bias": -3.681,
+        "level_mae": 15.294,
+        "shape_mae": 14.446,
+        "quantile_score": 6.106,
+        "cov_lower": 0.878,
+        "cov_upper": 0.845
+      },
+      "2026-09": {
+        "mae": 25.368,
+        "bias": -6.534,
+        "level_mae": 19.747,
+        "shape_mae": 19.447,
+        "quantile_score": 8.249,
+        "cov_lower": 0.884,
+        "cov_upper": 0.84
+      },
+      "2026-10": {
+        "mae": 28.429,
+        "bias": -1.337,
+        "level_mae": 22.854,
+        "shape_mae": 17.117,
+        "quantile_score": 9.328,
+        "cov_lower": 0.88,
+        "cov_upper": 0.874
+      },
+      "2026-11": {
+        "mae": 32.363,
+        "bias": -1.811,
+        "level_mae": 27.783,
+        "shape_mae": 21.164,
+        "quantile_score": 11.2,
+        "cov_lower": 0.868,
+        "cov_upper": 0.886
+      },
+      "2026-12": {
+        "mae": 66.962,
+        "bias": -17.434,
+        "level_mae": 61.21,
+        "shape_mae": 45.272,
+        "quantile_score": 25.955,
+        "cov_lower": 0.892,
+        "cov_upper": 0.833
+      },
+      "above_300": {
+        "mae": 110.117,
+        "bias": -97.001,
+        "level_mae": 58.346,
+        "shape_mae": 62.963,
+        "quantile_score": 43.524,
+        "cov_lower": 1.0,
+        "cov_upper": 0.491
+      }
+    },
+    "T_WMO_placebo": {
+      "all": {
+        "mae": 22.123,
+        "bias": -4.223,
+        "level_mae": 17.191,
+        "shape_mae": 16.912,
+        "quantile_score": 7.519,
+        "cov_lower": 0.89,
+        "cov_upper": 0.864
+      },
+      "day1": {
+        "mae": 19.239,
+        "bias": -2.502,
+        "level_mae": 14.414,
+        "shape_mae": 15.648,
+        "quantile_score": 6.452,
+        "cov_lower": 0.883,
+        "cov_upper": 0.878
+      },
+      "day2": {
+        "mae": 22.494,
+        "bias": -4.386,
+        "level_mae": 17.463,
+        "shape_mae": 17.04,
+        "quantile_score": 7.641,
+        "cov_lower": 0.895,
+        "cov_upper": 0.87
+      },
+      "day3": {
+        "mae": 24.635,
+        "bias": -5.782,
+        "level_mae": 19.695,
+        "shape_mae": 18.047,
+        "quantile_score": 8.463,
+        "cov_lower": 0.893,
+        "cov_upper": 0.845
+      },
+      "before_0825": {
+        "mae": 17.601,
+        "bias": -2.08,
+        "level_mae": 12.781,
+        "shape_mae": 14.851,
+        "quantile_score": 5.924,
+        "cov_lower": 0.886,
+        "cov_upper": 0.877
+      },
+      "from_0825": {
+        "mae": 30.995,
+        "bias": -8.427,
+        "level_mae": 25.843,
+        "shape_mae": 20.956,
+        "quantile_score": 10.647,
+        "cov_lower": 0.898,
+        "cov_upper": 0.839
+      },
+      "2026-01": {
+        "mae": 5.613,
+        "bias": -1.979,
+        "level_mae": 4.401,
+        "shape_mae": 4.033,
+        "quantile_score": 1.858,
+        "cov_lower": 0.958,
+        "cov_upper": 0.903
+      },
+      "2026-02": {
+        "mae": 11.03,
+        "bias": 3.742,
+        "level_mae": 7.496,
+        "shape_mae": 8.897,
+        "quantile_score": 3.601,
+        "cov_lower": 0.806,
+        "cov_upper": 0.929
+      },
+      "2026-03": {
+        "mae": 18.828,
+        "bias": -3.513,
+        "level_mae": 13.353,
+        "shape_mae": 14.451,
+        "quantile_score": 6.048,
+        "cov_lower": 0.891,
+        "cov_upper": 0.847
+      },
+      "2026-04": {
+        "mae": 20.226,
+        "bias": 4.115,
+        "level_mae": 12.757,
+        "shape_mae": 19.356,
+        "quantile_score": 7.251,
+        "cov_lower": 0.886,
+        "cov_upper": 0.902
+      },
+      "2026-05": {
+        "mae": 16.854,
+        "bias": -7.639,
+        "level_mae": 13.052,
+        "shape_mae": 13.176,
+        "quantile_score": 5.559,
+        "cov_lower": 0.937,
+        "cov_upper": 0.839
+      },
+      "2026-06": {
+        "mae": 24.639,
+        "bias": -7.881,
+        "level_mae": 20.102,
+        "shape_mae": 22.206,
+        "quantile_score": 8.727,
+        "cov_lower": 0.87,
+        "cov_upper": 0.84
+      },
+      "2026-07": {
+        "mae": 14.481,
+        "bias": 1.239,
+        "level_mae": 9.107,
+        "shape_mae": 12.252,
+        "quantile_score": 4.676,
+        "cov_lower": 0.92,
+        "cov_upper": 0.924
+      },
+      "2026-08": {
+        "mae": 18.941,
+        "bias": -4.792,
+        "level_mae": 15.099,
+        "shape_mae": 14.559,
+        "quantile_score": 6.14,
+        "cov_lower": 0.879,
+        "cov_upper": 0.832
+      },
+      "2026-09": {
+        "mae": 25.984,
+        "bias": -7.655,
+        "level_mae": 20.491,
+        "shape_mae": 19.71,
+        "quantile_score": 8.466,
+        "cov_lower": 0.885,
+        "cov_upper": 0.826
+      },
+      "2026-10": {
+        "mae": 28.053,
+        "bias": -5.503,
+        "level_mae": 22.817,
+        "shape_mae": 17.495,
+        "quantile_score": 9.1,
+        "cov_lower": 0.909,
+        "cov_upper": 0.848
+      },
+      "2026-11": {
+        "mae": 31.984,
+        "bias": -8.53,
+        "level_mae": 27.519,
+        "shape_mae": 20.718,
+        "quantile_score": 11.156,
+        "cov_lower": 0.899,
+        "cov_upper": 0.864
+      },
+      "2026-12": {
+        "mae": 65.499,
+        "bias": -24.987,
+        "level_mae": 59.045,
+        "shape_mae": 44.931,
+        "quantile_score": 26.157,
+        "cov_lower": 0.915,
+        "cov_upper": 0.826
+      },
+      "above_300": {
+        "mae": 112.856,
+        "bias": -103.502,
+        "level_mae": 60.757,
+        "shape_mae": 63.137,
+        "quantile_score": 45.266,
+        "cov_lower": 0.999,
+        "cov_upper": 0.466
+      }
+    },
+    "WM": {
+      "all": {
+        "mae": 22.703,
+        "bias": -1.823,
+        "level_mae": 17.257,
+        "shape_mae": 17.429,
+        "quantile_score": 7.811,
+        "cov_lower": 0.863,
+        "cov_upper": 0.859
+      },
+      "day1": {
+        "mae": 20.05,
+        "bias": -0.318,
+        "level_mae": 14.768,
+        "shape_mae": 16.34,
+        "quantile_score": 6.815,
+        "cov_lower": 0.854,
+        "cov_upper": 0.873
+      },
+      "day2": {
+        "mae": 22.942,
+        "bias": -2.175,
+        "level_mae": 17.325,
+        "shape_mae": 17.579,
+        "quantile_score": 7.92,
+        "cov_lower": 0.87,
+        "cov_upper": 0.861
+      },
+      "day3": {
+        "mae": 25.118,
+        "bias": -2.976,
+        "level_mae": 19.677,
+        "shape_mae": 18.368,
+        "quantile_score": 8.698,
+        "cov_lower": 0.864,
+        "cov_upper": 0.844
+      },
+      "before_0825": {
+        "mae": 18.332,
+        "bias": -0.102,
+        "level_mae": 13.332,
+        "shape_mae": 15.37,
+        "quantile_score": 6.227,
+        "cov_lower": 0.86,
+        "cov_upper": 0.864
+      },
+      "from_0825": {
+        "mae": 31.281,
+        "bias": -5.199,
+        "level_mae": 24.958,
+        "shape_mae": 21.47,
+        "quantile_score": 10.92,
+        "cov_lower": 0.868,
+        "cov_upper": 0.851
+      },
+      "2026-01": {
+        "mae": 4.96,
+        "bias": 0.776,
+        "level_mae": 2.207,
+        "shape_mae": 4.57,
+        "quantile_score": 1.865,
+        "cov_lower": 0.981,
+        "cov_upper": 0.972
+      },
+      "2026-02": {
+        "mae": 11.64,
+        "bias": 3.451,
+        "level_mae": 8.213,
+        "shape_mae": 9.129,
+        "quantile_score": 3.88,
+        "cov_lower": 0.778,
+        "cov_upper": 0.913
+      },
+      "2026-03": {
+        "mae": 19.096,
+        "bias": -1.681,
+        "level_mae": 14.222,
+        "shape_mae": 14.239,
+        "quantile_score": 6.33,
+        "cov_lower": 0.86,
+        "cov_upper": 0.837
+      },
+      "2026-04": {
+        "mae": 21.155,
+        "bias": 6.503,
+        "level_mae": 13.848,
+        "shape_mae": 20.299,
+        "quantile_score": 7.471,
+        "cov_lower": 0.871,
+        "cov_upper": 0.899
+      },
+      "2026-05": {
+        "mae": 16.488,
+        "bias": -6.309,
+        "level_mae": 12.444,
+        "shape_mae": 12.741,
+        "quantile_score": 5.579,
+        "cov_lower": 0.949,
+        "cov_upper": 0.817
+      },
+      "2026-06": {
+        "mae": 25.569,
+        "bias": -6.306,
+        "level_mae": 20.897,
+        "shape_mae": 23.079,
+        "quantile_score": 9.22,
+        "cov_lower": 0.86,
+        "cov_upper": 0.817
+      },
+      "2026-07": {
+        "mae": 16.08,
+        "bias": 3.619,
+        "level_mae": 8.779,
+        "shape_mae": 14.292,
+        "quantile_score": 5.139,
+        "cov_lower": 0.854,
+        "cov_upper": 0.896
+      },
+      "2026-08": {
+        "mae": 20.146,
+        "bias": -0.567,
+        "level_mae": 16.319,
+        "shape_mae": 14.724,
+        "quantile_score": 6.491,
+        "cov_lower": 0.832,
+        "cov_upper": 0.841
+      },
+      "2026-09": {
+        "mae": 26.022,
+        "bias": -3.239,
+        "level_mae": 19.421,
+        "shape_mae": 20.218,
+        "quantile_score": 8.779,
+        "cov_lower": 0.862,
+        "cov_upper": 0.851
+      },
+      "2026-10": {
+        "mae": 26.681,
+        "bias": -4.131,
+        "level_mae": 20.285,
+        "shape_mae": 17.006,
+        "quantile_score": 8.808,
+        "cov_lower": 0.915,
+        "cov_upper": 0.863
+      },
+      "2026-11": {
+        "mae": 33.309,
+        "bias": -2.65,
+        "level_mae": 28.042,
+        "shape_mae": 21.157,
+        "quantile_score": 11.615,
+        "cov_lower": 0.824,
+        "cov_upper": 0.869
+      },
+      "2026-12": {
+        "mae": 69.134,
+        "bias": -27.433,
+        "level_mae": 60.285,
+        "shape_mae": 49.722,
+        "quantile_score": 27.887,
+        "cov_lower": 0.861,
+        "cov_upper": 0.807
+      },
+      "above_300": {
+        "mae": 111.75,
+        "bias": -101.734,
+        "level_mae": 58.175,
+        "shape_mae": 64.948,
+        "quantile_score": 46.181,
+        "cov_lower": 0.996,
+        "cov_upper": 0.437
+      }
+    },
+    "WMO": {
+      "all": {
+        "mae": 23.032,
+        "bias": -0.433,
+        "level_mae": 17.701,
+        "shape_mae": 17.511,
+        "quantile_score": 7.919,
+        "cov_lower": 0.849,
+        "cov_upper": 0.865
+      },
+      "day1": {
+        "mae": 20.22,
+        "bias": 0.053,
+        "level_mae": 15.076,
+        "shape_mae": 16.346,
+        "quantile_score": 6.875,
+        "cov_lower": 0.844,
+        "cov_upper": 0.875
+      },
+      "day2": {
+        "mae": 23.284,
+        "bias": -0.712,
+        "level_mae": 17.668,
+        "shape_mae": 17.675,
+        "quantile_score": 8.03,
+        "cov_lower": 0.862,
+        "cov_upper": 0.868
+      },
+      "day3": {
+        "mae": 25.592,
+        "bias": -0.639,
+        "level_mae": 20.358,
+        "shape_mae": 18.512,
+        "quantile_score": 8.853,
+        "cov_lower": 0.841,
+        "cov_upper": 0.853
+      },
+      "before_0825": {
+        "mae": 18.611,
+        "bias": 0.51,
+        "level_mae": 13.796,
+        "shape_mae": 15.502,
+        "quantile_score": 6.315,
+        "cov_lower": 0.852,
+        "cov_upper": 0.868
+      },
+      "from_0825": {
+        "mae": 31.708,
+        "bias": -2.282,
+        "level_mae": 25.362,
+        "shape_mae": 21.455,
+        "quantile_score": 11.068,
+        "cov_lower": 0.843,
+        "cov_upper": 0.86
+      },
+      "2026-01": {
+        "mae": 5.458,
+        "bias": 2.623,
+        "level_mae": 3.314,
+        "shape_mae": 4.687,
+        "quantile_score": 1.997,
+        "cov_lower": 0.972,
+        "cov_upper": 0.977
+      },
+      "2026-02": {
+        "mae": 12.032,
+        "bias": 4.356,
+        "level_mae": 8.67,
+        "shape_mae": 9.171,
+        "quantile_score": 4.006,
+        "cov_lower": 0.764,
+        "cov_upper": 0.919
+      },
+      "2026-03": {
+        "mae": 19.119,
+        "bias": -2.917,
+        "level_mae": 14.322,
+        "shape_mae": 14.178,
+        "quantile_score": 6.322,
+        "cov_lower": 0.87,
+        "cov_upper": 0.821
+      },
+      "2026-04": {
+        "mae": 21.12,
+        "bias": 6.285,
+        "level_mae": 14.029,
+        "shape_mae": 20.237,
+        "quantile_score": 7.45,
+        "cov_lower": 0.877,
+        "cov_upper": 0.898
+      },
+      "2026-05": {
+        "mae": 16.398,
+        "bias": -5.26,
+        "level_mae": 12.282,
+        "shape_mae": 13.008,
+        "quantile_score": 5.542,
+        "cov_lower": 0.944,
+        "cov_upper": 0.838
+      },
+      "2026-06": {
+        "mae": 26.188,
+        "bias": -5.973,
+        "level_mae": 21.58,
+        "shape_mae": 23.32,
+        "quantile_score": 9.418,
+        "cov_lower": 0.849,
+        "cov_upper": 0.804
+      },
+      "2026-07": {
+        "mae": 16.66,
+        "bias": 6.27,
+        "level_mae": 10.188,
+        "shape_mae": 14.607,
+        "quantile_score": 5.374,
+        "cov_lower": 0.819,
+        "cov_upper": 0.92
+      },
+      "2026-08": {
+        "mae": 20.627,
+        "bias": 0.472,
+        "level_mae": 17.064,
+        "shape_mae": 14.825,
+        "quantile_score": 6.623,
+        "cov_lower": 0.825,
+        "cov_upper": 0.851
+      },
+      "2026-09": {
+        "mae": 25.879,
+        "bias": -1.941,
+        "level_mae": 19.14,
+        "shape_mae": 20.274,
+        "quantile_score": 8.649,
+        "cov_lower": 0.856,
+        "cov_upper": 0.863
+      },
+      "2026-10": {
+        "mae": 28.037,
+        "bias": 2.527,
+        "level_mae": 21.439,
+        "shape_mae": 16.83,
+        "quantile_score": 9.238,
+        "cov_lower": 0.863,
+        "cov_upper": 0.877
+      },
+      "2026-11": {
+        "mae": 33.299,
+        "bias": -1.283,
+        "level_mae": 27.736,
+        "shape_mae": 21.198,
+        "quantile_score": 11.702,
+        "cov_lower": 0.8,
+        "cov_upper": 0.865
+      },
+      "2026-12": {
+        "mae": 69.765,
+        "bias": -26.53,
+        "level_mae": 62.073,
+        "shape_mae": 49.995,
+        "quantile_score": 28.23,
+        "cov_lower": 0.856,
+        "cov_upper": 0.812
+      },
+      "above_300": {
+        "mae": 111.756,
+        "bias": -101.752,
+        "level_mae": 58.285,
+        "shape_mae": 65.053,
+        "quantile_score": 46.435,
+        "cov_lower": 0.996,
+        "cov_upper": 0.427
+      }
+    }
+  }
+}

@@ -30,9 +30,9 @@ What could make a result here unusable in a paper, and what to do about it. Made
 | Nights (`t0`) | Read by | Use in a paper |
 |---|---|---|
 | 2025-12-05 to 2026-08-21 | EXP-018 to 037, tuning | Development only |
-| 2026-08-25 to 2026-12-08 | EXP-038 (to 10-25), 043, 044, 047, 049, 050, 051, 052 | Exploratory. EXP-047 stage 1 was the first Chronos-2 read of it |
-| 2026-06-06 to 2026-08-24 | EXP-052, EXP-055, and EXP-047's harness | Development only |
-| 2026-01-29 to 2026-06-05 | EXP-053; EXP-055; earlier LightGBM and Chronos-Bolt experiments | Confirmation of `WM` against `C_all`: it played no part in that choice. Not fresh for Chronos-Bolt, or for Chronos-2 as such (EXP-028). For Chronos-3 against Chronos-2: used once, by EXP-055 |
+| 2026-08-25 to 2026-12-08 | EXP-038 (to 10-25), 043, 044, 047, 049, 050, 051, 052, 055, 057 | Exploratory. EXP-047 stage 1 was the first Chronos-2 read of it |
+| 2026-06-06 to 2026-08-24 | EXP-052, EXP-055, EXP-057, and EXP-047's harness | Development only |
+| 2026-01-29 to 2026-06-05 | EXP-053; EXP-055; EXP-057; earlier LightGBM and Chronos-Bolt experiments | Confirmation of `WM` against `C_all`: it played no part in that choice. Not fresh for Chronos-Bolt, or for Chronos-2 as such (EXP-028). For Chronos-3 against Chronos-2: used once, by EXP-055 |
 | 2026-10-30 to 2026-12-01 | EXP-041, 042, live or first reads of Chronos-Bolt | For Chronos-Bolt against the rule. Too few nights to carry a claim |
 | From 2026-12-29, live | EXP-047, 051 (from 12-30), 054 (from 12-31) | **The main evidence.** Unread until 90 nights |
 

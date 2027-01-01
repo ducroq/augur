@@ -2,7 +2,7 @@
 
 **Generated file — do not edit.** Rendered from `experiments/registry.jsonl` by `scripts/render_results.py`. Decision state is in `experiment-results.md`. Grep this file by id.
 
-Registry state: **48 entries**, rendered at `c66120b`.
+Registry state: **49 entries**, rendered at `daa0a1e`.
 
 ## Summary
 
@@ -56,6 +56,7 @@ Registry state: **48 entries**, rendered at `c66120b`.
 | EXP-052 | 2026-12-30 | **kept** | — | Factorial screening of extra inputs for Chronos-2: weather from the whole region lowers MAE by 14%, market data by 2%; gas and system data do nothing measurable |
 | EXP-053 | 2026-12-30 | **kept** | — | Confirmed on 128 spring nights: Chronos-2 with regional weather and market data has 12% lower three-day MAE than with one weather point per variable (17.1 vs 19.4), and 32% lower than Chronos-Bolt |
 | EXP-055 | 2026-12-31 | **kept** | — | Chronos-3-small with regional weather and market data has 5% lower three-day MAE than Chronos-2 with the same inputs on 208 nights (17.4 vs 18.3), but only 1% lower in the expensive autumn |
+| EXP-057 | 2027-01-01 | rejected | — | Plant outages as known the evening before don't lower the price error: on 314 nights Chronos-3 has three-day MAE 22.1 with them and 22.0 without, and does no better than with another night's outages |
 
 ## EXP-001 — Initial ARF warmup baseline (pre-backfill)
 
@@ -2018,5 +2019,45 @@ Registry state: **48 entries**, rendered at `c66120b`.
 **Artifacts.** `ml/shadow/exp055_chronos3_wm/summary.json` · `ml/shadow/exp055_chronos3_wm/harness.json` · `scripts/exp055_chronos3_wm.py`
 
 **Commits.** `b2611e6`
+
+---
+
+## EXP-057 — Plant outages as known the evening before don't lower the price error: on 314 nights Chronos-3 has three-day MAE 22.1 with them and 22.0 without, and does no better than with another night's outages
+
+**rejected** · 2027-01-01 · model: amazon/chronos-3-small revision 970fce78, chronos-forecasting 3.0.0, and amazon/chronos-2 revision 29ec3766, both zero-shot
+
+**Hypothesis.** Pre-committed 2027-01-01 (pin in PRECOMMIT_REV_BY_ID). Capacity out of service in NL, BE and DE_LU, added to the best model's inputs, lowers MAE by 1% to 4%, most above 300 EUR/MWh.
+
+**Outcome.** G1 and G3 fail, G2 passes; alternative 1 fires (the price history already says it), 2, 3 and 4 do not. By the pinned outcome there is no live arm, and another form of the outage data needs a new reason.
+
+<details><summary>All recorded metrics (17)</summary>
+
+| metric | value |
+|---|---|
+| `n_nights` | 314 |
+| `arms_order` | ['T_WM', 'T_WMO', 'T_WMO_placebo', 'WM', 'WMO'] |
+| `mae` | [21.973, 22.114, 22.123, 22.703, 23.032] |
+| `mae_by_day_T_WM` | [19.109, 22.289, 24.52] |
+| `mae_by_day_T_WMO` | [19.086, 22.432, 24.823] |
+| `ratio_T_WMO_vs_T_WM` | 1.0064 |
+| `ratio_by_day` | [0.9988, 1.0064, 1.0123] |
+| `dm_T_WMO_vs_T_WM_p_lag5_lag14` | [0.8249870523816277, 0.8715375243637684] |
+| `ci95_pct_T_WMO_vs_T_WM_lag5` | [-0.7, 1.99] |
+| `ratio_T_WMO_vs_placebo` | 0.9996 |
+| `dm_T_WMO_vs_placebo_p_lag5_lag14` | [0.4823366863539878, 0.4800632490178176] |
+| `ratio_placebo_vs_T_WM` | 1.0068 |
+| `ratio_WMO_vs_WM` | 1.0145 |
+| `ci95_pct_WMO_vs_WM_lag5` | [0.02, 2.88] |
+| `bias` | [-3.573, -1.856, -4.223, -1.823, -0.433] |
+| `quantile_score` | [7.479, 7.515, 7.519, 7.811, 7.919] |
+| `mae_above_300` | [110.58, 110.117, 112.856, 111.75, 111.756] |
+
+</details>
+
+**Caveats.** The interval leaves room for a gain of at most 0.7%. Alternative 3 does not fire, but the gain above 300 EUR/MWh is 0.5 on an error of 110. With outages the forecasts are less too low on average, without being more accurate. One total per zone: gas and nuclear plants counted the same. Not new nights. The Chronos-3 forecasts were made in the night of 2027-01-01 with 4 processes, after a stopped first start that wrote nothing. Forecasts: ~/lab/augur/shadow/exp057_outages/.
+
+**Artifacts.** `ml/shadow/exp057_outages/summary.json` · `ml/shadow/exp057_outages/harness_c3.json` · `ml/shadow/exp057_outages/harness_c2.json` · `scripts/exp057_outages.py` · `scripts/build_asof_outages.py`
+
+**Commits.** `7add59b` `5629950` `daa0a1e`
 
 ---

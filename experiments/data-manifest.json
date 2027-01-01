@@ -898,5 +898,13 @@
  "shadow/exp055_chronos3_wm/forecasts.parquet": {
   "bytes": 817878,
   "sha256": "404c504db5061b578976e1e505dc8856a2993516733bf132c05e1ce227eddf42"
+ },
+ "shadow/exp057_outages/forecasts_c2.parquet": {
+  "bytes": 407621,
+  "sha256": "0213f380c01d7b1b9dc5592cae13e98012bfae1a7abbf3262d4bc2be5e2ccc5c"
+ },
+ "shadow/exp057_outages/forecasts_c3.parquet": {
+  "bytes": 817858,
+  "sha256": "31bc72304991ababc316937c2c9b8bbf66e453c1bf9e1a9f310cc275452d9fc5"
  }
 }
