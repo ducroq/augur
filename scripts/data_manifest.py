@@ -7,6 +7,8 @@
 `experiments/data-manifest.json` maps each file to its sha256 and size. Results rest on
 these files, and git doesn't see them change. A recorded checksum is never replaced:
 changed data gets a new file name. Names and checksums only, so it can be public.
+ENTSO-E's raw outage reports (thousands of small files) are left out: the table built from
+them is recorded.
 """
 from __future__ import annotations
 
@@ -18,10 +20,12 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 MANIFEST = REPO / "experiments/data-manifest.json"
 DIRS = ("data", "models", "shadow")
+SKIP = "data/entsoe_outages/"
 
 
 def scan(lab: Path) -> dict[str, dict]:
-    files = sorted(p for d in DIRS for p in (lab / d).rglob("*") if p.is_file())
+    files = sorted(p for d in DIRS for p in (lab / d).rglob("*")
+                   if p.is_file() and not p.relative_to(lab).as_posix().startswith(SKIP))
     out = {}
     for p in files:
         with open(p, "rb") as f:

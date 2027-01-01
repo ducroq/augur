@@ -19,6 +19,10 @@
   "bytes": 8241317,
   "sha256": "3de6f5aac2fa804e2a67f27a0bf14df013b2b85109ffa6903b6807a5037048d4"
  },
+ "data/asof/asof_outages_h96_2026-12-08.parquet": {
+  "bytes": 3045940,
+  "sha256": "0786d09e8a8fbecb506aea41d8d55cc2d18867fb2298c669f8bba90fa21e0b54"
+ },
  "data/asof/asof_stamp_2026-12-12.manifest.json": {
   "bytes": 698,
   "sha256": "3febfb2811822c60770ce058325eceb2280b5f0886f68beda8c8a47613d32cdb"
@@ -890,5 +894,9 @@
  "shadow/exp053_confirm/forecasts.parquet": {
   "bytes": 663659,
   "sha256": "6383f9d76bc195078f5717cf7374d1bfbceab35b1f187ffa1b887e87ceea6f78"
+ },
+ "shadow/exp055_chronos3_wm/forecasts.parquet": {
+  "bytes": 817878,
+  "sha256": "404c504db5061b578976e1e505dc8856a2993516733bf132c05e1ce227eddf42"
  }
 }

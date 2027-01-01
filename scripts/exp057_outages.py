@@ -43,7 +43,7 @@ import exp055_chronos3_wm as e55  # noqa: E402
 e47, e51, e52 = e55.e47, e55.e51, e55.e52
 OUT, DUMP = ROOT / "ml/shadow/exp057_outages", e47.LAB / "shadow/exp057_outages"
 OUTAGES = e52.DATA / "asof/asof_outages_h96_2026-12-08.parquet"
-OUTAGES_SHA256 = "TO BE FILLED"
+OUTAGES_SHA256 = "0786d09e8a8fbecb506aea41d8d55cc2d18867fb2298c669f8bba90fa21e0b54"
 ZONES, FUELS = ("NL", "BE", "DE_LU"), 6
 NIGHTS, SHIFT = (e55.NEW[0], e55.AUTUMN[1]), 157
 ARMS = {"c3": ["T_WMO", "T_WMO_placebo"], "c2": ["WMO"]}
