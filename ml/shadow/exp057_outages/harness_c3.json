@@ -1,0 +1,11 @@
+{
+  "revision": "970fce788f2d59b637d65c748afc6e6ee580a14c",
+  "n_stored_again": 21,
+  "n_new": 5,
+  "stored_max_diff": 0.0,
+  "finite": true,
+  "outages_change_the_forecast": true,
+  "two_runs_max_diff": 0.0,
+  "pass": true,
+  "outages_sha256": "0786d09e8a8fbecb506aea41d8d55cc2d18867fb2298c669f8bba90fa21e0b54"
+}
