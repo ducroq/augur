@@ -164,7 +164,9 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("mode", choices=["harness", "forecast", "score"])
     ap.add_argument("model", nargs="?", choices=list(ARMS))
+    ap.add_argument("--workers", type=int, default=e51.WORKERS, help="c3 only; about 1.2 GB each")
     a = ap.parse_args()
+    e51.WORKERS = a.workers
     if (a.mode == "score") == bool(a.model):
         ap.error("harness and forecast need a model, score takes none")
     summary, files = OUT / "summary.json", {m: DUMP / f"forecasts_{m}.parquet" for m in ARMS}
