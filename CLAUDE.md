@@ -21,7 +21,7 @@ Energy price forecasting platform for the Netherlands. Combines data from 18+ AP
 | **Dashboard or chart rendering** | `static/js/modules/` (ES6). Time axis: ADR-008. |
 | **Parsing or changing EDH data** | `memory/data-formats.md` (schema v2.2 envelope, units, timezones) |
 | **Reading or changing an output** (forecast files, score logs, the Chronos archive) | `docs/output-formats.md`. A new field needs a line there; a changed archive format also raises `SCHEMA_VERSION` in `ml/shadow/update_c2.py` |
-| **Deployment, build pipeline, alarms** | `docs/RUNBOOK.md`: Netlify build, `--force`, every `[ALARM:]`/`[NOTE:]` marker symptom by symptom |
+| **Deployment, build pipeline, alarms** | `docs/RUNBOOK.md`: Netlify build, `--force`, the `[ALARM:]`/`[NOTE:]` markers that occur; the rest in `docs/runbook-rare.md` |
 | **Making or parking a decision** | ADRs → `docs/decisions/`. Provisional positions → `docs/hypothesis-log.md` (`## Open` starts with a dated trigger table; resolved entries in `docs/archive/hypothesis-log-resolved.md`). Citations → `docs/literature.md`. |
 | **Session rhythm** | Before committing structural changes: `/review-changes` (tiers, guarantees and lenses in `.claude/review-profile.md`; `/code-review` is an optional extra pass for code bugs), then `python -m pytest tests/`. If `experiments/`, `docs/experiment-backlog.md` (or its archives `docs/archive/experiment-backlog-{run,parked}.md`), `docs/hypothesis-log.md` or `docs/experiment-results.md` changed, also run `scripts/audit_registry.py` and `scripts/render_results.py --check` (both exit non-zero on drift). New data in `lab/`: `scripts/data_manifest.py --add`. Ending a session: `/curate`. Monthly: `/audit-context`, then `/update-drift`. |
 

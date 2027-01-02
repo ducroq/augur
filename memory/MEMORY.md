@@ -6,32 +6,36 @@ Last audit: 2026-12-12 (clean; 3 stale placeholder markers in the gotcha log fix
      Rewritten lean 2026-10-16 (was 46.6k chars); the previous text is verbatim in
      memory/archive/memory-index-2026-10-16.md. Do not grow narrative back here. -->
 
-## ON "CONTINUE" — the queue (updated 2027-01-01)
+## ON "CONTINUE" — the queue (updated 2027-01-02)
 
-**Price accuracy is the criterion** (engineer, 2026-12-27), not cheap-hour regret; pinned Methods stay as written. The dashboard shows Chronos-Bolt (ADR-010), and it's the bar for a challenger. Aim: experiments that could carry a paper, `docs/paper-direction.md`.
+**Price accuracy is the criterion** (engineer, 2026-12-27), not cheap-hour regret; pinned Methods stay as written. The dashboard shows Chronos-Bolt (ADR-010), the bar for a challenger. Aim: experiments that could carry a paper, `docs/paper-direction.md`.
 
 Start with `git pull`, the last `Daily update` subjects (`git log origin/main --grep "^Daily update" -3 --format=%s`), `.venv/bin/python scripts/vintage_counts.py` (a read it shows as "due now" goes first; never count by hand) and `gh issue list` (EDH files requests here, "From energyDataHub").
 
-**Where we stand**: Chronos-2 with regional weather and market data (`WM`) is 12% below `C_all` offline (EXP-053) and live from the night of 2026-12-31 (EXP-054). Chronos-3 on the same inputs is 3% better still offline, and 1% in autumn (EXP-055). Five arms run until their read (`docs/hypothesis-log.md`): EXP-047, EXP-050 (LEAR), EXP-051 (Chronos-3), EXP-054, EXP-056 (Chronos-3 with `WM`'s inputs). Until then their errors decide nothing and don't go on the dashboard. The engineer favours arms running in parallel. Findings: `docs/model-progress-log.md`.
+**Where we stand**: offline, regional weather and market data make Chronos-2 12% better (`WM`, EXP-053), and Chronos-3 on those inputs another 3% (1% in autumn; EXP-055). Plant outages add nothing (EXP-057). Five live arms run until their read (`docs/hypothesis-log.md`). Until then their errors decide nothing and don't go on the dashboard. The engineer favours arms running in parallel.
 
-1. **Hours above 300 EUR/MWh stay the open problem** (augur#57). Plant outages aren't the answer: EXP-057 (2027-01-01) found no gain, so no live arm. Border capacity is the other idea there and waits for EDH's feed.
-   EDH builds two feeds (energydatahub#112): border capacity first, then outages, wanted whatever our test shows (engineer, 2026-12-31). No dates. **To check before using capacity**: for Germany and Belgium the values may be what was left after the auction (flow-based coupling), not what bidders saw. No paid futures data (engineer, 2026-12-30).
-2. **Heavy jobs by day don't run on situla** but on another machine, booked through infra (relayed by another session, 2027-01-01); at night it was fine for EXP-057.
-3. **Record for a paper** (`docs/paper-logging-fmea.md`): list lost nights with their reason; a nightly line with code commit and package versions; EDH commit times saved monthly. For the engineer: how the best method is chosen (March 2027, before the first read; `docs/paper-direction.md`).
-4. **Later**, in the order of `docs/sota-2026-12.md`: residual load (about three months of EDH's `*_ned_forecast_extended.json`; first file 2026-12-28, contents not checked yet, format in `memory/data-formats.md`), a holiday correction, gas and CO2 as a LEAR arm (Yahoo has the history). EXP-048 (ensemble, augur#9) looks unpromising with today's members. A scoreboard in place of the hidden Model tab (augur#45; retires `static/data/augur_forecast.json`), filled after the first read.
-5. **augur#49 leftovers**, each a gate change on a night of its own, with a review: rerun after the gate consumed its report; heartbeat threshold (~12h); holds outlasting the 1-2h window. With them, augur#52 (fewer mails; the varying alarm texts are fixed since 2026-12-28).
-6. **Small, ready to pick up, in this order**: augur#47, augur#36, augur#35; then augur#33 (now also covers empty charts). augur#41: no NumPy bump without pandas 3.x.
-7. **Engineer decides**: ovr.news duplicates; whether NexusMind#967 recovered. Parked: EXP-018a (augur#28, closed 2026-12-28), EXP-040 (TabPFN-3 is non-commercial), EXP-045 and EXP-046. Infra owns sadalsuud resets (augur#40).
+**Then take the first item that isn't waiting:**
+
+1. **Check: German load and onshore wind are missing since 2027-01-01** (`docs/model-progress-log.md`, energydatahub#113). EXP-054 and EXP-056 read them; their nights still count. Expect `[ALARM: regional input warning]` from about 4 January: known, nothing to fix here. If EDH changes the series, a changed input is a new arm.
+2. **START HERE: record for a paper** (`docs/paper-logging-fmea.md`, rows 5, 8, 12): a nightly line with code commit and package versions first, because those can't be recovered later. It changes the nightly job, so it gets a review and the engineer's go. Then a table of lost nights with the reason, and EDH's commit times saved monthly.
+3. **Small, in this order**: augur#47, augur#36, augur#35; then augur#33 (also covers empty charts). augur#41: no NumPy bump without pandas 3.x.
+4. **augur#49 leftovers**, each a gate change on a night of its own, with a review. With them, augur#52 (fewer mails).
+5. **Waiting: border capacity** (augur#57), the remaining idea for hours above 300 EUR/MWh. EDH collects it since 2027-01-01, so 56 nights are there around 2027-02-26. Cautions, such as placeholder values and whether DE_LU and BE are from before the auction: energydatahub#112. No paid futures data (engineer, 2026-12-30).
+6. **Later**, in the order of `docs/sota-2026-12.md`: residual load (about three months of `*_ned_forecast_extended.json`; first file 2026-12-28, contents not checked), a holiday correction, gas and CO2 as a LEAR arm. A scoreboard in place of the Model tab (augur#45; retires `static/data/augur_forecast.json`), filled after the first read.
+7. **Engineer decides**: how the best method is chosen (March 2027, before the first read); ovr.news duplicates; whether NexusMind#967 recovered. Infra owns sadalsuud resets (augur#40).
+
+**Heavy jobs don't run on situla by day**: another machine, booked through infra (relayed by another session, 2027-01-01). At night it was fine for EXP-057.
 
 **Nothing is published before mid-2027** (engineer, 2026-12-28). Don't raise price licensing again before then; the findings are in ADR-011.
 
-**Every session**: prune, also when `scripts/read_surface.sh` is under its ceiling. Next: `docs/RUNBOOK.md` (rows whose alarm never fired) and `docs/output-formats.md`. **Never touch `/mnt/sadalmelik`** (NAS, PII). Outside reviews go through `outside-run review` (`.claude/review-profile.md`). Vibe has a standing claim since 2026-12-27: add `--parent augur-vibe-standing --go "<engineer's words>"`, at most USD 5 a month and USD 2 a run; anything more goes to infra first. Its prompt file holds about 600 bytes and it has no search tool, so inline what it reviews. **Reviewers never run a read script on live data, and delete nothing they didn't create**: brief them so.
+**Every session**: prune, also when `scripts/read_surface.sh` is under its ceiling. Next: `CLAUDE.md` (Architecture repeats `scripts/daily_update.sh`) and the generated `docs/experiment-results.md`. **Never touch `/mnt/sadalmelik`** (NAS, PII). Outside reviews go through `outside-run review` (`.claude/review-profile.md`). Vibe has a standing claim since 2026-12-27: add `--parent augur-vibe-standing --go "<engineer's words>"`, at most USD 5 a month and USD 2 a run; anything more goes to infra first. Its prompt file holds about 600 bytes and it has no search tool, so inline what it reviews. **Reviewers never run a read script on live data, and delete nothing they didn't create**: brief them so.
 
 ## Topic files
 
 | File | Load when |
 |---|---|
 | `memory/model-class-findings.md` | Any model work: standing conclusions, opens with the EXP-036 correction |
+| `docs/runbook-rare.md` | An alarm that `docs/RUNBOOK.md` doesn't list |
 | `memory/upstream-edh.md` | An EDH publish is late, short or missing (EDH runs on sadalsuud since 2026-12-11) |
 | `memory/gotcha-log.md` | Stuck: Promoted patterns + open entries. Resolved ones are in `memory/archive/gotcha-log-resolved.md`; grep it by mechanism |
 | `memory/archive/session-archive.md` | Before re-opening a settled question: dated closed-work sections |
@@ -53,7 +57,7 @@ Start with `git pull`, the last `Daily update` subjects (`git log origin/main --
   <!-- verify: n=$(wc -l < experiments/registry.jsonl); last=$(tail -1 experiments/registry.jsonl | .venv/bin/python -c "import json,sys; print(json.load(sys.stdin)['id'])"); echo "$n lines, last $last (floor 44)"; [ "$n" -ge 44 ] || exit 1 -->
 - **Chronos environment**: `local/venv-chronos` on situla (gitignored; `uv` from `requirements.lock`), with both models cached. The main `.venv` has no `chronos`. <!-- verify: if [ -d local/venv-chronos ]; then local/venv-chronos/bin/python -c "import chronos; print('chronos', chronos.__version__)"; else echo "CANNOT VERIFY: no local/venv-chronos here"; fi -->
 - **Experiment data** (gitignored dumps) lives in `/home/jeroen/lab/augur/shadow/`, linked back to its old paths; `scripts/link_lab.sh` recreates the links (2026-10-16). It isn't byte-reproducible, so treat it as data. <!-- verify: [ -L lab ] && [ -L ml/shadow/exp021_foundation_aligned/contexts.parquet ] && [ -f ml/shadow/exp028_chronos2/c2_predictions.parquet ] && echo "lab link + data links resolve" || { echo "links missing: run scripts/link_lab.sh"; exit 1; } -->
-- **Tests**: 904 collected on 2027-01-01. Run them in eight parts split by test id (`awk NR%8`), each under `taskset -c` on its own two cores: 30 s on situla. Without pinning, LightGBM's threads fight and it takes 25 minutes. The probe is a floor: a drop means tests were lost. <!-- verify: n=$(.venv/bin/python -m pytest tests/ --collect-only -q 2>&1 | grep -oE "[0-9]+ tests" | grep -oE "[0-9]+"); echo "collected ${n:-none} (floor 904)"; [ "${n:-0}" -ge 904 ] || exit 1 -->
+- **Tests**: 904 collected on 2027-01-01. Run them in eight parts split by test id (`awk NR%8`), each under `taskset -c` on its own two cores: 30 s on situla. Some ids hold spaces, so read each part with `mapfile -t`. Without pinning, LightGBM's threads fight and it takes 25 minutes. The probe is a floor: a drop means tests were lost. <!-- verify: n=$(.venv/bin/python -m pytest tests/ --collect-only -q 2>&1 | grep -oE "[0-9]+ tests" | grep -oE "[0-9]+"); echo "collected ${n:-none} (floor 904)"; [ "${n:-0}" -ge 904 ] || exit 1 -->
 - **Branches**: `wip/drop-epex-target` (REVIEW-class, stale number, mostly overtaken by the 2026-12-19 source ranking) and two April feature branches stay parked, unmerged and undeleted on purpose. Reasons in `memory/archive/memory-index-2026-10-16.md`.
 - **Framework**: pinned by the `CLAUDE.md` stamp (drift-checked 2026-12-12). Declines → `memory/archive/session-archive.md` (Closed 2026-12-12). <!-- verify: F=~/repos/agent-ready-projects; if [ -f "$F/scripts/stampcheck.sh" ]; then FRAMEWORK=$F bash "$F/scripts/stampcheck.sh"; else echo "CANNOT VERIFY: no stampcheck.sh in $F"; fi --> On DRIFT, `/update-drift`.
 - **Index size**: ceiling 20k chars. Past it, move a topic out; don't compress. <!-- verify: n=$(wc -m < memory/MEMORY.md); echo "index chars: $n (ceiling 20000)"; [ "$n" -lt 20000 ] || { echo "OVER 20k: move a topic out"; exit 1; } -->

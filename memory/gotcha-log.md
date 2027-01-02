@@ -9,15 +9,15 @@ header.
 Promoted rows hold the rule and a pointer; the incident detail they carried until 2026-11-06 is in
 `memory/archive/gotcha-promoted-rows-2026-11-06.md`. Rows cut on 2026-12-10, 2026-12-30 and 2026-12-31 are in `memory/archive/gotcha-rows-2026-12-10.md`. Keep new rows that short.
 
-### A batch download failed on every request for half an hour, unseen (2026-12-31) [RESOLVED]
-**Problem**: `scripts/fetch_entsoe_outages.py` sent 100 requests, three tries each, and all failed. Its log showed only a count.
-**Root cause**: The period was longer than the year ENTSO-E allows, and every failure was treated as passing. The full run started without a trial of that mode.
-**Fix**: a refusal is not retried, 20 failures in a row stop the run, and the reason is printed (tests in `tests/test_fetch_entsoe_outages.py`). Try each mode of a long batch for a minute before starting it.
+### Stopping a background run leaves its workers running (2027-01-01) [RESOLVED]
+**Problem**: The Chronos-3 run of EXP-057 was stopped to free situla, but ten of its worker processes kept running and the machine stayed slow.
+**Root cause**: Only the parent was stopped. A process pool's workers don't stop with it.
+**Fix**: after stopping a run, look for its workers (`pgrep -af <script>`) and stop those that are yours.
 
-### A saved as-of table keeps the errors of the reader that built it (2026-12-30, worked around)
-**Problem**: The live LEAR arm differed from its offline replay by up to 4 EUR/MWh, which looked like a fault in the new step.
-**Root cause**: The replay used a table built on 2026-12-12, before the fix of augur#55; on 27 of 370 days it held wind or sun of another place. Results from tables built before a reader fix keep the old values.
-**Fix**: after a fix in how EDH files are read, list the saved tables built before it, and rerun the results on the nights they touch. EXP-053 was checked this way and stands (`scripts/exp053_old_weather.py`).
+### An id that reads as `None` merges rows without an error (2027-01-01) [RESOLVED]
+**Problem**: The first version of `scripts/build_asof_outages.py` treated all plants of a zone as one, so its totals were wrong.
+**Root cause**: The XML tag of the plant id carries an attribute, the lookup didn't match it, and every id became `None`.
+**Fix**: a pattern that allows the attribute, with a test on two plants in one zone (`tests/test_build_asof_outages.py`). When grouping by a parsed id, test with two different ids.
 
 ### A finished Python step can hang while it exits (2026-12-29, worked around)
 **Problem**: On sadalsuud `ml.shadow.update_c3` wrote its file, logged success and then hung until its time limit (exit 124). 2 of 72 reruns hung. `update_c2`, on the nightly job's own environment, passed 12 s in 14 of 150 short reruns, with six processes at once. No nightly commit subject has carried `exit 124` so far.

@@ -13,7 +13,7 @@ pre-commitment record has none of its own.
 | Tier | File patterns | Depth |
 |------|-------------|-------|
 | **HIGH** | `.gitignore`, `/netlify.toml`, `/hugo.toml`, `/requirements.lock`, `/requirements.txt`, `/requirements-netlify.txt`, `/decrypt_data_cached.py`, `utils/secure_data_handler.py`, `scripts/*.sh`, `scripts/notify_email.py`, `scripts/systemd/**`, `scripts/audit_registry.py`, `scripts/render_results.py`, `ml/shadow/*.py`, `ml/data/consolidate.py`, `static/js/**`, `layouts/**`, `experiments/registry.jsonl`, `docs/experiment-backlog.md`, `docs/archive/experiment-backlog-run.md`, `docs/archive/experiment-backlog-parked.md`, `docs/hypothesis-log.md`, `docs/experiment-results.md`, `docs/experiment-results-detail.md`, `.claude/review-profile.md` | Full battery (3-4 lenses) |
-| **MEDIUM** | `ml/**`, `scripts/**`, `tests/**`, `utils/**`, `static/**`, `content/**`, `config/**`, `experiments/**`, `.github/**`, `/requirements*.txt`, `/package*.json`, `docs/decisions/**`, `docs/RUNBOOK.md`, `/CLAUDE.md` | Two lenses (adversarial + doc-accuracy) |
+| **MEDIUM** | `ml/**`, `scripts/**`, `tests/**`, `utils/**`, `static/**`, `content/**`, `config/**`, `experiments/**`, `.github/**`, `/requirements*.txt`, `/package*.json`, `docs/decisions/**`, `docs/RUNBOOK.md`, `docs/runbook-rare.md`, `/CLAUDE.md` | Two lenses (adversarial + doc-accuracy) |
 | **LOW** | `memory/**`, `docs/**`, `/README.md`, `/LICENSE` | One lens (adversarial) |
 
 `**` crosses directory levels; a leading `/` anchors to the repo root. **The most specific

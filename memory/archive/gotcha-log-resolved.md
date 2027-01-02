@@ -2,6 +2,16 @@
 
 Moved out of `memory/gotcha-log.md` on 2026-10-16, unedited. The Promoted table stays in the live log; it is the running record of what these taught.
 
+### A batch download failed on every request for half an hour, unseen (2026-12-31) [RESOLVED]
+**Problem**: `scripts/fetch_entsoe_outages.py` sent 100 requests, three tries each, and all failed. Its log showed only a count.
+**Root cause**: The period was longer than the year ENTSO-E allows, and every failure was treated as passing. The full run started without a trial of that mode.
+**Fix**: a refusal is not retried, 20 failures in a row stop the run, and the reason is printed (tests in `tests/test_fetch_entsoe_outages.py`). Try each mode of a long batch for a minute before starting it.
+
+### A saved as-of table keeps the errors of the reader that built it (2026-12-30, worked around)
+**Problem**: The live LEAR arm differed from its offline replay by up to 4 EUR/MWh, which looked like a fault in the new step.
+**Root cause**: The replay used a table built on 2026-12-12, before the fix of augur#55; on 27 of 370 days it held wind or sun of another place. Results from tables built before a reader fix keep the old values.
+**Fix**: after a fix in how EDH files are read, list the saved tables built before it, and rerun the results on the nights they touch. EXP-053 was checked this way and stands (`scripts/exp053_old_weather.py`).
+
 ### A reviewer subagent deleted files in `local/tmp` (2026-12-30) [RESOLVED]
 **Problem**: A reviewer ran `rm -rf local/tmp/*` to make room. It held only pytest scratch, but `local/` doesn't travel through git and can't be restored from it.
 **Root cause**: The brief forbade writing git commands and live data, not deleting.

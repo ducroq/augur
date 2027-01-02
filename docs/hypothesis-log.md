@@ -11,12 +11,9 @@ Provisional positions whose evidence lies in the future. Tasks go to GitHub issu
 
 | Entry | Read it when |
 |---|---|
-| EXP-047 Stage 2 (`docs/archive/experiment-backlog-run.md`) | 90 qualifying live vintages: 2027-03-28 at the earliest, probably late April (first nightly run 2026-12-29). Count: `scripts/vintage_counts.py` |
-| EXP-051 (`docs/archive/experiment-backlog-run.md`) | 90 qualifying live vintages, first nightly run 2026-12-30. Count: `scripts/vintage_counts.py` |
-| EXP-054 (`docs/archive/experiment-backlog-run.md`) | 90 qualifying live vintages, first nightly run 2026-12-31. Count: `scripts/vintage_counts.py` |
-| EXP-056 (`docs/archive/experiment-backlog-run.md`) | 90 qualifying live vintages, first night 2026-12-31. Its read comes after those of EXP-047, EXP-051 and EXP-054. Count: `scripts/vintage_counts.py` |
-| EXP-050, LEAR (`docs/archive/experiment-backlog-run.md`) | 90 qualifying live vintages, first nightly run 2026-12-31. Count: `scripts/vintage_counts.py` |
+| Live arms EXP-047 Stage 2, EXP-050 (LEAR), EXP-051, EXP-054, EXP-056 (Methods: `docs/archive/experiment-backlog-run.md`) | 90 qualifying live vintages each. `scripts/vintage_counts.py` prints the counts and the read dates; don't copy them here. Order: EXP-047, then EXP-051, then EXP-054, then EXP-056 |
+| Main comparison for a paper (`docs/paper-direction.md`) | March 2027, before the first of those reads. The engineer's choice |
 | Price terms (ADR-011) | Before publishing a dataset or paper, not before mid-2027 |
 | Paper or not (`docs/paper-direction.md`) | Around 2027-06-27 |
 
-The last two are decisions, not predictions. No other entry is open. The three open until 2026-12-28 are resolved in the archive.
+The last three are decisions, not predictions. No other entry is open. EXP-057 (plant outages, 2027-01-01) was pinned through the backlog and closed the same day: rejected.

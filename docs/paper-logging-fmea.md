@@ -16,13 +16,13 @@ What could make a result here unusable in a paper, and what to do about it. Made
 | 6 | A reader doubts that a forecast was stored before the prices were known | The only evidence is the commit time, which our own machine sets. `main` on GitHub accepts a forced push that rewrites history | 5 | 2 | 4 | 40 | 20 | **Done:** GitHub refuses forced pushes and deletion of `main`, for administrators too. Later, consider an outside timestamp per month |
 | 7 | A number in the registry doesn't match its source file | The check skipped 9 experiments that had a source file, EXP-050 to 053 among them, and all lists of numbers per day. All 629 numbers it covers now are right | 4 | 3 | 3 | 36 | 8 | **Done:** the check covers them, and a new row without a source fails. Six older rows have derived numbers; see Older rows |
 | 8 | Nights are missing for a reason linked to the price, and the paper doesn't say so | A night drops out when a feed is late or a step fails. `scripts/vintage_counts.py` counts the good nights, not the lost ones or why | 3 | 4 | 3 | 36 | 36 | **Open:** a table of lost nights with the reason, ready before the first live read |
-| 9 | A feed changes meaning halfway | The nightly step checks for impossible values. A change of weather model within the normal range passes | 4 | 3 | 3 | 36 | 36 | **Open:** ask EDH to log source changes with a date |
+| 9 | A feed changes meaning halfway | The nightly step checks for impossible values. A change of weather model within the normal range passes. Since 2027-01-01 the German load and onshore wind forecasts are missing; only the hour counts in the night's file show it | 4 | 3 | 3 | 36 | 36 | **Open:** ask EDH to log source changes with a date |
 | 10 | An analysis can't be repeated because its code was thrown away | The split of `C_all`'s error in EXP-052's entry, and the planning numbers of EXP-054 | 3 | 4 | 3 | 36 | 9 | **Done:** `scripts/error_split.py` gives the quoted 38.9, 24.8 and 33.1; `scripts/exp054_power.py`. Rule: a number in an entry has a script in the repo |
 | 11 | The model weights can no longer be downloaded | 1.5 GB for the three models, only in `~/.cache`, which the backup leaves out, and on sadalsuud | 4 | 2 | 4 | 32 | 8 | **Done:** copied to `~/lab/augur/models`, in the backup and the manifest |
 | 12 | The weather "as known that night" can't be rebuilt | It rests on commit times in EDH's git history (1.2 GB and growing). A cleaned-up history loses them. EDH's session was told on 2026-12-30, no answer yet | 5 | 2 | 3 | 30 | 30 | **Open:** save the list of file names and commit times next to the data, monthly |
 | 13 | The standard baseline is missing from the live period | LEAR was replayed (EXP-050) and does not run live. Each night without it can be replayed, not repeated live | 4 | 5 | 1 | 20 | 4 | **Done:** live from 2026-12-31 |
 | 14 | Encrypted inputs can't be opened any more | The inputs and actual prices of every live night need two keys. Where the keys are kept besides the two machines was not checked | 5 | 1 | 4 | 20 | 20 | Done 2026-12-30: the engineer has both outside the repo and confirmed they are right (`scripts/check_keys.py`) |
-| 15 | A journal asks who decided and what AI did | Approvals are in `docs/experiment-drafts.md`, commits name the assistant. No summary | 2 | 4 | 2 | 16 | 16 | At the time of writing |
+| 15 | A journal asks who decided and what AI did | Approvals are in `docs/archive/experiment-draft-reviews.md`, commits name the assistant. No summary | 2 | 4 | 2 | 16 | 16 | At the time of writing |
 | 16 | A pretrained model has seen the prices it is tested on | Chronos-2's weights date from 2025-10-30 and the first night scored with it from December 2025. Chronos-3's card gives 2025-01-15 | 5 | 1 | 2 | 10 | 10 | None. State the dates in the paper |
 
 ## Nights used so far
@@ -34,7 +34,7 @@ What could make a result here unusable in a paper, and what to do about it. Made
 | 2026-06-06 to 2026-08-24 | EXP-052, EXP-055, EXP-057, and EXP-047's harness | Development only |
 | 2026-01-29 to 2026-06-05 | EXP-053; EXP-055; EXP-057; earlier LightGBM and Chronos-Bolt experiments | Confirmation of `WM` against `C_all`: it played no part in that choice. Not fresh for Chronos-Bolt, or for Chronos-2 as such (EXP-028). For Chronos-3 against Chronos-2: used once, by EXP-055 |
 | 2026-10-30 to 2026-12-01 | EXP-041, 042, live or first reads of Chronos-Bolt | For Chronos-Bolt against the rule. Too few nights to carry a claim |
-| From 2026-12-29, live | EXP-047, 051 (from 12-30), 054 (from 12-31) | **The main evidence.** Unread until 90 nights |
+| From 2026-12-29, live | EXP-047, 051 (from 12-30), 050, 054 and 056 (from 12-31) | **The main evidence.** Unread until 90 nights |
 
 A new experiment adds its nights here.
 
